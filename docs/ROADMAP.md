@@ -44,6 +44,7 @@ WXT, React, TypeScript, and Tailwind. ESLint, Prettier, Vitest, and Playwright. 
 - `pnpm build` writes `.output/chrome-mv3`. `pnpm build:firefox` writes a Firefox build. Record the real Firefox output directory in this row and in `docs/WORKFLOW.md` if it is not `.output/firefox-mv2`.
 - `pnpm lint`, `pnpm typecheck`, and `pnpm test` pass. `pnpm e2e` runs and exits 0 (an empty or smoke test is enough).
 - A workflow file runs those checks. It does not call Pixiv.
+- The toolchain is recorded in [ADR 0001](adr/0001-extension-toolchain.md).
 
 ## 02 Settings and modes
 

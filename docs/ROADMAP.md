@@ -4,22 +4,22 @@ One branch per step (`step/NN-slug`), cut from `main`. Status words are defined 
 
 The agent writes the validation guide, marks the row **Ready for review**, and stops. You validate, merge to `main`, then set the row to **Done**.
 
-| Step | Branch | Status |
-| --- | --- | --- |
-| [00 Bootstrap](#00-bootstrap) | committed on `main` | Done |
-| [01 Extension scaffold](#01-extension-scaffold) | `step/01-extension-scaffold` | Next |
-| [02 Settings and modes](#02-settings-and-modes) | `step/02-settings-modes` | Planned |
-| [03 Pixiv page detection](#03-pixiv-page-detection) | `step/03-page-detection` | Planned |
-| [04 Data model and mock provider](#04-data-model-and-mock-provider) | `step/04-mock-provider` | Planned |
-| [05 Overlay rendering](#05-overlay-rendering) | `step/05-overlay` | Planned |
-| [06 Translation mode](#06-translation-mode) | `step/06-translation-mode` | Planned |
-| [07 Study mode](#07-study-mode) | `step/07-study-mode` | Planned |
-| [08 Backend decision](#08-backend-decision) | `step/08-backend-decision` | Planned |
-| [09 Backend and RemoteProvider](#09-backend-and-remoteprovider) | `step/09-remote-provider` | Planned |
-| [10 Submit translations](#10-submit-translations) | `step/10-submit-translations` | Planned |
-| [11 Ratings and ranking](#11-ratings-and-ranking) | `step/11-ratings` | Planned |
-| [12 User knowledge tracking](#12-user-knowledge-tracking) | `step/12-knowledge` | Planned |
-| [13 Release prep](#13-release-prep) | `step/13-release` | Planned |
+| Step                                                                | Branch                        | Status           |
+| ------------------------------------------------------------------- | ----------------------------- | ---------------- |
+| [00 Bootstrap](#00-bootstrap)                                       | committed on `main`           | Done             |
+| [01 Extension scaffold](#01-extension-scaffold)                     | `step/01-extension-scaffold`  | Ready for review |
+| [02 Settings and modes](#02-settings-and-modes)                     | `step/02-settings-modes`      | Planned          |
+| [03 Pixiv page detection](#03-pixiv-page-detection)                 | `step/03-page-detection`      | Planned          |
+| [04 Data model and mock provider](#04-data-model-and-mock-provider) | `step/04-mock-provider`       | Planned          |
+| [05 Overlay rendering](#05-overlay-rendering)                       | `step/05-overlay`             | Planned          |
+| [06 Translation mode](#06-translation-mode)                         | `step/06-translation-mode`    | Planned          |
+| [07 Study mode](#07-study-mode)                                     | `step/07-study-mode`          | Planned          |
+| [08 Backend decision](#08-backend-decision)                         | `step/08-backend-decision`    | Planned          |
+| [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)     | `step/09-remote-provider`     | Planned          |
+| [10 Submit translations](#10-submit-translations)                   | `step/10-submit-translations` | Planned          |
+| [11 Ratings and ranking](#11-ratings-and-ranking)                   | `step/11-ratings`             | Planned          |
+| [12 User knowledge tracking](#12-user-knowledge-tracking)           | `step/12-knowledge`           | Planned          |
+| [13 Release prep](#13-release-prep)                                 | `step/13-release`             | Planned          |
 
 ## 00 Bootstrap
 
@@ -36,14 +36,15 @@ Agent setup shared by Cursor and Claude Code, this roadmap, and the workflow rul
 
 ## 01 Extension scaffold
 
-WXT, React, TypeScript, and Tailwind. ESLint, Prettier, Vitest, and Playwright. CI runs lint, typecheck, test, and both builds when a git remote exists. Until then, the same commands run locally.
+WXT, React, TypeScript, and Tailwind. ESLint, Prettier, Vitest, and Playwright. CI runs lint, typecheck, test, both builds, and the Chromium smoke test.
 
 **Acceptance**
 
 - `pnpm dev` and `pnpm dev:firefox` load a popup that renders.
-- `pnpm build` writes `.output/chrome-mv3`. `pnpm build:firefox` writes a Firefox build. Record the real Firefox output directory in this row and in `docs/WORKFLOW.md` if it is not `.output/firefox-mv2`.
+- `pnpm build` writes `.output/chrome-mv3`. `pnpm build:firefox` writes `.output/firefox-mv2`.
 - `pnpm lint`, `pnpm typecheck`, and `pnpm test` pass. `pnpm e2e` runs and exits 0 (an empty or smoke test is enough).
 - A workflow file runs those checks. It does not call Pixiv.
+- The toolchain is recorded in [ADR 0001](adr/0001-extension-toolchain.md).
 
 ## 02 Settings and modes
 
@@ -186,5 +187,5 @@ None yet.
 
 ## Open items
 
-- A git remote (GitHub or Cursor Origin) has to exist before the step 01 workflow runs anywhere but your machine. Local checks still run.
+- The GitHub remote is `origin`. `.github/workflows/ci.yml` runs after the branch is pushed. Local checks still run.
 - Database and cloud wait for your decision in step 08.

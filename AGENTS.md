@@ -1,6 +1,6 @@
 # PixivLingo
 
-PixivLingo is a Chrome and Firefox extension that puts translations on Pixiv artwork and uses those translations to teach Japanese. The user picks one mode: **Translation** (hover a text region for the preferred language, click for other translations and ratings), **Study** (the same regions open a word-order minigame instead of revealing the translation), or **Disabled** (the extension does nothing on the page).
+PixivLingo is a Chrome and Firefox extension that puts translations on Pixiv artwork and uses those translations for learning Japanese. The user picks one mode: **Translation** (hover a text region for the preferred language, click for other translations and ratings), **Study** (the same regions open a word-order minigame instead of revealing the translation), or **Disabled** (the extension does nothing on the page).
 
 ## Stack
 
@@ -10,18 +10,18 @@ The database and cloud provider are not chosen. Do not pick one. Steps 04–07 r
 
 ## Commands
 
-None of these exist until step 01 lands the scaffold. After that:
+These commands are available after `pnpm install`:
 
-| Command | Purpose |
-| --- | --- |
-| `pnpm dev` | Chrome dev build with reload |
-| `pnpm dev:firefox` | Firefox dev build |
-| `pnpm build` | Production Chrome build (`.output/chrome-mv3`) |
-| `pnpm build:firefox` | Production Firefox build (`.output/firefox-mv2` unless step 01 records a different WXT path) |
-| `pnpm test` | Vitest |
-| `pnpm e2e` | Playwright against saved fixtures, never live Pixiv |
-| `pnpm lint` | ESLint |
-| `pnpm typecheck` | `tsc --noEmit` |
+| Command              | Purpose                                             |
+| -------------------- | --------------------------------------------------- |
+| `pnpm dev`           | Chrome dev build with reload                        |
+| `pnpm dev:firefox`   | Firefox dev build                                   |
+| `pnpm build`         | Production Chrome build (`.output/chrome-mv3`)      |
+| `pnpm build:firefox` | Production Firefox build (`.output/firefox-mv2`)    |
+| `pnpm test`          | Vitest                                              |
+| `pnpm e2e`           | Playwright against saved fixtures, never live Pixiv |
+| `pnpm lint`          | ESLint                                              |
+| `pnpm typecheck`     | `tsc --noEmit`                                      |
 
 ## Layout
 
@@ -44,7 +44,7 @@ docs/               Roadmap, workflow, architecture, ADRs, step guides
 
 ## Workflow
 
-Follow [docs/WORKFLOW.md](docs/WORKFLOW.md). Short version: one branch per roadmap step (`step/NN-slug` from up-to-date `main`), small Conventional Commits that leave the tree green, then a validation guide in `docs/steps/`. The agent never merges. Step 00 is the only work committed directly to `main`.
+Follow [docs/WORKFLOW.md](docs/WORKFLOW.md). Short version: one branch per roadmap step (`step/NN-slug` from up-to-date `main`), small Conventional Commits that leave the tree green, then a validation guide in `docs/steps/`. Every agent commit keeps the human as author and includes that agent's attribution trailer. The agent never merges. Step 00 is the only work committed directly to `main`.
 
 Skills: `start-step`, `finish-step`, `write-adr` (shared by Cursor and Claude Code).
 

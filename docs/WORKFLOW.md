@@ -13,6 +13,8 @@ PixivLingo is built one roadmap step at a time. [docs/ROADMAP.md](ROADMAP.md) is
 
 - Conventional Commits: `feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`.
 - One logical change per commit. Subject in the imperative, under 72 characters.
+- Every agent commit keeps the human as the Git author and includes that agent's attribution trailer. Cursor and Grok Build use the trailer in `.cursor/rules/00-workflow.mdc`. Claude Code uses the trailer in `CLAUDE.md`. Pass it with `git commit --trailer` when the tool does not add it. Do not add a second copy. After the commit, `git log -1 --format=%B` must show that harness's trailer once.
+
 - From step 01 onward, every commit leaves `pnpm lint && pnpm typecheck && pnpm test` passing, and both `pnpm build` and `pnpm build:firefox` still succeed.
 - Before those scripts exist, do not invent a green check. Say that the scripts are not in the repo yet.
 
@@ -38,7 +40,7 @@ PixivLingo is built one roadmap step at a time. [docs/ROADMAP.md](ROADMAP.md) is
 Use the `finish-step` skill:
 
 1. Run lint, typecheck, unit tests, and both browser builds (and e2e when the step has any).
-2. Write `docs/steps/NN-slug.md` from [docs/steps/TEMPLATE.md](steps/TEMPLATE.md). Include what changed, prerequisites, Chrome steps (load unpacked from `.output/chrome-mv3`), Firefox steps (`about:debugging`, load `.output/firefox-mv2` unless a later note says otherwise), Pixiv URLs worth trying, expected results, and known limitations.
+2. Write `docs/steps/NN-slug.md` from [docs/steps/TEMPLATE.md](steps/TEMPLATE.md). Include what changed, prerequisites, Chrome steps (load unpacked from `.output/chrome-mv3`), Firefox steps (`about:debugging`, load `.output/firefox-mv2`), Pixiv URLs worth trying, expected results, and known limitations.
 3. Set the roadmap row to **Ready for review**.
 4. Give the user a PR description that contains the validation guide.
 5. Stop. The agent does not merge. The user validates, then merges into `main`, then sets the row to **Done**.
@@ -53,10 +55,10 @@ Use the `finish-step` skill:
 
 ## Status words
 
-| Status | Meaning |
-| --- | --- |
-| Planned | Not started |
-| Next | The step to start after the previous one is Done |
-| Ready for review | Branch is ready; user validates before merge |
-| Done | User merged it to `main` |
-| Future | Not scheduled; do not start |
+| Status           | Meaning                                          |
+| ---------------- | ------------------------------------------------ |
+| Planned          | Not started                                      |
+| Next             | The step to start after the previous one is Done |
+| Ready for review | Branch is ready; user validates before merge     |
+| Done             | User merged it to `main`                         |
+| Future           | Not scheduled; do not start                      |

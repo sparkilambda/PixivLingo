@@ -26,7 +26,14 @@ export default defineConfig([
         ...globals.node,
       },
     },
+    rules: {
+      // Playwright fixtures must destructure their first argument, even when unused.
+      'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }],
+    },
   },
-  reactHooks.configs.flat.recommended,
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ...reactHooks.configs.flat.recommended,
+  },
   eslintConfigPrettier,
 ]);

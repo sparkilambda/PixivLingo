@@ -38,7 +38,7 @@ PixivLingo is built one roadmap step at a time. [docs/ROADMAP.md](ROADMAP.md) is
 Use the `finish-step` skill:
 
 1. Run lint, typecheck, unit tests, and both browser builds (and e2e when the step has any).
-2. Write `docs/steps/NN-slug.md` from [docs/steps/TEMPLATE.md](steps/TEMPLATE.md). Include what changed, prerequisites, Chrome steps (load unpacked from `.output/chrome-mv3`), Firefox steps (`about:debugging`, load `.output/firefox-mv2` unless a later note says otherwise), Pixiv URLs worth trying, expected results, and known limitations.
+2. Write `docs/steps/NN-slug.md` from [docs/steps/TEMPLATE.md](steps/TEMPLATE.md). Include what changed, prerequisites, Chrome steps (load unpacked from `.output/chrome-mv3`), Firefox steps (`about:debugging`, load `.output/firefox-mv2`), Pixiv URLs worth trying, expected results, and known limitations.
 3. Set the roadmap row to **Ready for review**.
 4. Give the user a PR description that contains the validation guide.
 5. Stop. The agent does not merge. The user validates, then merges into `main`, then sets the row to **Done**.

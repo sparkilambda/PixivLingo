@@ -36,12 +36,12 @@ Agent setup shared by Cursor and Claude Code, this roadmap, and the workflow rul
 
 ## 01 Extension scaffold
 
-WXT, React, TypeScript, and Tailwind. ESLint, Prettier, Vitest, and Playwright. CI runs lint, typecheck, test, and both builds when a git remote exists. Until then, the same commands run locally.
+WXT, React, TypeScript, and Tailwind. ESLint, Prettier, Vitest, and Playwright. CI runs lint, typecheck, test, both builds, and the Chromium smoke test.
 
 **Acceptance**
 
 - `pnpm dev` and `pnpm dev:firefox` load a popup that renders.
-- `pnpm build` writes `.output/chrome-mv3`. `pnpm build:firefox` writes a Firefox build. Record the real Firefox output directory in this row and in `docs/WORKFLOW.md` if it is not `.output/firefox-mv2`.
+- `pnpm build` writes `.output/chrome-mv3`. `pnpm build:firefox` writes `.output/firefox-mv2`.
 - `pnpm lint`, `pnpm typecheck`, and `pnpm test` pass. `pnpm e2e` runs and exits 0 (an empty or smoke test is enough).
 - A workflow file runs those checks. It does not call Pixiv.
 - The toolchain is recorded in [ADR 0001](adr/0001-extension-toolchain.md).
@@ -187,5 +187,5 @@ None yet.
 
 ## Open items
 
-- A git remote (GitHub or Cursor Origin) has to exist before the step 01 workflow runs anywhere but your machine. Local checks still run.
+- The GitHub remote is `origin`. `.github/workflows/ci.yml` runs after the branch is pushed. Local checks still run.
 - Database and cloud wait for your decision in step 08.

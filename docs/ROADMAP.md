@@ -6,7 +6,7 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 
 | Step | Branch | Status |
 | --- | --- | --- |
-| [00 Bootstrap](#00-bootstrap) | committed on `main` | Ready for review |
+| [00 Bootstrap](#00-bootstrap) | committed on `main` | Done |
 | [01 Extension scaffold](#01-extension-scaffold) | `step/01-extension-scaffold` | Next |
 | [02 Settings and modes](#02-settings-and-modes) | `step/02-settings-modes` | Planned |
 | [03 Pixiv page detection](#03-pixiv-page-detection) | `step/03-page-detection` | Planned |

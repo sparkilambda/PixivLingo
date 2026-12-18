@@ -1,7 +1,7 @@
 # Step 00: Bootstrap
 
 - Branch: committed on `main` (the only step that lands there directly)
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

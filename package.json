@@ -1,6 +1,6 @@
 {
   "name": "pixiv-lingo",
-  "description": "Translations on Pixiv artwork, used to teach Japanese.",
+  "description": "Translations on Pixiv artwork, for learning Japanese.",
   "private": true,
   "version": "0.0.0",
   "type": "module",

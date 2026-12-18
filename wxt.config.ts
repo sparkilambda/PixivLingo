@@ -6,7 +6,7 @@ export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   manifest: {
     name: 'PixivLingo',
-    description: 'Translations on Pixiv artwork, used to teach Japanese.',
+    description: 'Translations on Pixiv artwork, for learning Japanese.',
   },
   vite: () => ({
     plugins: [tailwindcss()],

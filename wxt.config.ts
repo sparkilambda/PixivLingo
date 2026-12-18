@@ -1,3 +1,4 @@
+import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'wxt';
 
 export default defineConfig({
@@ -7,4 +8,7 @@ export default defineConfig({
     name: 'PixivLingo',
     description: 'Translations on Pixiv artwork, used to teach Japanese.',
   },
+  vite: () => ({
+    plugins: [tailwindcss()],
+  }),
 });

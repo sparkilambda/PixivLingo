@@ -1,0 +1,22 @@
+---
+description: Pixiv SPA navigation, selectors, and Shadow DOM overlay
+globs: src/content/**
+alwaysApply: false
+---
+
+# Pixiv page
+
+- Pixiv is a SPA. Detect `/*/artworks/:id` on first load and on `pushState`, `replaceState`, and `popstate`. Do not assume a full reload between posts.
+- Find artwork images by `i.pximg.net` URLs, including multi-page posts after "show all". Recompute positions on resize, scroll, and lazy-loaded images.
+- Keep every Pixiv selector in one module. Prefer image URL shape and stable attributes over hashed class names. When a selector is a guess, comment why.
+- Render the overlay in a shadow root so Pixiv CSS does not style it and it does not style Pixiv. Regions are normalized 0..1 boxes, converted to pixels at paint time.
+- Never download, re-host, or screenshot artwork. The overlay only stores region geometry and translation ids.
+
+```typescript
+// Bad: hashed class, document-level tooltip
+document.querySelector(".sc-1a2b3c")?.insertAdjacentHTML("beforeend", tooltip);
+
+// Good: URL match, shadow root, normalized box
+const images = [...document.images].filter((img) => img.src.includes("i.pximg.net"));
+shadowRoot.append(regionElement);
+```

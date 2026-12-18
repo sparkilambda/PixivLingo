@@ -1,0 +1,21 @@
+---
+description: Vitest unit tests and Playwright e2e against fixtures, never live Pixiv
+globs: "**/*.test.ts,e2e/**"
+alwaysApply: false
+---
+
+# Tests
+
+- Unit-test pure logic: page-type parsing, normalized-box geometry, tokenizer, distractors, and score ordering. Keep DOM and network out of those tests.
+- Playwright runs against saved HTML fixtures in `src/fixtures/` or `e2e/fixtures/`. Do not point tests or CI at live `pixiv.net`.
+- Name files `*.test.ts` (Vitest) or put them under `e2e/` (Playwright). One behavior per test. Assert the observable result, not private call order.
+- A fixture that includes artwork pixels does not belong in git. Store markup and region JSON only.
+
+```typescript
+// Bad
+await page.goto("https://www.pixiv.net/en/artworks/123");
+
+// Good
+await page.goto("/fixtures/artwork-multi-page.html");
+expect(await page.getByTestId("region").count()).toBe(2);
+```

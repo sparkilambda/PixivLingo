@@ -1,0 +1,190 @@
+# Roadmap
+
+One branch per step (`step/NN-slug`), cut from `main`. Status words are defined in [WORKFLOW.md](WORKFLOW.md). Do not start a step until every earlier step is **Done**.
+
+The agent writes the validation guide, marks the row **Ready for review**, and stops. You validate, merge to `main`, then set the row to **Done**.
+
+| Step | Branch | Status |
+| --- | --- | --- |
+| [00 Bootstrap](#00-bootstrap) | committed on `main` | Ready for review |
+| [01 Extension scaffold](#01-extension-scaffold) | `step/01-extension-scaffold` | Next |
+| [02 Settings and modes](#02-settings-and-modes) | `step/02-settings-modes` | Planned |
+| [03 Pixiv page detection](#03-pixiv-page-detection) | `step/03-page-detection` | Planned |
+| [04 Data model and mock provider](#04-data-model-and-mock-provider) | `step/04-mock-provider` | Planned |
+| [05 Overlay rendering](#05-overlay-rendering) | `step/05-overlay` | Planned |
+| [06 Translation mode](#06-translation-mode) | `step/06-translation-mode` | Planned |
+| [07 Study mode](#07-study-mode) | `step/07-study-mode` | Planned |
+| [08 Backend decision](#08-backend-decision) | `step/08-backend-decision` | Planned |
+| [09 Backend and RemoteProvider](#09-backend-and-remoteprovider) | `step/09-remote-provider` | Planned |
+| [10 Submit translations](#10-submit-translations) | `step/10-submit-translations` | Planned |
+| [11 Ratings and ranking](#11-ratings-and-ranking) | `step/11-ratings` | Planned |
+| [12 User knowledge tracking](#12-user-knowledge-tracking) | `step/12-knowledge` | Planned |
+| [13 Release prep](#13-release-prep) | `step/13-release` | Planned |
+
+## 00 Bootstrap
+
+Agent setup shared by Cursor and Claude Code, this roadmap, and the workflow rules. No extension code.
+
+**Acceptance**
+
+- `AGENTS.md` is the source of truth. `CLAUDE.md` imports it.
+- `.cursor/rules/` covers workflow, the extension, the Pixiv DOM, and tests.
+- `.claude/skills/` contains `start-step`, `finish-step`, and `write-adr`. `.cursor/skills` is a symlink to that directory.
+- `.claude/settings.json` allowlists `pnpm` lint, test, build, typecheck, and e2e, plus read-only git inspection and `git add` / `git commit`.
+- `docs/WORKFLOW.md`, `docs/ARCHITECTURE.md`, `docs/adr/0000-template.md`, and `docs/steps/TEMPLATE.md` exist.
+- Two commits on `main`: `chore: init repo` and `docs: add agent harness, roadmap and workflow rules`. No product code.
+
+## 01 Extension scaffold
+
+WXT, React, TypeScript, and Tailwind. ESLint, Prettier, Vitest, and Playwright. CI runs lint, typecheck, test, and both builds when a git remote exists. Until then, the same commands run locally.
+
+**Acceptance**
+
+- `pnpm dev` and `pnpm dev:firefox` load a popup that renders.
+- `pnpm build` writes `.output/chrome-mv3`. `pnpm build:firefox` writes a Firefox build. Record the real Firefox output directory in this row and in `docs/WORKFLOW.md` if it is not `.output/firefox-mv2`.
+- `pnpm lint`, `pnpm typecheck`, and `pnpm test` pass. `pnpm e2e` runs and exits 0 (an empty or smoke test is enough).
+- A workflow file runs those checks. It does not call Pixiv.
+
+## 02 Settings and modes
+
+Popup controls: Translation, Study, Disabled, and a preferred language. Persist them with WXT storage. The content script applies mode changes without a browser restart.
+
+**Acceptance**
+
+- Reloading the popup shows the last mode and language.
+- In Disabled mode the content script does not edit the DOM and does not fetch translations.
+- Switching mode is visible to the content script in the same tab (a log or a `data-pixiv-lingo-mode` marker is enough until the overlay exists).
+- Unit test the storage keys and the default (Disabled, English).
+
+## 03 Pixiv page detection
+
+Recognize an artwork page across SPA navigations and track the images the overlay will cover.
+
+**Acceptance**
+
+- Detect `pixiv.net/*/artworks/:id` on load, `pushState` / `replaceState`, and back/forward. Leaving an artwork clears the current id.
+- Collect `i.pximg.net` images, including later pages revealed by "show all".
+- Follow resize, scroll, and lazy-loaded images with a geometry helper tested without a live network.
+- Playwright covers a saved single-image fixture and a saved multi-page fixture. No request to live Pixiv.
+
+## 04 Data model and mock provider
+
+Types and a fake source so translation and study UI can be built before a backend exists.
+
+**Acceptance**
+
+- Types exist for `TextRegion` (normalized 0..1 box plus page index), `TranslationCandidate` (text, language, score, author), and `Token`.
+- `TranslationProvider` exposes `getRegions`, `getTranslations`, `submit`, `rate`, and `getKnowledge`, as in [ARCHITECTURE.md](ARCHITECTURE.md).
+- `MockProvider` serves at least two fixture posts, one of them multi-page, with two languages on at least one region.
+- Unit tests cover a missing illust, language fallback data, and score order. `submit` and `rate` may no-op, but they must not throw.
+
+## 05 Overlay rendering
+
+Draw the regions and keep them stuck to the images.
+
+**Acceptance**
+
+- Regions render inside a shadow root over the artwork images.
+- Boxes stay aligned across resize and scroll. Geometry is unit-tested from normalized coordinates.
+- A debug toggle outlines every region with its id.
+- Disabled mode still draws nothing.
+
+## 06 Translation mode
+
+Reading translations on top of the image.
+
+**Acceptance**
+
+- Hover shows the preferred language. If that language is absent, show English. If English is absent, say the translation is unavailable and show the original.
+- Click opens the original, the details, and the other translations sorted by score descending.
+- The user can rate a candidate. Persistence may be memory or local storage. Votes do not leave the browser.
+- Study mode is unchanged (no hover text). Fixtures drive the tests.
+
+## 07 Study mode
+
+A first minigame on the same regions.
+
+**Acceptance**
+
+- Hover does not reveal the translation. Click opens the word-order game.
+- The bank contains the translation's words plus similar distractors, shuffled. Tapping appends a word. Checking marks the sentence right or wrong and does not require the network.
+- `Minigame`, tokenization, and distractor choice sit behind interfaces another game can implement later.
+- Unit tests cover order checking, distractors that are not copies of the answer, and an empty translation.
+
+## 08 Backend decision
+
+An ADR only. No application code, no SDK, no account.
+
+**Acceptance**
+
+- `docs/adr/` compares at least Supabase, Firebase, and Cloudflare Workers with D1, plus how the user would sign in.
+- Status stays **Proposed** until you explicitly choose. The agent does not mark it **Accepted**.
+- Step 09 does not start before that acceptance.
+
+## 09 Backend and RemoteProvider
+
+Read path only, after step 08 is **Accepted**.
+
+**Acceptance**
+
+- Schema covers regions, candidates, and the signed-in user. No write API beyond what auth requires.
+- The popup can sign in and sign out.
+- `RemoteProvider.getRegions` and `getTranslations` hit that backend. A setting switches mock and remote.
+- Credentials stay in extension storage, never in the repo.
+
+## 10 Submit translations
+
+A user can add a translation for a rectangle they draw.
+
+**Acceptance**
+
+- On an artwork, the user draws a rectangle, enters text and a language, and submits through `TranslationProvider.submit`.
+- The new region appears after a refresh from the provider.
+- The client sends a simple flag the server can use for moderation (length, empty text, or duplicate). The server stores it. Full moderation is a follow-up.
+
+## 11 Ratings and ranking
+
+Votes stick and change order.
+
+**Acceptance**
+
+- One vote per user per candidate, changeable.
+- Score is a documented function of votes (record it in the step guide). The click panel orders by that score.
+- A unit test covers a tie and a changed vote.
+
+## 12 User knowledge tracking
+
+Study results become a local-or-remote picture of what the user knows.
+
+**Acceptance**
+
+- Word-order results update per-word and per-phrase stats through `getKnowledge` and a write method added in this step.
+- A small spaced-repetition rule schedules the next time a phrase is a good prompt. Document the rule in the step guide.
+- Distractor difficulty uses that level. A unit test shows an easier user gets easier distractors.
+
+## 13 Release prep
+
+Store packaging. No new product behavior.
+
+**Acceptance**
+
+- Icons, a short store description, and a privacy policy that matches what the extension actually stores and sends.
+- Chrome and Firefox packages build with a version number.
+- The step guide lists the store fields you still have to paste in by hand.
+
+## Future
+
+Not scheduled. Do not open a branch for these.
+
+- Game sessions built from posts the user selects, leveled to their knowledge, with progression.
+- Shareable tracks: a named list of posts someone else can play.
+- More minigames behind the `Minigame` interface.
+
+## Follow-ups
+
+None yet.
+
+## Open items
+
+- A git remote (GitHub or Cursor Origin) has to exist before the step 01 workflow runs anywhere but your machine. Local checks still run.
+- Database and cloud wait for your decision in step 08.

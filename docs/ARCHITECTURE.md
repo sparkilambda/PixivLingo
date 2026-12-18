@@ -1,0 +1,61 @@
+# Architecture
+
+Living overview of PixivLingo. Update this file when a step changes the shape of the extension. The backend is intentionally undecided until step 08.
+
+## Modes
+
+The popup stores one mode and a preferred language.
+
+| Mode | On a Pixiv artwork |
+| --- | --- |
+| Translation | Hover a region to see the preferred language (English if that language is missing). Click for the original, other translations ordered by score, and rating. |
+| Study | Same regions. Hover shows nothing. Click opens a minigame. The first game is word order: target tokens mixed with similar distractors, tap in order, then check. |
+| Disabled | No overlay, no DOM edits, no network. |
+
+## Runtime
+
+```mermaid
+flowchart LR
+  Popup["Popup: mode + language"] --> Storage[ExtensionStorage]
+  Storage --> Content[ContentScript]
+  Content --> Detector["PixivPageDetector (SPA nav)"]
+  Detector --> Overlay["Overlay (Shadow DOM)"]
+  Overlay --> TranslationUI[TranslationMode]
+  Overlay --> StudyUI[StudyMode]
+  Content --> Background[BackgroundWorker]
+  Background --> Provider[TranslationProvider interface]
+  Provider --> Mock[MockProvider fixtures]
+  Provider --> Api["RemoteProvider (backend, decided at step 08)"]
+```
+
+The content script asks the background worker for data. Only the worker talks to `TranslationProvider`, so a later remote API does not leak into the page.
+
+## TranslationProvider
+
+Steps 04–07 ship a `MockProvider` backed by fixtures. `RemoteProvider` waits for an accepted step 08 ADR.
+
+```typescript
+interface TranslationProvider {
+  getRegions(illustId: string): Promise<TextRegion[]>;
+  getTranslations(illustId: string, regionId: string): Promise<TranslationCandidate[]>;
+  submit(draft: TranslationDraft): Promise<void>;
+  rate(candidateId: string, value: 1 | -1): Promise<void>;
+  getKnowledge(): Promise<UserKnowledge>;
+}
+```
+
+`submit`, `rate`, and `getKnowledge` may be local no-ops until steps 10–12. The interface exists so those steps do not rewrite the overlay.
+
+## Data the overlay needs
+
+- `TextRegion`: id, illust id, page index, and a box normalized to 0..1 (`x`, `y`, `width`, `height`). Pixel position is computed when painting, so resize and zoom stay aligned.
+- `TranslationCandidate`: id, region id, BCP-47 language, text, score, author id.
+- `Token`: surface text plus whether it belongs to the answer (target) or is a distractor.
+
+Preferred language is chosen per candidate. If none match, use `en`. If English is also missing, show the original and say the translation is unavailable.
+
+## What stays out of the repo
+
+- Pixiv image bytes. The overlay positions itself over images already on the page.
+- Account secrets and session cookies.
+- A hosted database. Not selected yet.

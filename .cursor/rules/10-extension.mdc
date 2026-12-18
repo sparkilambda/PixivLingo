@@ -1,0 +1,22 @@
+---
+description: WXT entrypoints, Chrome MV3 and Firefox compatibility, minimal permissions
+globs: src/**
+alwaysApply: false
+---
+
+# Extension
+
+- UI is React plus Tailwind. Entrypoints live in `src/entrypoints/` (popup, content, background). Pixiv DOM code lives in `src/content/`, not in the entry file.
+- Write against WXT APIs (`browser` from `wxt/browser`, `storage` from `wxt/storage`) so Chrome MV3 and Firefox share one codebase. No `chrome.*` calls unless WXT has no wrapper, and then guard for Firefox.
+- Permissions stay minimal. Content scripts match Pixiv artwork pages only. Host access is limited to `https://*.pixiv.net/*` and `https://i.pximg.net/*`. Anything else needs an ADR first.
+- **Disabled** mode does nothing on the page: no overlay, no DOM edits, no network. A storage listener that notices the mode turning back on is allowed.
+- Do not bundle secrets. API base URLs come from WXT env (`WXT_` prefix), and `.env` stays untracked.
+
+```typescript
+// Bad
+chrome.storage.local.set({ mode: "translation" });
+
+// Good
+import { storage } from "wxt/storage";
+await storage.setItem("local:mode", "translation");
+```

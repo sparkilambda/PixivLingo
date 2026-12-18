@@ -14,8 +14,8 @@ The choice. Leave this as "undecided" while status is Proposed and the user has 
 ## Options
 
 | Option | Why it might fit | Why it might not |
-| --- | --- | --- |
-| | | |
+| ------ | ---------------- | ---------------- |
+|        |                  |                  |
 
 ## Consequences
 

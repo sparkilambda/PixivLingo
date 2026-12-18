@@ -53,10 +53,10 @@ Use the `finish-step` skill:
 
 ## Status words
 
-| Status | Meaning |
-| --- | --- |
-| Planned | Not started |
-| Next | The step to start after the previous one is Done |
-| Ready for review | Branch is ready; user validates before merge |
-| Done | User merged it to `main` |
-| Future | Not scheduled; do not start |
+| Status           | Meaning                                          |
+| ---------------- | ------------------------------------------------ |
+| Planned          | Not started                                      |
+| Next             | The step to start after the previous one is Done |
+| Ready for review | Branch is ready; user validates before merge     |
+| Done             | User merged it to `main`                         |
+| Future           | Not scheduled; do not start                      |

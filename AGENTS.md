@@ -12,16 +12,16 @@ The database and cloud provider are not chosen. Do not pick one. Steps 04–07 r
 
 None of these exist until step 01 lands the scaffold. After that:
 
-| Command | Purpose |
-| --- | --- |
-| `pnpm dev` | Chrome dev build with reload |
-| `pnpm dev:firefox` | Firefox dev build |
-| `pnpm build` | Production Chrome build (`.output/chrome-mv3`) |
+| Command              | Purpose                                                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| `pnpm dev`           | Chrome dev build with reload                                                                 |
+| `pnpm dev:firefox`   | Firefox dev build                                                                            |
+| `pnpm build`         | Production Chrome build (`.output/chrome-mv3`)                                               |
 | `pnpm build:firefox` | Production Firefox build (`.output/firefox-mv2` unless step 01 records a different WXT path) |
-| `pnpm test` | Vitest |
-| `pnpm e2e` | Playwright against saved fixtures, never live Pixiv |
-| `pnpm lint` | ESLint |
-| `pnpm typecheck` | `tsc --noEmit` |
+| `pnpm test`          | Vitest                                                                                       |
+| `pnpm e2e`           | Playwright against saved fixtures, never live Pixiv                                          |
+| `pnpm lint`          | ESLint                                                                                       |
+| `pnpm typecheck`     | `tsc --noEmit`                                                                               |
 
 ## Layout
 

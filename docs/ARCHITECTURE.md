@@ -6,11 +6,11 @@ Living overview of PixivLingo. Update this file when a step changes the shape of
 
 The popup stores one mode and a preferred language.
 
-| Mode | On a Pixiv artwork |
-| --- | --- |
-| Translation | Hover a region to see the preferred language (English if that language is missing). Click for the original, other translations ordered by score, and rating. |
-| Study | Same regions. Hover shows nothing. Click opens a minigame. The first game is word order: target tokens mixed with similar distractors, tap in order, then check. |
-| Disabled | No overlay, no DOM edits, no network. |
+| Mode        | On a Pixiv artwork                                                                                                                                               |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Translation | Hover a region to see the preferred language (English if that language is missing). Click for the original, other translations ordered by score, and rating.     |
+| Study       | Same regions. Hover shows nothing. Click opens a minigame. The first game is word order: target tokens mixed with similar distractors, tap in order, then check. |
+| Disabled    | No overlay, no DOM edits, no network.                                                                                                                            |
 
 ## Runtime
 
@@ -37,7 +37,10 @@ Steps 04–07 ship a `MockProvider` backed by fixtures. `RemoteProvider` waits f
 ```typescript
 interface TranslationProvider {
   getRegions(illustId: string): Promise<TextRegion[]>;
-  getTranslations(illustId: string, regionId: string): Promise<TranslationCandidate[]>;
+  getTranslations(
+    illustId: string,
+    regionId: string,
+  ): Promise<TranslationCandidate[]>;
   submit(draft: TranslationDraft): Promise<void>;
   rate(candidateId: string, value: 1 | -1): Promise<void>;
   getKnowledge(): Promise<UserKnowledge>;

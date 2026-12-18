@@ -23,6 +23,7 @@ The agent never merges. After the PR description, stop.
 
 ```markdown
 ## How to validate
+
 1. `pnpm build` and load `.output/chrome-mv3` unpacked.
 2. Open the popup and set Study. Reload a fixture artwork. Hover does not reveal English.
 3. `pnpm build:firefox` and load the Firefox output via about:debugging. Repeat.

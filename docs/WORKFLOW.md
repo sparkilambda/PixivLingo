@@ -13,6 +13,8 @@ PixivLingo is built one roadmap step at a time. [docs/ROADMAP.md](ROADMAP.md) is
 
 - Conventional Commits: `feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`.
 - One logical change per commit. Subject in the imperative, under 72 characters.
+- Every agent commit keeps the human as the Git author and includes that agent's attribution trailer. Cursor and Grok Build use the trailer in `.cursor/rules/00-workflow.mdc`. Claude Code uses the trailer in `CLAUDE.md`. Pass it with `git commit --trailer` when the tool does not add it. Do not add a second copy. After the commit, `git log -1 --format=%B` must show that harness's trailer once.
+
 - From step 01 onward, every commit leaves `pnpm lint && pnpm typecheck && pnpm test` passing, and both `pnpm build` and `pnpm build:firefox` still succeed.
 - Before those scripts exist, do not invent a green check. Say that the scripts are not in the repo yet.
 

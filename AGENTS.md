@@ -44,7 +44,7 @@ docs/               Roadmap, workflow, architecture, ADRs, step guides
 
 ## Workflow
 
-Follow [docs/WORKFLOW.md](docs/WORKFLOW.md). Short version: one branch per roadmap step (`step/NN-slug` from up-to-date `main`), small Conventional Commits that leave the tree green, then a validation guide in `docs/steps/`. The agent never merges. Step 00 is the only work committed directly to `main`.
+Follow [docs/WORKFLOW.md](docs/WORKFLOW.md). Short version: one branch per roadmap step (`step/NN-slug` from up-to-date `main`), small Conventional Commits that leave the tree green, then a validation guide in `docs/steps/`. Every agent commit keeps the human as author and includes that agent's attribution trailer. The agent never merges. Step 00 is the only work committed directly to `main`.
 
 Skills: `start-step`, `finish-step`, `write-adr` (shared by Cursor and Claude Code).
 

@@ -10,6 +10,7 @@ Full rules: [docs/WORKFLOW.md](docs/WORKFLOW.md). Roadmap: [docs/ROADMAP.md](doc
 - Implement only the current roadmap step, on branch `step/NN-slug` cut from up-to-date `main`.
 - Step 00 is already on `main`. Never commit to `main` again. Never merge.
 - Commits use Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`). One logical change each. After each commit from step 01 on, `pnpm lint && pnpm typecheck && pnpm test` passes and both browser builds still succeed.
+- Every agent commit keeps the human as the Git author and includes `Co-authored-by: Grok Build <cursoragent@cursor.com>`. Pass it with `git commit --trailer`. Do not add the trailer twice. After committing, confirm `git log -1 --format=%B` shows that line once.
 - Out-of-scope ideas go under **Follow-ups** in `docs/ROADMAP.md`. Do not build them.
 - New dependency category, permission, storage choice, or backend choice needs an ADR in `docs/adr/`. Backend and cloud need an explicit user decision.
 - Finish a step with the `finish-step` skill: checks, `docs/steps/NN-slug.md`, roadmap status **Ready for review**, PR description, then stop.
@@ -20,5 +21,5 @@ git checkout main && git commit -m "wip stuff"
 
 # Good
 git checkout -b step/02-settings-modes
-git commit -m "feat: persist extension mode in WXT storage"
+git commit --trailer "Co-authored-by: Grok Build <cursoragent@cursor.com>" -m "feat: persist extension mode in WXT storage"
 ```

@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# WXT build output
+.output/
+.wxt/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Tests and coverage
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Logs and OS junk
+*.log
+.DS_Store
+
+# Editor
+.idea/
+*.swp

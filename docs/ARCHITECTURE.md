@@ -4,7 +4,7 @@ Living overview of PixivLingo. Update this file when a step changes the shape of
 
 ## Modes
 
-The popup stores one mode and a preferred language in WXT `local` storage. See [ADR 0002](adr/0002-settings-storage.md).
+The popup stores the mode, the preferred language, and the debug overlay flag in WXT `local` storage. See [ADR 0002](adr/0002-settings-storage.md).
 
 | Key                       | Default    | Notes                                                                                        |
 | ------------------------- | ---------- | -------------------------------------------------------------------------------------------- |

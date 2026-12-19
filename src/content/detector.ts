@@ -1,0 +1,99 @@
+import type { ContentScriptContext } from 'wxt/utils/content-script-context';
+import {
+  collectArtworkImages,
+  parseArtworkUrl,
+  type ArtworkImage,
+} from './pixiv';
+
+export type PageDetection = {
+  illustId: string | null;
+  images: ArtworkImage[];
+};
+
+function sameImages(a: ArtworkImage[], b: ArtworkImage[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every(
+      (image, index) =>
+        image.element === b[index]?.element &&
+        image.pageIndex === b[index]?.pageIndex,
+    )
+  );
+}
+
+export function startPageDetector(
+  ctx: ContentScriptContext,
+  onChange: (detection: PageDetection) => void,
+): () => void {
+  let stopped = false;
+  let currentId: string | null = null;
+  let currentImages: ArtworkImage[] = [];
+  let frame = 0;
+  let started = false;
+
+  const emit = () => {
+    if (stopped) {
+      return;
+    }
+
+    const illustId = parseArtworkUrl(location.href);
+    const images = illustId ? collectArtworkImages(document, illustId) : [];
+
+    if (
+      started &&
+      illustId === currentId &&
+      sameImages(images, currentImages)
+    ) {
+      return;
+    }
+
+    started = true;
+    currentId = illustId;
+    currentImages = images;
+    onChange({ illustId, images });
+  };
+
+  const schedule = () => {
+    if (stopped || frame) {
+      return;
+    }
+    frame = ctx.requestAnimationFrame(() => {
+      frame = 0;
+      emit();
+    });
+  };
+
+  const onLocation = () => {
+    emit();
+  };
+
+  ctx.addEventListener(window, 'wxt:locationchange', onLocation);
+  ctx.addEventListener(window, 'popstate', onLocation);
+
+  const observer = new MutationObserver(() => {
+    schedule();
+  });
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['src', 'srcset'],
+  });
+
+  emit();
+
+  const stop = () => {
+    if (stopped) {
+      return;
+    }
+    stopped = true;
+    observer.disconnect();
+    if (frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+  };
+
+  ctx.onInvalidated(stop);
+  return stop;
+}

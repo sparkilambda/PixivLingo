@@ -127,6 +127,6 @@ test('Study mode shows no tooltip on hover', async ({
   await pixiv.goto('https://www.pixiv.net/en/artworks/111');
   await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
 
-  await pixiv.locator('[data-region-id="111-r1"]').hover({ force: true });
+  await pixiv.locator('[data-region-id="111-r1"]').hover();
   await expect(pixiv.getByRole('tooltip')).toHaveCount(0);
 });

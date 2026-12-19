@@ -1,0 +1,32 @@
+@import 'tailwindcss';
+
+.pixiv-lingo-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pixiv-lingo-region {
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.pixiv-lingo-region.is-debug {
+  outline: 2px solid #e11d48;
+  background: rgb(225 29 72 / 0.12);
+}
+
+.pixiv-lingo-region-id {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  background: #e11d48;
+  color: #fff;
+  font:
+    11px/1.2 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  padding: 1px 4px;
+  white-space: nowrap;
+}

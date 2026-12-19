@@ -115,7 +115,7 @@ A first minigame on the same regions.
 
 ## 08 Backend decision
 
-An ADR only. No application code, no SDK, no account.
+An ADR only. No application code, no SDK, no account. The comparison is [ADR 0004](adr/0004-backend-and-sign-in.md).
 
 **Acceptance**
 
@@ -125,7 +125,7 @@ An ADR only. No application code, no SDK, no account.
 
 ## 09 Backend and RemoteProvider
 
-Read path only, after step 08 is **Accepted**.
+Read path only, after step 08 is **Accepted**. The chosen backend and sign-in method are recorded in [ADR 0004](adr/0004-backend-and-sign-in.md).
 
 **Acceptance**
 
@@ -186,8 +186,9 @@ Not scheduled. Do not open a branch for these.
 
 - Building the Japanese sentence in Study (needs a Japanese tokenizer).
 - Distractors drawn from other regions or from the user's level (step 12).
+- A custom API domain, and the transactional mail provider for email sign-in codes. Both wait until ADR 0004 is accepted.
 
 ## Open items
 
 - The GitHub remote is `origin`. `.github/workflows/ci.yml` runs after the branch is pushed. Local checks still run.
-- Database and cloud wait for your decision in step 08.
+- Database and cloud wait for your decision in [ADR 0004](adr/0004-backend-and-sign-in.md). Step 09 does not start while that record is **Proposed**.

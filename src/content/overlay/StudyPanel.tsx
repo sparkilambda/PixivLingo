@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LANGUAGES, type LanguageCode } from '../../lib/storage';
-import { wordOrderGame } from '../../lib/study/wordOrder';
+import { bankDisplays, wordOrderGame } from '../../lib/study/wordOrder';
 import { pickCandidate } from '../../lib/translation';
 import type { TranslationCandidate } from '../../lib/types';
 import type { Rect } from '../geometry';
@@ -43,6 +43,7 @@ export function StudyPanel({
     puzzle?.bank
       .map((_, index) => index)
       .filter((index) => !placed.includes(index)) ?? [];
+  const displays = puzzle ? bankDisplays(puzzle) : [];
 
   const edit = (next: number[]) => {
     setPlaced(next);
@@ -78,7 +79,7 @@ export function StudyPanel({
                   edit(placed.filter((index) => index !== bankIndex));
                 }}
               >
-                {puzzle.bank[bankIndex]?.surface}
+                {displays[bankIndex] ?? puzzle.bank[bankIndex]?.surface}
               </button>
             ))}
           </div>
@@ -103,9 +104,7 @@ export function StudyPanel({
               onClick={() => {
                 const checked = wordOrderGame.check(puzzle, placed);
                 setResult(checked.correct ? 'correct' : 'wrong');
-                if (checked.correct) {
-                  setShowAnswer(false);
-                }
+                setShowAnswer(checked.correct);
               }}
             >
               Check
@@ -136,9 +135,7 @@ export function StudyPanel({
             <p className="pixiv-lingo-study-result is-wrong">Not quite</p>
           ) : null}
           {showAnswer ? (
-            <p className="pixiv-lingo-study-answer">
-              {puzzle.answer.join(' ')}
-            </p>
+            <p className="pixiv-lingo-study-answer">{puzzle.sentence}</p>
           ) : null}
         </>
       ) : (

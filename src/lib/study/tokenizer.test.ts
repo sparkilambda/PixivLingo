@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { wordTokenizer } from './tokenizer';
+import { annotateWords, wordTokenizer } from './tokenizer';
 
 describe('wordTokenizer', () => {
   it('drops punctuation', () => {
@@ -19,5 +19,16 @@ describe('wordTokenizer', () => {
 
   it('returns no words for punctuation-only text', () => {
     expect(wordTokenizer.tokenize('...!? ', 'en')).toEqual([]);
+  });
+
+  it('attaches surrounding punctuation to each word for display', () => {
+    expect(
+      annotateWords('Good morning, the weather is nice today.').map(
+        (word) => word.display,
+      ),
+    ).toEqual(['Good', 'morning,', 'the', 'weather', 'is', 'nice', 'today.']);
+    expect(annotateWords('[placeholder] Page 1')[0]?.display).toBe(
+      '[placeholder]',
+    );
   });
 });

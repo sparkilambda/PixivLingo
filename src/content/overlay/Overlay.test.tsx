@@ -247,4 +247,49 @@ describe('Overlay', () => {
       screen.queryByRole('dialog', { name: 'Translation details' }),
     ).toBeNull();
   });
+
+  it('shows punctuation on the Study answer and not in the bank', () => {
+    const sentence: TranslationCandidate[] = [
+      {
+        id: '333-c-r1-en',
+        regionId: '111-r1',
+        language: 'en',
+        text: 'Good morning, the weather is nice today',
+        score: 7,
+        authorId: 'author-a',
+      },
+    ];
+
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="study"
+        languages={['en']}
+        translations={{ '111-r1': sentence }}
+        openRegionId="111-r1"
+        onClose={() => undefined}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Word order game' });
+    const bank = dialog.querySelector('[aria-label="Word bank"]');
+    const answer = dialog.querySelector('[aria-label="Your sentence"]');
+    if (!(bank instanceof HTMLElement) || !(answer instanceof HTMLElement)) {
+      throw new Error('missing study bank or answer');
+    }
+
+    expect(bank.textContent).toContain('morning');
+    expect(bank.textContent).not.toContain('morning,');
+
+    const morning = [...bank.querySelectorAll('button')].find(
+      (button) => button.textContent === 'morning',
+    );
+    if (!(morning instanceof HTMLElement)) {
+      throw new Error('missing morning tile');
+    }
+    fireEvent.click(morning);
+
+    expect(answer.textContent).toContain('morning,');
+  });
 });

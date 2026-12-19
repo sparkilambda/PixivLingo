@@ -1,13 +1,36 @@
 import type { Token } from '../types';
 import { wordListDistractors } from './distractors';
-import { wordTokenizer } from './tokenizer';
+import { annotateWords, wordTokenizer } from './tokenizer';
 import type { CheckResult, Minigame, MinigameInput } from './types';
 
 export type WordOrderPuzzle = {
   language: string;
+  sentence: string;
   answer: string[];
   bank: Token[];
 };
+
+/** Bank labels: words only. Answer labels: target words keep their punctuation. */
+export function bankDisplays(puzzle: WordOrderPuzzle): string[] {
+  const unused = annotateWords(puzzle.sentence).map((entry) => ({
+    entry,
+    used: false,
+  }));
+
+  return puzzle.bank.map((token) => {
+    if (token.role !== 'target') {
+      return token.surface;
+    }
+    const match = unused.find(
+      (item) => !item.used && item.entry.surface === token.surface,
+    );
+    if (!match) {
+      return token.surface;
+    }
+    match.used = true;
+    return match.entry.display;
+  });
+}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -56,7 +79,12 @@ export const wordOrderGame: Minigame<WordOrderPuzzle, number[]> = {
       random,
     );
 
-    return { language, answer, bank };
+    return {
+      language,
+      sentence: input.translation.text,
+      answer,
+      bank,
+    };
   },
 
   check(puzzle: WordOrderPuzzle, attempt: number[]): CheckResult {

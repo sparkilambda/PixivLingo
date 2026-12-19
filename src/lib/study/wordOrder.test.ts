@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TranslationCandidate } from '../types';
-import { wordOrderGame, type WordOrderPuzzle } from './wordOrder';
+import { bankDisplays, wordOrderGame, type WordOrderPuzzle } from './wordOrder';
 
 function seeded(seed: number): () => number {
   let state = seed >>> 0;
@@ -140,6 +140,29 @@ describe('wordOrderGame', () => {
     expect(wordOrderGame.create(input, seeded(9))).toEqual(
       wordOrderGame.create(input, seeded(9)),
     );
+  });
+
+  it('keeps punctuation on answer displays and off the bank labels', () => {
+    const puzzle = wordOrderGame.create(
+      {
+        original: 'おはよう',
+        translation: candidate('Good morning, the weather is nice today'),
+      },
+      seeded(9),
+    );
+    expect(puzzle).not.toBeNull();
+
+    const displays = bankDisplays(puzzle!);
+    const morning = puzzle!.bank.findIndex(
+      (token) => token.role === 'target' && token.surface === 'morning',
+    );
+    expect(puzzle!.bank[morning]?.surface).toBe('morning');
+    expect(displays[morning]).toBe('morning,');
+    expect(
+      puzzle!.bank.every(
+        (token) => !/[^\p{L}\p{M}\p{N}'’-]/u.test(token.surface),
+      ),
+    ).toBe(true);
   });
 
   it('still makes a playable puzzle for an unknown language', () => {

@@ -6,8 +6,8 @@
 ## What changed
 
 - In Study mode, hover still shows no translation. Clicking a region opens a word-order game. The Japanese original is shown, and the user rebuilds the translation in the first listed language that has one.
-- The bank holds that translation's words plus similar distractors, shuffled. Tapping a bank word appends it. Tapping a placed word returns it to the bank. **Clear** empties the answer line.
-- **Check** marks the sentence **Correct** or **Not quite**. Checking does not use the network. After a wrong check the attempt stays editable, and **Show answer** reveals the sentence.
+- The bank holds that translation's words plus similar distractors, shuffled. Bank tiles show words only. Tapping a bank word appends it. The answer line keeps the original punctuation on each placed target word. Tapping a placed word returns it to the bank. **Clear** empties the answer line.
+- **Check** marks the sentence **Correct** or **Not quite**. Checking does not use the network. A correct check also shows the original translation with its symbols. After a wrong check the attempt stays editable, and **Show answer** reveals that same sentence.
 - If none of the listed languages has a translation, or the picked text has no words, the dialog says there is nothing to practice and shows only the original.
 - `Minigame`, `Tokenizer`, and `DistractorPicker` sit in `src/lib/study/` so another game can implement them later. Study results are not stored.
 - Fixture `333-r1` now uses a full sentence so the game has more than two words to order.
@@ -29,7 +29,7 @@
 3. Select `.output/chrome-mv3`.
 4. Open the popup and choose **Study**. Leave **Debug overlay** off unless you need to see the boxes.
 5. Open `https://www.pixiv.net/en/artworks/127177883`. Hover a placeholder region. No translation should appear.
-6. Click a region. The word-order game should show the placeholder original and a shuffled bank. Place the words, press **Check**, and confirm **Correct** or **Not quite**. After a wrong check, **Show answer** should reveal the sentence. Escape, **Close**, or a click outside the panel should dismiss it.
+6. Click a region. The word-order game should show the placeholder original and a shuffled bank of bare words. Place the words: the answer line should keep punctuation such as commas. Press **Check**, and confirm **Correct** or **Not quite**. A correct check should also show the original translation with its symbols. After a wrong check, **Show answer** should reveal that same sentence. Escape, **Close**, or a click outside the panel should dismiss it.
 7. In the popup, leave only Português selected. On a region that has no Portuguese translation, the game should say there is nothing to practice and show the original.
 8. Switch the popup to **Translation**. Hover and click should behave as in step 06. Switch to **Disabled**. The overlay should disappear.
 9. Optional: `pnpm e2e`. The command rebuilds Chrome and runs the fixture checks. It does not open live Pixiv.
@@ -58,6 +58,8 @@ Any public pages of these shapes are enough. Ids change, so pick current ones fr
 - Study click opens the word-order game for the picked translation.
 - The bank contains the answer words plus similar distractors, shuffled.
 - Check marks the sentence right or wrong without a network request.
+- Bank tiles show words only. The answer line keeps the original punctuation.
+- A correct check shows the original translation with its symbols.
 - A wrong check keeps the attempt editable and can reveal the answer.
 - Translation mode is unchanged. Disabled draws no overlay.
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm build:firefox`, and `pnpm e2e` exit 0.

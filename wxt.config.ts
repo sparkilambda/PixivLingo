@@ -7,6 +7,7 @@ export default defineConfig({
   manifest: {
     name: 'PixivLingo',
     description: 'Translations on Pixiv artwork, for learning Japanese.',
+    permissions: ['storage'],
   },
   vite: () => ({
     plugins: [tailwindcss()],

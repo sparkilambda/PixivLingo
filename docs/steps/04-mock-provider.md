@@ -1,7 +1,7 @@
 # Step 04: Data model and mock provider
 
 - Branch: `step/04-mock-provider`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

@@ -1,7 +1,7 @@
 # Step 02: Settings and modes
 
 - Branch: `step/02-settings-modes`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

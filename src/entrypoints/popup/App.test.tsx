@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { languageItem, modeItem } from '../../lib/storage';
+import { debugOverlayItem, languageItem, modeItem } from '../../lib/storage';
 import App from './App';
 
 function radio(name: string): HTMLInputElement {
@@ -10,6 +10,10 @@ function radio(name: string): HTMLInputElement {
 
 function languageSelect(): HTMLSelectElement {
   return screen.getByRole('combobox', { name: 'Preferred language' });
+}
+
+function debugCheckbox(): HTMLInputElement {
+  return screen.getByRole('checkbox', { name: 'Debug overlay' });
 }
 
 describe('App', () => {
@@ -32,6 +36,7 @@ describe('App', () => {
     await screen.findByRole('radio', { name: 'Disabled' });
     expect(radio('Disabled').checked).toBe(true);
     expect(languageSelect().value).toBe('en');
+    expect(debugCheckbox().checked).toBe(false);
   });
 
   it('persists a mode and language change', async () => {
@@ -46,14 +51,28 @@ describe('App', () => {
     });
   });
 
+  it('persists a debug overlay change', async () => {
+    render(<App />);
+
+    fireEvent.click(
+      await screen.findByRole('checkbox', { name: 'Debug overlay' }),
+    );
+
+    await vi.waitFor(async () => {
+      expect(await debugOverlayItem.getValue()).toBe(true);
+    });
+  });
+
   it('shows the last stored mode and language after a remount', async () => {
     await modeItem.setValue('translation');
     await languageItem.setValue('es');
+    await debugOverlayItem.setValue(true);
 
     const { unmount } = render(<App />);
     await screen.findByRole('radio', { name: 'Translation' });
     expect(radio('Translation').checked).toBe(true);
     expect(languageSelect().value).toBe('es');
+    expect(debugCheckbox().checked).toBe(true);
 
     unmount();
     render(<App />);
@@ -61,5 +80,6 @@ describe('App', () => {
     await screen.findByRole('radio', { name: 'Translation' });
     expect(radio('Translation').checked).toBe(true);
     expect(languageSelect().value).toBe('es');
+    expect(debugCheckbox().checked).toBe(true);
   });
 });

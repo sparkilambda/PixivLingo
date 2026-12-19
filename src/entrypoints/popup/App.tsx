@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import {
   LANGUAGES,
   MODES,
+  debugOverlayItem,
+  getDebugOverlay,
   getLanguage,
   getMode,
   languageItem,
@@ -19,17 +21,19 @@ const MODE_LABELS: Record<Mode, string> = {
 export default function App() {
   const [mode, setMode] = useState<Mode | null>(null);
   const [language, setLanguage] = useState<LanguageCode | null>(null);
+  const [debugOverlay, setDebugOverlay] = useState<boolean | null>(null);
 
   useEffect(() => {
     let cancelled = false;
 
-    void Promise.all([getMode(), getLanguage()]).then(
-      ([storedMode, storedLanguage]) => {
+    void Promise.all([getMode(), getLanguage(), getDebugOverlay()]).then(
+      ([storedMode, storedLanguage, storedDebug]) => {
         if (cancelled) {
           return;
         }
         setMode(storedMode);
         setLanguage(storedLanguage);
+        setDebugOverlay(storedDebug);
       },
     );
 
@@ -38,7 +42,7 @@ export default function App() {
     };
   }, []);
 
-  if (mode === null || language === null) {
+  if (mode === null || language === null || debugOverlay === null) {
     return (
       <main className="w-72 bg-white p-4 text-slate-900">
         <h1 className="text-lg font-semibold">PixivLingo</h1>
@@ -86,6 +90,18 @@ export default function App() {
             </option>
           ))}
         </select>
+      </label>
+      <label className="mt-4 flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={debugOverlay}
+          onChange={(event) => {
+            const next = event.target.checked;
+            setDebugOverlay(next);
+            void debugOverlayItem.setValue(next);
+          }}
+        />
+        Debug overlay
       </label>
     </main>
   );

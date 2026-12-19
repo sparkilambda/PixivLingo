@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { boxesDiffer, contentBox, type Rect } from './geometry';
+import type { TextRegion } from '../lib/types';
+import {
+  boxesDiffer,
+  contentBox,
+  layoutRegions,
+  regionToPixels,
+  type Rect,
+} from './geometry';
 
 const rect: Rect = { x: 10, y: 20, width: 200, height: 100 };
 
@@ -33,5 +40,101 @@ describe('boxesDiffer', () => {
     expect(boxesDiffer(rect, { x: 11, y: 20, width: 200, height: 100 })).toBe(
       true,
     );
+  });
+});
+
+describe('regionToPixels', () => {
+  it('maps a normalized box onto the image rectangle', () => {
+    expect(
+      regionToPixels({ x: 0.1, y: 0.2, width: 0.4, height: 0.5 }, rect),
+    ).toEqual({
+      x: 30,
+      y: 40,
+      width: 80,
+      height: 50,
+    });
+  });
+
+  it('clamps values outside 0..1', () => {
+    expect(
+      regionToPixels({ x: -0.2, y: 1.4, width: 1.5, height: -0.1 }, rect),
+    ).toEqual({
+      x: 10,
+      y: 120,
+      width: 200,
+      height: 0,
+    });
+  });
+
+  it('returns an empty rectangle when the image has no size', () => {
+    expect(
+      regionToPixels(
+        { x: 0.1, y: 0.2, width: 0.4, height: 0.5 },
+        { x: 10, y: 20, width: 0, height: 100 },
+      ),
+    ).toEqual({ x: 10, y: 20, width: 0, height: 0 });
+  });
+});
+
+const regionOnPage = (
+  id: string,
+  pageIndex: number,
+  box: TextRegion['box'],
+): TextRegion => ({
+  id,
+  illustId: '111',
+  pageIndex,
+  box,
+  original: 'テスト',
+});
+
+describe('layoutRegions', () => {
+  const page0: Rect = { x: 10, y: 20, width: 200, height: 100 };
+  const page2: Rect = { x: 10, y: 400, width: 200, height: 100 };
+
+  it('places each region on the tracked image for its page', () => {
+    const laidOut = layoutRegions(
+      [
+        regionOnPage('r1', 0, { x: 0.1, y: 0.2, width: 0.4, height: 0.5 }),
+        regionOnPage('r3', 2, { x: 0, y: 0, width: 0.5, height: 0.5 }),
+      ],
+      [
+        { pageIndex: 0, box: page0 },
+        { pageIndex: 2, box: page2 },
+      ],
+    );
+
+    expect(laidOut).toEqual([
+      {
+        region: regionOnPage('r1', 0, {
+          x: 0.1,
+          y: 0.2,
+          width: 0.4,
+          height: 0.5,
+        }),
+        box: { x: 30, y: 40, width: 80, height: 50 },
+      },
+      {
+        region: regionOnPage('r3', 2, {
+          x: 0,
+          y: 0,
+          width: 0.5,
+          height: 0.5,
+        }),
+        box: { x: 10, y: 400, width: 100, height: 50 },
+      },
+    ]);
+  });
+
+  it('skips a region whose page image is not tracked yet', () => {
+    const laidOut = layoutRegions(
+      [
+        regionOnPage('r1', 0, { x: 0.1, y: 0.2, width: 0.4, height: 0.5 }),
+        regionOnPage('r3', 2, { x: 0, y: 0, width: 0.5, height: 0.5 }),
+      ],
+      [{ pageIndex: 0, box: page0 }],
+    );
+
+    expect(laidOut.map((entry) => entry.region.id)).toEqual(['r1']);
   });
 });

@@ -48,7 +48,7 @@ WXT, React, TypeScript, and Tailwind. ESLint, Prettier, Vitest, and Playwright. 
 
 ## 02 Settings and modes
 
-Popup controls: Translation, Study, Disabled, and a preferred language. Persist them with WXT storage. The content script applies mode changes without a browser restart.
+Popup controls: Translation, Study, Disabled, and a preferred language. Persist them with WXT storage. The content script applies mode changes without a browser restart. Storage and the content-script match are recorded in [ADR 0002](adr/0002-settings-storage.md).
 
 **Acceptance**
 

@@ -47,7 +47,9 @@ All Pixiv URL patterns live in `src/content/pixiv.ts`.
 
 ## TranslationProvider
 
-Steps 04–07 ship a `MockProvider` backed by fixtures. `RemoteProvider` waits for an accepted step 08 ADR.
+Steps 04–07 ship a `MockProvider` backed by fixtures in `src/fixtures/posts.ts`. `RemoteProvider` waits for an accepted step 08 ADR.
+
+`MockProvider` serves three posts: `111` (one page, matching the saved single-image Playwright fixture), `333` (three pages, matching the saved multi-page fixture), and `127177883` (a real two-page artwork whose region text and boxes are placeholders). An unknown illust or region returns an empty list. Candidates for a region come back in every language, ordered by score descending, with ties broken by candidate id. `submit` and `rate` resolve without storing anything. `getKnowledge` returns `{ entries: [] }`. The constructor can take a custom post list for tests. The background worker does not call the provider yet; that wiring starts with the overlay in step 05.
 
 ```typescript
 interface TranslationProvider {
@@ -66,9 +68,11 @@ interface TranslationProvider {
 
 ## Data the overlay needs
 
-- `TextRegion`: id, illust id, page index, and a box normalized to 0..1 (`x`, `y`, `width`, `height`). Pixel position is computed when painting, so resize and zoom stay aligned.
+- `TextRegion`: id, illust id, page index, a box normalized to 0..1 (`x`, `y`, `width`, `height`), and `original` (the Japanese source text). Pixel position is computed when painting, so resize and zoom stay aligned.
 - `TranslationCandidate`: id, region id, BCP-47 language, text, score, author id.
 - `Token`: surface text plus whether it belongs to the answer (target) or is a distractor.
+- `TranslationDraft`: illust id, page index, normalized box, language, text, and an optional region id when the draft belongs to an existing region.
+- `UserKnowledge`: `{ entries: [{ text, seen, correct }] }` until step 12 defines tracking.
 
 Preferred language is chosen per candidate. If none match, use `en`. If English is also missing, show the original and say the translation is unavailable.
 

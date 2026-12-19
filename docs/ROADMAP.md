@@ -13,7 +13,7 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 | [04 Data model and mock provider](#04-data-model-and-mock-provider) | `step/04-mock-provider`       | Done    |
 | [05 Overlay rendering](#05-overlay-rendering)                       | `step/05-overlay`             | Done    |
 | [06 Translation mode](#06-translation-mode)                         | `step/06-translation-mode`    | Done    |
-| [07 Study mode](#07-study-mode)                                     | `step/07-study-mode`          | Planned |
+| [07 Study mode](#07-study-mode)                                     | `step/07-study-mode`          | Done    |
 | [08 Backend decision](#08-backend-decision)                         | `step/08-backend-decision`    | Planned |
 | [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)     | `step/09-remote-provider`     | Planned |
 | [10 Submit translations](#10-submit-translations)                   | `step/10-submit-translations` | Planned |
@@ -184,7 +184,8 @@ Not scheduled. Do not open a branch for these.
 
 ## Follow-ups
 
-None yet.
+- Building the Japanese sentence in Study (needs a Japanese tokenizer).
+- Distractors drawn from other regions or from the user's level (step 12).
 
 ## Open items
 

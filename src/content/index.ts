@@ -51,7 +51,12 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
         original: entry.region.original,
       })),
       debug,
-      interactive: currentMode === 'translation',
+      ui:
+        currentMode === 'translation'
+          ? 'translation'
+          : currentMode === 'study'
+            ? 'study'
+            : 'none',
       languages,
       translations,
       votes,
@@ -145,7 +150,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
 
   const loadTranslations = async (regionId: string) => {
     const illustId = currentIllustId;
-    if (!illustId || currentMode !== 'translation') {
+    if (!illustId || currentMode === 'disabled') {
       return;
     }
     if (translations[regionId] || pendingTranslations.has(regionId)) {
@@ -226,9 +231,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       stopPageWork();
       return;
     }
-    if (mode !== 'translation') {
-      resetTranslationUi();
-    }
+    resetTranslationUi();
     startPageWork();
     paint();
   };

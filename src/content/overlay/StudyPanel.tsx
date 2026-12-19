@@ -1,0 +1,148 @@
+import { useState } from 'react';
+import { LANGUAGES, type LanguageCode } from '../../lib/storage';
+import { bankDisplays, wordOrderGame } from '../../lib/study/wordOrder';
+import { pickCandidate } from '../../lib/translation';
+import type { TranslationCandidate } from '../../lib/types';
+import type { Rect } from '../geometry';
+
+export type StudyPanelProps = {
+  box: Rect;
+  original: string;
+  languages: readonly LanguageCode[];
+  candidates: readonly TranslationCandidate[];
+  onClose: () => void;
+};
+
+function languageLabel(code: string): string {
+  return LANGUAGES.find((language) => language.code === code)?.label ?? code;
+}
+
+export function StudyPanel({
+  box,
+  original,
+  languages,
+  candidates,
+  onClose,
+}: StudyPanelProps) {
+  const translation = pickCandidate(candidates, languages);
+  const [puzzle] = useState(() =>
+    translation ? wordOrderGame.create({ original, translation }) : null,
+  );
+  const [placed, setPlaced] = useState<number[]>([]);
+  const [result, setResult] = useState<'correct' | 'wrong' | null>(null);
+  const [showAnswer, setShowAnswer] = useState(false);
+
+  const width = 320;
+  const left = Math.max(
+    8,
+    Math.min(box.x, (globalThis.innerWidth || width) - width - 8),
+  );
+  const top = Math.max(8, box.y + box.height);
+
+  const remaining =
+    puzzle?.bank
+      .map((_, index) => index)
+      .filter((index) => !placed.includes(index)) ?? [];
+  const displays = puzzle ? bankDisplays(puzzle) : [];
+
+  const edit = (next: number[]) => {
+    setPlaced(next);
+    setResult(null);
+    setShowAnswer(false);
+  };
+
+  return (
+    <div
+      className="pixiv-lingo-panel pixiv-lingo-study"
+      role="dialog"
+      aria-label="Word order game"
+      style={{ left, top, width }}
+    >
+      <div className="pixiv-lingo-panel-header">
+        <p className="pixiv-lingo-original">{original}</p>
+        <button type="button" aria-label="Close" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      {puzzle && translation ? (
+        <>
+          <span className="pixiv-lingo-language-tag">
+            {languageLabel(translation.language)}
+          </span>
+          <div className="pixiv-lingo-answer" aria-label="Your sentence">
+            {placed.map((bankIndex) => (
+              <button
+                key={bankIndex}
+                type="button"
+                className="pixiv-lingo-tile"
+                onClick={() => {
+                  edit(placed.filter((index) => index !== bankIndex));
+                }}
+              >
+                {displays[bankIndex] ?? puzzle.bank[bankIndex]?.surface}
+              </button>
+            ))}
+          </div>
+          <div className="pixiv-lingo-bank" aria-label="Word bank">
+            {remaining.map((bankIndex) => (
+              <button
+                key={bankIndex}
+                type="button"
+                className="pixiv-lingo-tile"
+                onClick={() => {
+                  edit([...placed, bankIndex]);
+                }}
+              >
+                {puzzle.bank[bankIndex]?.surface}
+              </button>
+            ))}
+          </div>
+          <div className="pixiv-lingo-study-actions">
+            <button
+              type="button"
+              disabled={placed.length === 0}
+              onClick={() => {
+                const checked = wordOrderGame.check(puzzle, placed);
+                setResult(checked.correct ? 'correct' : 'wrong');
+                setShowAnswer(checked.correct);
+              }}
+            >
+              Check
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                edit([]);
+              }}
+            >
+              Clear
+            </button>
+            {result === 'wrong' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAnswer(true);
+                }}
+              >
+                Show answer
+              </button>
+            ) : null}
+          </div>
+          {result === 'correct' ? (
+            <p className="pixiv-lingo-study-result is-correct">Correct</p>
+          ) : null}
+          {result === 'wrong' ? (
+            <p className="pixiv-lingo-study-result is-wrong">Not quite</p>
+          ) : null}
+          {showAnswer ? (
+            <p className="pixiv-lingo-study-answer">{puzzle.sentence}</p>
+          ) : null}
+        </>
+      ) : (
+        <p className="pixiv-lingo-unavailable">
+          No translation to practice in your languages
+        </p>
+      )}
+    </div>
+  );
+}

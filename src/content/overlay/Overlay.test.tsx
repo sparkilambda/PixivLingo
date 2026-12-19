@@ -76,7 +76,7 @@ describe('Overlay', () => {
       <Overlay
         regions={regions}
         debug={false}
-        interactive
+        ui="translation"
         languages={['en']}
         translations={{ '111-r1': candidates }}
       />,
@@ -92,7 +92,7 @@ describe('Overlay', () => {
       <Overlay
         regions={regions}
         debug={false}
-        interactive
+        ui="translation"
         languages={['en']}
         translations={{
           '111-r1': candidates.filter(
@@ -114,7 +114,7 @@ describe('Overlay', () => {
       <Overlay
         regions={regions}
         debug={false}
-        interactive
+        ui="translation"
         languages={['pt', 'es']}
         translations={{ '111-r1': candidates }}
         openRegionId="111-r1"
@@ -146,7 +146,7 @@ describe('Overlay', () => {
         <Overlay
           regions={regions}
           debug={false}
-          interactive
+          ui="translation"
           languages={['en']}
           translations={{ '111-r1': candidates }}
           votes={votes}
@@ -192,7 +192,7 @@ describe('Overlay', () => {
       <Overlay
         regions={regions}
         debug={false}
-        interactive={false}
+        ui="none"
         languages={['en']}
         translations={{ '111-r1': candidates }}
         onOpen={onOpen}
@@ -205,5 +205,91 @@ describe('Overlay', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('does not show a tooltip on hover in Study', () => {
+    const onHover = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="study"
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+        onHover={onHover}
+      />,
+    );
+
+    fireEvent.mouseEnter(region());
+
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(onHover).not.toHaveBeenCalled();
+  });
+
+  it('opens the word-order game on click in Study', () => {
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="study"
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+        openRegionId="111-r1"
+        onClose={() => undefined}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Word order game' });
+    expect(dialog.textContent).toContain('こんにちは');
+    expect(dialog.textContent).toContain('Hello');
+    expect(dialog.querySelector('[aria-label="Upvote"]')).toBeNull();
+    expect(
+      screen.queryByRole('dialog', { name: 'Translation details' }),
+    ).toBeNull();
+  });
+
+  it('shows punctuation on the Study answer and not in the bank', () => {
+    const sentence: TranslationCandidate[] = [
+      {
+        id: '333-c-r1-en',
+        regionId: '111-r1',
+        language: 'en',
+        text: 'Good morning, the weather is nice today',
+        score: 7,
+        authorId: 'author-a',
+      },
+    ];
+
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="study"
+        languages={['en']}
+        translations={{ '111-r1': sentence }}
+        openRegionId="111-r1"
+        onClose={() => undefined}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Word order game' });
+    const bank = dialog.querySelector('[aria-label="Word bank"]');
+    const answer = dialog.querySelector('[aria-label="Your sentence"]');
+    if (!(bank instanceof HTMLElement) || !(answer instanceof HTMLElement)) {
+      throw new Error('missing study bank or answer');
+    }
+
+    expect(bank.textContent).toContain('morning');
+    expect(bank.textContent).not.toContain('morning,');
+
+    const morning = [...bank.querySelectorAll('button')].find(
+      (button) => button.textContent === 'morning',
+    );
+    if (!(morning instanceof HTMLElement)) {
+      throw new Error('missing morning tile');
+    }
+    fireEvent.click(morning);
+
+    expect(answer.textContent).toContain('morning,');
   });
 });

@@ -19,7 +19,7 @@ The content script matches `https://www.pixiv.net/*` and watches `local:mode`, `
 | Mode        | On a Pixiv artwork                                                                                                                                                                                                                                                                                         |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Translation | Hover a region to see the highest-scored translation in the first listed language that has one. If none of the listed languages has a translation, show the original and say the translation is unavailable. Click for the original, details, other translations grouped by language priority, and rating. |
-| Study       | Same regions. Hover shows nothing. Click does not open a panel yet. The minigame is step 07: target tokens mixed with similar distractors, tap in order, then check.                                                                                                                                       |
+| Study       | Same regions. Hover shows nothing and fetches nothing. Click opens the word-order game: the Japanese original is shown, and the user rebuilds the picked translation from a shuffled bank of its words plus similar distractors, then checks locally.                                                      |
 | Disabled    | No overlay, no DOM edits, no network.                                                                                                                                                                                                                                                                      |
 
 ## Runtime
@@ -38,7 +38,7 @@ flowchart LR
   Provider --> Api["RemoteProvider (backend, decided at step 08)"]
 ```
 
-The content script asks the background worker for data. Only the worker talks to `TranslationProvider`, so a later remote API does not leak into the page. The content script sends `{ type: 'getRegions', illustId }`, `{ type: 'getTranslations', illustId, regionId }`, and `{ type: 'rate', candidateId, value }`. The worker answers from `MockProvider`. An unknown message is ignored. Translations are fetched on the first hover or click of a region and cached for the current artwork. A response that arrives after the artwork id changed is dropped.
+The content script asks the background worker for data. Only the worker talks to `TranslationProvider`, so a later remote API does not leak into the page. The content script sends `{ type: 'getRegions', illustId }`, `{ type: 'getTranslations', illustId, regionId }`, and `{ type: 'rate', candidateId, value }`. The worker answers from `MockProvider`. An unknown message is ignored. In Translation, translations are fetched on the first hover or click of a region. In Study they are fetched on the first click. They are cached for the current artwork. A response that arrives after the artwork id changed is dropped.
 
 ## Page detection
 
@@ -52,7 +52,7 @@ All Pixiv URL patterns live in `src/content/pixiv.ts`.
 
 On an artwork, Translation and Study mount one `<pixiv-lingo-overlay>` host with an open shadow root. Pixiv CSS cannot style the overlay, and the overlay does not style Pixiv. The host covers the viewport with `pointer-events: none`, so clicks still reach the page. Each region is a box with `data-region-id`. With debug off the boxes are invisible. With debug on they get an outline and an id label.
 
-In Study, regions keep `pointer-events: none`. In Translation, regions receive the pointer. Hover shows a tooltip. Click opens a details panel. The panel closes on Escape, the close button, or a click outside the panel. A vote writes `local:votes` and sends `rate` to the worker. Display order still follows the provider score.
+In Translation and Study, regions receive the pointer. In Translation, hover shows a tooltip and click opens a details panel. In Study, hover shows nothing and click opens the word-order game. Both panels close on Escape, the close button, or a click outside the panel. A vote writes `local:votes` and sends `rate` to the worker. Display order still follows the provider score.
 
 A region is drawn only when the image for its `pageIndex` has been collected. On a multi-page post, later pages appear after "Show all". Pixel position is `regionToPixels`: the normalized 0..1 box mapped onto the tracked image content box. Values outside 0..1 are clamped. A zero-size image yields an empty rectangle. `layoutRegions` skips a region whose page is not on the page yet.
 
@@ -88,6 +88,20 @@ interface TranslationProvider {
 - `UserKnowledge`: `{ entries: [{ text, seen, correct }] }` until step 12 defines tracking.
 
 `pickCandidate` walks the ordered language list and returns the highest-scored candidate in the first language that has one. Ties break by candidate id. If none of the listed languages match, the translation is unavailable. English is not a special fallback. `orderOthers` lists remaining candidates with the user's languages first, in priority order, then every other language. Inside each language, score is descending and ties break by id.
+
+## Study
+
+Study uses the same `pickCandidate` result as Translation hover. The user sees the Japanese `original` and rebuilds that translation. Checking is local and does not use the network. Study results are not stored; that is step 12.
+
+The game sits behind interfaces in `src/lib/study/`:
+
+- `Tokenizer` splits a sentence into words. `wordTokenizer` drops punctuation and keeps words such as `don't` and `well-known` whole. Japanese is not tokenized in this step.
+- `DistractorPicker` chooses extra words. `wordListDistractors` draws from a small common-word list for `en`, `es`, and `pt`. A distractor is similar when it is the same language, is not a copy of an answer word (case-insensitive), is unique, and has a length close to the nearest answer word. Ties follow the injected random source. An unknown language yields no distractors.
+- `Minigame` creates a puzzle and checks an attempt. `wordOrderGame` builds a bank of target tokens plus `clamp(answerLength, 2, 4)` distractors, shuffled. The attempt is the list of bank indexes the user placed. The sentence is right only when those surfaces match the answer words in order. An empty or punctuation-only translation yields no puzzle.
+
+Bank tiles show words only. The answer line attaches the original punctuation to each placed target word. A correct check, and **Show answer**, display the original translation with its symbols.
+
+If no listed language has a translation, or the picked text has no words, the dialog says there is nothing to practice and shows only the original.
 
 ## What stays out of the repo
 

@@ -4,7 +4,14 @@ Living overview of PixivLingo. Update this file when a step changes the shape of
 
 ## Modes
 
-The popup stores one mode and a preferred language.
+The popup stores one mode and a preferred language in WXT `local` storage. See [ADR 0002](adr/0002-settings-storage.md).
+
+| Key                       | Default    | Notes                                                                                        |
+| ------------------------- | ---------- | -------------------------------------------------------------------------------------------- |
+| `local:mode`              | `disabled` | One of `translation`, `study`, `disabled`. An unknown value reads as `disabled`.             |
+| `local:preferredLanguage` | `en`       | BCP-47 code. The popup currently offers `en`, `es`, and `pt`. An unknown code reads as `en`. |
+
+The content script matches `https://www.pixiv.net/*` and watches `local:mode`. Until the overlay exists, Translation and Study set `data-pixiv-lingo-mode` on `<html>`. Disabled removes that marker and does not edit anything else.
 
 | Mode        | On a Pixiv artwork                                                                                                                                               |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |

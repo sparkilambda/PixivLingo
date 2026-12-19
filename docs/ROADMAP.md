@@ -9,7 +9,7 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 | [00 Bootstrap](#00-bootstrap)                                       | committed on `main`           | Done    |
 | [01 Extension scaffold](#01-extension-scaffold)                     | `step/01-extension-scaffold`  | Done    |
 | [02 Settings and modes](#02-settings-and-modes)                     | `step/02-settings-modes`      | Done    |
-| [03 Pixiv page detection](#03-pixiv-page-detection)                 | `step/03-page-detection`      | Planned |
+| [03 Pixiv page detection](#03-pixiv-page-detection)                 | `step/03-page-detection`      | Done    |
 | [04 Data model and mock provider](#04-data-model-and-mock-provider) | `step/04-mock-provider`       | Planned |
 | [05 Overlay rendering](#05-overlay-rendering)                       | `step/05-overlay`             | Planned |
 | [06 Translation mode](#06-translation-mode)                         | `step/06-translation-mode`    | Planned |

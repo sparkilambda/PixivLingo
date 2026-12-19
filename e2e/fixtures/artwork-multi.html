@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Artwork 333</title>
+  </head>
+  <body>
+    <div id="pages">
+      <img
+        alt="Artwork page 0"
+        src="https://i.pximg.net/img-master/img/2024/02/01/08/00/00/333_p0_master1200.jpg"
+      />
+    </div>
+    <button type="button" id="show-all">Show all</button>
+    <script>
+      document.getElementById('show-all').addEventListener('click', () => {
+        const pages = document.getElementById('pages');
+        for (const page of [1, 2]) {
+          const image = document.createElement('img');
+          image.alt = `Artwork page ${page}`;
+          image.loading = 'lazy';
+          image.src = `https://i.pximg.net/img-master/img/2024/02/01/08/00/00/333_p${page}_master1200.jpg`;
+          pages.append(image);
+        }
+      });
+    </script>
+  </body>
+</html>

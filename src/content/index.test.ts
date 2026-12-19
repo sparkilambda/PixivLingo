@@ -4,7 +4,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
 import { modeItem } from '../lib/storage';
 import { startContent } from './index';
+import { ILLUST_ATTRIBUTE, PAGES_ATTRIBUTE } from './markers';
 import { MODE_ATTRIBUTE } from './mode';
+
+const MASTER_P0 =
+  'https://i.pximg.net/img-master/img/2024/01/15/12/34/56/111_p0_master1200.jpg';
+
+function setUrl(url: string): void {
+  const happyDOM = (
+    window as unknown as { happyDOM: { setURL: (next: string) => void } }
+  ).happyDOM;
+  happyDOM.setURL(url);
+}
 
 describe('content script mode marker', () => {
   let ctx: ContentScriptContext;
@@ -18,6 +29,10 @@ describe('content script mode marker', () => {
   afterEach(() => {
     ctx.notifyInvalidated();
     document.documentElement.removeAttribute(MODE_ATTRIBUTE);
+    document.documentElement.removeAttribute(ILLUST_ATTRIBUTE);
+    document.documentElement.removeAttribute(PAGES_ATTRIBUTE);
+    document.body.replaceChildren();
+    setUrl('http://localhost:3000/');
     vi.restoreAllMocks();
   });
 
@@ -66,5 +81,68 @@ describe('content script mode marker', () => {
     ctx.notifyInvalidated();
 
     expect(document.documentElement.hasAttribute(MODE_ATTRIBUTE)).toBe(false);
+  });
+});
+
+describe('content script artwork markers', () => {
+  let ctx: ContentScriptContext;
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+    document.documentElement.removeAttribute(MODE_ATTRIBUTE);
+    document.documentElement.removeAttribute(ILLUST_ATTRIBUTE);
+    document.documentElement.removeAttribute(PAGES_ATTRIBUTE);
+    document.body.replaceChildren();
+    setUrl('https://www.pixiv.net/en/artworks/111');
+    const image = document.createElement('img');
+    image.src = MASTER_P0;
+    document.body.append(image);
+    ctx = new ContentScriptContext('content');
+  });
+
+  afterEach(() => {
+    ctx.notifyInvalidated();
+    document.documentElement.removeAttribute(MODE_ATTRIBUTE);
+    document.documentElement.removeAttribute(ILLUST_ATTRIBUTE);
+    document.documentElement.removeAttribute(PAGES_ATTRIBUTE);
+    document.body.replaceChildren();
+    setUrl('http://localhost:3000/');
+    vi.restoreAllMocks();
+  });
+
+  it('leaves no artwork markers after navigation when Disabled', async () => {
+    await startContent(ctx);
+
+    history.pushState({}, '', '/en/users/1');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+
+    expect(document.documentElement.hasAttribute(ILLUST_ATTRIBUTE)).toBe(false);
+    expect(document.documentElement.hasAttribute(PAGES_ATTRIBUTE)).toBe(false);
+    expect(document.documentElement.hasAttribute(MODE_ATTRIBUTE)).toBe(false);
+  });
+
+  it('marks the artwork id and page count in Study', async () => {
+    await modeItem.setValue('study');
+    await startContent(ctx);
+
+    expect(document.documentElement.getAttribute(ILLUST_ATTRIBUTE)).toBe('111');
+    expect(document.documentElement.getAttribute(PAGES_ATTRIBUTE)).toBe('1');
+  });
+
+  it('clears artwork markers when switching to Disabled', async () => {
+    await modeItem.setValue('translation');
+    await startContent(ctx);
+    expect(document.documentElement.getAttribute(ILLUST_ATTRIBUTE)).toBe('111');
+
+    await modeItem.setValue('disabled');
+
+    await vi.waitFor(() => {
+      expect(document.documentElement.hasAttribute(ILLUST_ATTRIBUTE)).toBe(
+        false,
+      );
+      expect(document.documentElement.hasAttribute(PAGES_ATTRIBUTE)).toBe(
+        false,
+      );
+    });
   });
 });

@@ -1,4 +1,5 @@
 import { test as base, chromium, type BrowserContext } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -38,3 +39,58 @@ export const test = base.extend<{
 });
 
 export const expect = test.expect;
+
+const fixturesDir = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  'fixtures',
+);
+
+const placeholderSvg =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"></svg>';
+
+export async function readFixture(name: string): Promise<string> {
+  return readFile(path.join(fixturesDir, name), 'utf8');
+}
+
+export async function routePixivFixtures(
+  context: BrowserContext,
+  pages: Record<string, string>,
+): Promise<void> {
+  await context.route('https://www.pixiv.net/**', async (route) => {
+    const pathname = new URL(route.request().url()).pathname;
+    const body = pages[pathname];
+    if (!body) {
+      await route.fulfill({
+        status: 404,
+        contentType: 'text/plain',
+        body: 'No fixture for this path',
+      });
+      return;
+    }
+
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body,
+    });
+  });
+
+  await context.route('https://i.pximg.net/**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'image/svg+xml',
+      body: placeholderSvg,
+    });
+  });
+}
+
+export async function setMode(
+  context: BrowserContext,
+  extensionId: string,
+  mode: 'Translation' | 'Study' | 'Disabled',
+): Promise<void> {
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await popup.getByRole('radio', { name: mode }).check();
+  await popup.close();
+}

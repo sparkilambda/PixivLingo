@@ -11,7 +11,7 @@ The popup stores one mode and a preferred language in WXT `local` storage. See [
 | `local:mode`              | `disabled` | One of `translation`, `study`, `disabled`. An unknown value reads as `disabled`.             |
 | `local:preferredLanguage` | `en`       | BCP-47 code. The popup currently offers `en`, `es`, and `pt`. An unknown code reads as `en`. |
 
-The content script matches `https://www.pixiv.net/*` and watches `local:mode`. Until the overlay exists, Translation and Study set `data-pixiv-lingo-mode` on `<html>`. Disabled removes that marker and does not edit anything else.
+The content script matches `https://www.pixiv.net/*` and watches `local:mode`. Until the overlay exists, Translation and Study set `data-pixiv-lingo-mode` on `<html>`. On an artwork page they also set `data-pixiv-lingo-illust` to the artwork id and `data-pixiv-lingo-pages` to the number of collected artwork images. Disabled removes those markers and does not edit anything else.
 
 | Mode        | On a Pixiv artwork                                                                                                                                               |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -36,6 +36,14 @@ flowchart LR
 ```
 
 The content script asks the background worker for data. Only the worker talks to `TranslationProvider`, so a later remote API does not leak into the page.
+
+## Page detection
+
+While the mode is Translation or Study, the content script watches the current URL. An artwork is `https://www.pixiv.net/artworks/:id`, with or without a language prefix such as `/en/`. Leaving that path clears the current id. Pixiv is a SPA, so the detector re-reads `location.href` on load, `popstate`, WXT `locationchange`, and a short poll. Content scripts cannot hook `history.pushState`, and the Navigation API does not fire for `pushState` / `replaceState`.
+
+Artwork images are the uncropped `i.pximg.net` `img-master` (`_master1200`) and `img-original` files whose illust id matches the page. Thumbnails, crops, and avatars are ignored. A mutation observer picks up later pages after "Show all". Each collected image is measured in viewport pixels, including `object-fit: contain` letterboxing, and remeasured on resize, scroll, element resize, and image load. Step 05 will paint normalized regions onto those boxes.
+
+All Pixiv URL patterns live in `src/content/pixiv.ts`.
 
 ## TranslationProvider
 

@@ -110,3 +110,50 @@ export async function setDebugOverlay(
   }
   await popup.close();
 }
+
+const LANGUAGE_LABELS = {
+  en: 'English',
+  es: 'Español',
+  pt: 'Português',
+} as const;
+
+export async function setLanguages(
+  context: BrowserContext,
+  extensionId: string,
+  codes: Array<keyof typeof LANGUAGE_LABELS>,
+): Promise<void> {
+  if (codes.length === 0) {
+    throw new Error('At least one language is required');
+  }
+
+  const popup = await context.newPage();
+  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+  await popup.getByRole('group', { name: 'Languages' }).waitFor();
+
+  for (const code of codes) {
+    await popup.getByRole('checkbox', { name: LANGUAGE_LABELS[code] }).check();
+  }
+
+  for (const code of Object.keys(LANGUAGE_LABELS) as Array<
+    keyof typeof LANGUAGE_LABELS
+  >) {
+    if (!codes.includes(code)) {
+      await popup
+        .getByRole('checkbox', { name: LANGUAGE_LABELS[code] })
+        .uncheck();
+    }
+  }
+
+  for (let index = 0; index < codes.length; index += 1) {
+    const label = LANGUAGE_LABELS[codes[index]!];
+    for (let guard = 0; guard < codes.length; guard += 1) {
+      const item = popup.locator('ol li').nth(index);
+      if ((await item.textContent())?.includes(label)) {
+        break;
+      }
+      await popup.getByRole('button', { name: `Move ${label} up` }).click();
+    }
+  }
+
+  await popup.close();
+}

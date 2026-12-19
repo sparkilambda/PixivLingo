@@ -1,15 +1,15 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { debugOverlayItem, languageItem, modeItem } from '../../lib/storage';
+import { debugOverlayItem, languagesItem, modeItem } from '../../lib/storage';
 import App from './App';
 
 function radio(name: string): HTMLInputElement {
   return screen.getByRole('radio', { name });
 }
 
-function languageSelect(): HTMLSelectElement {
-  return screen.getByRole('combobox', { name: 'Preferred language' });
+function languageCheckbox(name: string): HTMLInputElement {
+  return screen.getByRole('checkbox', { name });
 }
 
 function debugCheckbox(): HTMLInputElement {
@@ -35,7 +35,10 @@ describe('App', () => {
 
     await screen.findByRole('radio', { name: 'Disabled' });
     expect(radio('Disabled').checked).toBe(true);
-    expect(languageSelect().value).toBe('en');
+    expect(languageCheckbox('English').checked).toBe(true);
+    expect(languageCheckbox('English').disabled).toBe(true);
+    expect(languageCheckbox('Español').checked).toBe(false);
+    expect(languageCheckbox('Português').checked).toBe(false);
     expect(debugCheckbox().checked).toBe(false);
   });
 
@@ -43,11 +46,32 @@ describe('App', () => {
     render(<App />);
 
     fireEvent.click(await screen.findByRole('radio', { name: 'Study' }));
-    fireEvent.change(languageSelect(), { target: { value: 'pt' } });
+    fireEvent.click(languageCheckbox('Português'));
 
     await vi.waitFor(async () => {
       expect(await modeItem.getValue()).toBe('study');
-      expect(await languageItem.getValue()).toBe('pt');
+      expect(await languagesItem.getValue()).toEqual(['en', 'pt']);
+    });
+  });
+
+  it('keeps the last selected language checked', async () => {
+    render(<App />);
+
+    await screen.findByRole('checkbox', { name: 'English' });
+    fireEvent.click(languageCheckbox('English'));
+
+    expect(languageCheckbox('English').checked).toBe(true);
+    expect(await languagesItem.getValue()).toEqual(['en']);
+  });
+
+  it('reorders languages with the move buttons', async () => {
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Português' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move Português up' }));
+
+    await vi.waitFor(async () => {
+      expect(await languagesItem.getValue()).toEqual(['pt', 'en']);
     });
   });
 
@@ -63,15 +87,17 @@ describe('App', () => {
     });
   });
 
-  it('shows the last stored mode and language after a remount', async () => {
+  it('shows the last stored mode and languages after a remount', async () => {
     await modeItem.setValue('translation');
-    await languageItem.setValue('es');
+    await languagesItem.setValue(['es', 'pt']);
     await debugOverlayItem.setValue(true);
 
     const { unmount } = render(<App />);
     await screen.findByRole('radio', { name: 'Translation' });
     expect(radio('Translation').checked).toBe(true);
-    expect(languageSelect().value).toBe('es');
+    expect(languageCheckbox('English').checked).toBe(false);
+    expect(languageCheckbox('Español').checked).toBe(true);
+    expect(languageCheckbox('Português').checked).toBe(true);
     expect(debugCheckbox().checked).toBe(true);
 
     unmount();
@@ -79,7 +105,8 @@ describe('App', () => {
 
     await screen.findByRole('radio', { name: 'Translation' });
     expect(radio('Translation').checked).toBe(true);
-    expect(languageSelect().value).toBe('es');
+    expect(languageCheckbox('Español').checked).toBe(true);
+    expect(languageCheckbox('Português').checked).toBe(true);
     expect(debugCheckbox().checked).toBe(true);
   });
 });

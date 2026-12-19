@@ -12,7 +12,7 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 | [03 Pixiv page detection](#03-pixiv-page-detection)                 | `step/03-page-detection`      | Done    |
 | [04 Data model and mock provider](#04-data-model-and-mock-provider) | `step/04-mock-provider`       | Done    |
 | [05 Overlay rendering](#05-overlay-rendering)                       | `step/05-overlay`             | Done    |
-| [06 Translation mode](#06-translation-mode)                         | `step/06-translation-mode`    | Planned |
+| [06 Translation mode](#06-translation-mode)                         | `step/06-translation-mode`    | Done    |
 | [07 Study mode](#07-study-mode)                                     | `step/07-study-mode`          | Planned |
 | [08 Backend decision](#08-backend-decision)                         | `step/08-backend-decision`    | Planned |
 | [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)     | `step/09-remote-provider`     | Planned |
@@ -92,14 +92,15 @@ Draw the regions and keep them stuck to the images.
 
 ## 06 Translation mode
 
-Reading translations on top of the image.
+Reading translations on top of the image. Language choice is an ordered list, not a single preferred language. See [ADR 0003](adr/0003-language-priority-and-votes.md).
 
 **Acceptance**
 
-- Hover shows the preferred language. If that language is absent, show English. If English is absent, say the translation is unavailable and show the original.
-- Click opens the original, the details, and the other translations sorted by score descending.
-- The user can rate a candidate. Persistence may be memory or local storage. Votes do not leave the browser.
-- Study mode is unchanged (no hover text). Fixtures drive the tests.
+- The popup lets the user select one or more languages and put them in priority order. At least one language stays selected. The default is English.
+- Hover shows the highest-scored translation in the first listed language that has one. If none of the listed languages has a translation, say the translation is unavailable and show the original. English is not a special fallback.
+- Click opens the original, the details of the shown translation, and every other translation. Languages the user selected come first, in priority order. Every other language comes after that. Inside each language, candidates are sorted by score descending. Each candidate shows a language tag.
+- The user can rate a candidate up or down, change the vote, or clear it. Votes stay in local storage and do not leave the browser. Display order still follows the provider score until step 11.
+- Study mode is unchanged (no hover text, no click panel). Fixtures drive the tests.
 
 ## 07 Study mode
 

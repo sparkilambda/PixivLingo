@@ -1,28 +1,67 @@
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Votes } from '../../lib/storage';
+import type { TranslationCandidate } from '../../lib/types';
 import { Overlay } from './Overlay';
 
 afterEach(() => {
   cleanup();
 });
 
-describe('Overlay', () => {
-  const regions = [
-    {
-      id: '111-r1',
-      box: { x: 10, y: 20, width: 80, height: 40 },
-    },
-  ];
+const regions = [
+  {
+    id: '111-r1',
+    box: { x: 10, y: 20, width: 80, height: 40 },
+    original: 'こんにちは',
+  },
+];
 
+const candidates: TranslationCandidate[] = [
+  {
+    id: '111-c-en',
+    regionId: '111-r1',
+    language: 'en',
+    text: 'Hello',
+    score: 10,
+    authorId: 'author-a',
+  },
+  {
+    id: '111-c-pt',
+    regionId: '111-r1',
+    language: 'pt',
+    text: 'Olá',
+    score: 8,
+    authorId: 'author-c',
+  },
+  {
+    id: '111-c-es',
+    regionId: '111-r1',
+    language: 'es',
+    text: 'Hola',
+    score: 5,
+    authorId: 'author-b',
+  },
+];
+
+function region(): HTMLElement {
+  const node = document.querySelector('[data-region-id="111-r1"]');
+  if (!(node instanceof HTMLElement)) {
+    throw new Error('missing region');
+  }
+  return node;
+}
+
+describe('Overlay', () => {
   it('positions each region from its pixel box', () => {
     const { container } = render(<Overlay regions={regions} debug={false} />);
-    const region = container.querySelector('[data-region-id="111-r1"]');
+    const box = container.querySelector('[data-region-id="111-r1"]');
 
-    expect(region).toBeInstanceOf(HTMLElement);
-    expect((region as HTMLElement).style.left).toBe('10px');
-    expect((region as HTMLElement).style.top).toBe('20px');
-    expect((region as HTMLElement).style.width).toBe('80px');
-    expect((region as HTMLElement).style.height).toBe('40px');
+    expect(box).toBeInstanceOf(HTMLElement);
+    expect((box as HTMLElement).style.left).toBe('10px');
+    expect((box as HTMLElement).style.top).toBe('20px');
+    expect((box as HTMLElement).style.width).toBe('80px');
+    expect((box as HTMLElement).style.height).toBe('40px');
     expect(container.textContent).toBe('');
   });
 
@@ -30,5 +69,141 @@ describe('Overlay', () => {
     const { container } = render(<Overlay regions={regions} debug={true} />);
 
     expect(container.textContent).toBe('111-r1');
+  });
+
+  it('shows the picked translation on hover', () => {
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        interactive
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+      />,
+    );
+
+    fireEvent.mouseEnter(region());
+
+    expect(screen.getByRole('tooltip').textContent).toContain('Hello');
+  });
+
+  it('shows the original when no listed language is available', () => {
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        interactive
+        languages={['en']}
+        translations={{
+          '111-r1': candidates.filter(
+            (candidate) => candidate.language !== 'en',
+          ),
+        }}
+      />,
+    );
+
+    fireEvent.mouseEnter(region());
+
+    const tooltip = screen.getByRole('tooltip');
+    expect(tooltip.textContent).toContain('Translation unavailable');
+    expect(tooltip.textContent).toContain('こんにちは');
+  });
+
+  it('lists other translations in language priority order', () => {
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        interactive
+        languages={['pt', 'es']}
+        translations={{ '111-r1': candidates }}
+        openRegionId="111-r1"
+        onClose={() => undefined}
+        onVote={() => undefined}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Translation details' });
+    expect(dialog.textContent).toContain('こんにちは');
+    expect(dialog.textContent).toContain('Olá');
+    const texts = [
+      ...dialog.querySelectorAll('.pixiv-lingo-candidate-text'),
+    ].map((node) => node.textContent);
+    expect(texts).toEqual(['Olá', 'Hola', 'Hello']);
+    expect(dialog.querySelectorAll('.pixiv-lingo-language-tag')).toHaveLength(
+      3,
+    );
+    expect(dialog.textContent).toContain('Español');
+    expect(dialog.textContent).toContain('English');
+  });
+
+  it('toggles a vote from the panel', () => {
+    const onVote = vi.fn();
+
+    function Harness() {
+      const [votes, setVotes] = useState<Votes>({});
+      return (
+        <Overlay
+          regions={regions}
+          debug={false}
+          interactive
+          languages={['en']}
+          translations={{ '111-r1': candidates }}
+          votes={votes}
+          openRegionId="111-r1"
+          onClose={() => undefined}
+          onVote={(candidateId, value) => {
+            onVote(candidateId, value);
+            setVotes((current) => {
+              const next = { ...current };
+              if (value === null) {
+                delete next[candidateId];
+              } else {
+                next[candidateId] = value;
+              }
+              return next;
+            });
+          }}
+        />
+      );
+    }
+
+    render(<Harness />);
+
+    const shown = document.querySelector(
+      '.pixiv-lingo-shown [aria-label="Upvote"]',
+    );
+    if (!(shown instanceof HTMLElement)) {
+      throw new Error('missing upvote');
+    }
+
+    fireEvent.click(shown);
+    expect(onVote).toHaveBeenCalledWith('111-c-en', 1);
+    expect(shown.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(shown);
+    expect(onVote).toHaveBeenCalledWith('111-c-en', null);
+    expect(shown.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('does not show a tooltip or panel when interaction is off', () => {
+    const onOpen = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        interactive={false}
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+        onOpen={onOpen}
+      />,
+    );
+
+    fireEvent.mouseEnter(region());
+    fireEvent.click(region());
+
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onOpen).not.toHaveBeenCalled();
   });
 });

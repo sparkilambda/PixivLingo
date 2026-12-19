@@ -1,0 +1,132 @@
+import {
+  expect,
+  test,
+  readFixture,
+  routePixivFixtures,
+  setLanguages,
+  setMode,
+} from './fixtures';
+
+const singleHtml = await readFixture('artwork-single.html');
+const multiHtml = await readFixture('artwork-multi.html');
+
+test('hover shows the default English translation', async ({
+  context,
+  extensionId,
+}) => {
+  await routePixivFixtures(context, {
+    '/en/artworks/111': singleHtml,
+  });
+  await setMode(context, extensionId, 'Translation');
+
+  const pixiv = await context.newPage();
+  await pixiv.goto('https://www.pixiv.net/en/artworks/111');
+  await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
+
+  await pixiv.locator('[data-region-id="111-r1"]').hover();
+  await expect(pixiv.getByRole('tooltip')).toContainText('Hello');
+});
+
+test('hover follows the ordered language list', async ({
+  context,
+  extensionId,
+}) => {
+  await routePixivFixtures(context, {
+    '/en/artworks/111': singleHtml,
+  });
+  await setLanguages(context, extensionId, ['pt', 'es']);
+  await setMode(context, extensionId, 'Translation');
+
+  const pixiv = await context.newPage();
+  await pixiv.goto('https://www.pixiv.net/en/artworks/111');
+  await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
+
+  await pixiv.locator('[data-region-id="111-r1"]').hover();
+  await expect(pixiv.getByRole('tooltip')).toContainText('Olá');
+});
+
+test('hover shows the original when no listed language is available', async ({
+  context,
+  extensionId,
+}) => {
+  await routePixivFixtures(context, {
+    '/en/artworks/333': multiHtml,
+  });
+  await setLanguages(context, extensionId, ['en']);
+  await setMode(context, extensionId, 'Translation');
+
+  const pixiv = await context.newPage();
+  await pixiv.goto('https://www.pixiv.net/en/artworks/333');
+  await pixiv.getByRole('button', { name: 'Show all' }).click();
+  await pixiv.locator('img[alt="Artwork page 2"]').scrollIntoViewIfNeeded();
+  const region = pixiv.locator('[data-region-id="333-r3"]');
+  await expect(region).toBeVisible();
+  await region.hover();
+  const tooltip = pixiv.getByRole('tooltip');
+  await expect(tooltip).toContainText('Translation unavailable');
+  await expect(tooltip).toContainText('ありがとう');
+});
+
+test('click lists other translations and keeps a vote after reload', async ({
+  context,
+  extensionId,
+}) => {
+  await routePixivFixtures(context, {
+    '/en/artworks/111': singleHtml,
+  });
+  await setLanguages(context, extensionId, ['pt', 'es']);
+  await setMode(context, extensionId, 'Translation');
+
+  const pixiv = await context.newPage();
+  await pixiv.goto('https://www.pixiv.net/en/artworks/111');
+  await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
+
+  await pixiv.locator('[data-region-id="111-r1"]').click();
+  const dialog = pixiv.getByRole('dialog', { name: 'Translation details' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('こんにちは');
+  await expect(dialog).toContainText('Olá');
+  await expect(dialog.locator('.pixiv-lingo-candidate-text')).toHaveText([
+    'Olá',
+    'Hola',
+    'Hello',
+  ]);
+  await expect(dialog.locator('.pixiv-lingo-language-tag')).toHaveText([
+    'Português',
+    'Español',
+    'English',
+  ]);
+
+  const upvote = dialog.locator('.pixiv-lingo-shown').getByRole('button', {
+    name: 'Upvote',
+  });
+  await upvote.click();
+  await expect(upvote).toHaveAttribute('aria-pressed', 'true');
+
+  await pixiv.reload();
+  await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
+  await pixiv.locator('[data-region-id="111-r1"]').click();
+  await expect(
+    pixiv
+      .getByRole('dialog', { name: 'Translation details' })
+      .locator('.pixiv-lingo-shown')
+      .getByRole('button', { name: 'Upvote' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('Study mode shows no tooltip on hover', async ({
+  context,
+  extensionId,
+}) => {
+  await routePixivFixtures(context, {
+    '/en/artworks/111': singleHtml,
+  });
+  await setMode(context, extensionId, 'Study');
+
+  const pixiv = await context.newPage();
+  await pixiv.goto('https://www.pixiv.net/en/artworks/111');
+  await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
+
+  await pixiv.locator('[data-region-id="111-r1"]').hover({ force: true });
+  await expect(pixiv.getByRole('tooltip')).toHaveCount(0);
+});

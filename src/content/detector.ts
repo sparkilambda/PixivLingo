@@ -30,6 +30,7 @@ export function startPageDetector(
   let currentImages: ArtworkImage[] = [];
   let frame = 0;
   let started = false;
+  const abort = new AbortController();
 
   const emit = () => {
     if (stopped) {
@@ -67,8 +68,10 @@ export function startPageDetector(
     emit();
   };
 
+  // Starts WXT's location watcher. The unique event name is cleaned up when
+  // the content script is invalidated; `stopped` ignores later events.
   ctx.addEventListener(window, 'wxt:locationchange', onLocation);
-  ctx.addEventListener(window, 'popstate', onLocation);
+  window.addEventListener('popstate', onLocation, { signal: abort.signal });
 
   const observer = new MutationObserver(() => {
     schedule();
@@ -87,6 +90,7 @@ export function startPageDetector(
       return;
     }
     stopped = true;
+    abort.abort();
     observer.disconnect();
     if (frame) {
       cancelAnimationFrame(frame);

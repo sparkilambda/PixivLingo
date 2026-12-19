@@ -49,6 +49,7 @@ export function trackImages(
   let stopped = false;
   let frame = 0;
   let previous: TrackedImage[] = [];
+  const abort = new AbortController();
 
   const emit = () => {
     if (stopped) {
@@ -74,10 +75,11 @@ export function trackImages(
     });
   };
 
-  ctx.addEventListener(window, 'resize', schedule);
-  ctx.addEventListener(window, 'scroll', schedule, {
+  window.addEventListener('resize', schedule, { signal: abort.signal });
+  window.addEventListener('scroll', schedule, {
     capture: true,
     passive: true,
+    signal: abort.signal,
   });
 
   const resizeObserver = new ResizeObserver(() => {
@@ -86,7 +88,7 @@ export function trackImages(
 
   for (const image of images) {
     resizeObserver.observe(image.element);
-    ctx.addEventListener(image.element, 'load', schedule);
+    image.element.addEventListener('load', schedule, { signal: abort.signal });
   }
 
   emit();
@@ -96,6 +98,7 @@ export function trackImages(
       return;
     }
     stopped = true;
+    abort.abort();
     resizeObserver.disconnect();
     if (frame) {
       cancelAnimationFrame(frame);

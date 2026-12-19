@@ -51,7 +51,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
         original: entry.region.original,
       })),
       debug,
-      interactive: currentMode === 'translation',
+      ui: currentMode === 'translation' ? 'translation' : 'none',
       languages,
       translations,
       votes,

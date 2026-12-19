@@ -8,8 +8,11 @@ import {
 import { pickCandidate } from '../../lib/translation';
 import type { TranslationCandidate } from '../../lib/types';
 import type { Rect } from '../geometry';
+import { StudyPanel } from './StudyPanel';
 import { Tooltip } from './Tooltip';
 import { TranslationPanel } from './TranslationPanel';
+
+export type OverlayUi = 'none' | 'translation' | 'study';
 
 export type OverlayRegion = {
   id: string;
@@ -20,7 +23,7 @@ export type OverlayRegion = {
 export type OverlayProps = {
   regions: OverlayRegion[];
   debug: boolean;
-  interactive?: boolean;
+  ui?: OverlayUi;
   languages?: readonly LanguageCode[];
   translations?: Record<string, TranslationCandidate[] | undefined>;
   votes?: Votes;
@@ -34,7 +37,7 @@ export type OverlayProps = {
 export function Overlay({
   regions,
   debug,
-  interactive = false,
+  ui = 'none',
   languages = DEFAULT_LANGUAGES,
   translations = {},
   votes = {},
@@ -46,6 +49,9 @@ export function Overlay({
 }: OverlayProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const translationUi = ui === 'translation';
+  const studyUi = ui === 'study';
+  const interactive = translationUi || studyUi;
 
   const hovered = regions.find((region) => region.id === hoveredId);
   const opened = regions.find((region) => region.id === openRegionId);
@@ -85,7 +91,7 @@ export function Overlay({
   }, [openRegionId, onClose]);
 
   const hoverRegion = (regionId: string | null) => {
-    if (!interactive) {
+    if (!translationUi) {
       return;
     }
     setHoveredId(regionId);
@@ -133,7 +139,7 @@ export function Overlay({
           ) : null}
         </div>
       ))}
-      {interactive &&
+      {translationUi &&
       hovered &&
       hoveredCandidates &&
       openRegionId !== hovered.id ? (
@@ -143,7 +149,7 @@ export function Overlay({
           text={pickCandidate(hoveredCandidates, languages)?.text ?? null}
         />
       ) : null}
-      {interactive && opened && openedCandidates && onClose && onVote ? (
+      {translationUi && opened && openedCandidates && onClose && onVote ? (
         <TranslationPanel
           box={opened.box}
           original={opened.original ?? ''}
@@ -152,6 +158,16 @@ export function Overlay({
           votes={votes}
           onClose={onClose}
           onVote={onVote}
+        />
+      ) : null}
+      {studyUi && opened && openedCandidates && onClose ? (
+        <StudyPanel
+          key={opened.id}
+          box={opened.box}
+          original={opened.original ?? ''}
+          languages={languages}
+          candidates={openedCandidates}
+          onClose={onClose}
         />
       ) : null}
     </div>

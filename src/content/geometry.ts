@@ -1,3 +1,5 @@
+import type { NormalizedBox, TextRegion } from '../lib/types';
+
 export type Rect = {
   x: number;
   y: number;
@@ -8,6 +10,16 @@ export type Rect = {
 export type Size = {
   width: number;
   height: number;
+};
+
+export type PageBox = {
+  pageIndex: number;
+  box: Rect;
+};
+
+export type LaidOutRegion = {
+  region: TextRegion;
+  box: Rect;
 };
 
 export const BOX_TOLERANCE_PX = 0.5;
@@ -49,4 +61,55 @@ export function boxesDiffer(
     Math.abs(a.width - b.width) > tolerance ||
     Math.abs(a.height - b.height) > tolerance
   );
+}
+
+function clamp01(value: number): number {
+  if (value < 0) {
+    return 0;
+  }
+  if (value > 1) {
+    return 1;
+  }
+  return value;
+}
+
+/** Convert a 0..1 box into viewport pixels on the image content box. */
+export function regionToPixels(box: NormalizedBox, image: Rect): Rect {
+  if (image.width <= 0 || image.height <= 0) {
+    return { x: image.x, y: image.y, width: 0, height: 0 };
+  }
+
+  const x = clamp01(box.x);
+  const y = clamp01(box.y);
+  const width = clamp01(box.width);
+  const height = clamp01(box.height);
+
+  return {
+    x: image.x + x * image.width,
+    y: image.y + y * image.height,
+    width: width * image.width,
+    height: height * image.height,
+  };
+}
+
+/** Pair each region with the tracked image for its page. Missing pages are skipped. */
+export function layoutRegions(
+  regions: readonly TextRegion[],
+  tracked: readonly PageBox[],
+): LaidOutRegion[] {
+  const byPage = new Map(tracked.map((image) => [image.pageIndex, image.box]));
+  const laidOut: LaidOutRegion[] = [];
+
+  for (const region of regions) {
+    const image = byPage.get(region.pageIndex);
+    if (!image) {
+      continue;
+    }
+    laidOut.push({
+      region,
+      box: regionToPixels(region.box, image),
+    });
+  }
+
+  return laidOut;
 }

@@ -1,3 +1,11 @@
+import { browser } from 'wxt/browser';
+import { handleMessage } from '../lib/messages';
+import { MockProvider } from '../lib/provider/mock';
+
 export default defineBackground(() => {
-  // The background worker talks to TranslationProvider in a later step.
+  const provider = new MockProvider();
+
+  browser.runtime.onMessage.addListener((message) => {
+    return handleMessage(provider, message);
+  });
 });

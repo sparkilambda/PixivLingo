@@ -16,13 +16,13 @@ Step 06 shows translations on artwork regions. Step 02 stored a single preferred
 
 ## Options
 
-| Option | Why it might fit | Why it might not |
-| ------ | ---------------- | ---------------- |
-| Ordered `local:preferredLanguages` plus `local:votes` | Matches the user's language order, survives restarts, and keeps votes on this device. | Settings and votes do not follow the user to another browser profile. |
-| Keep `local:preferredLanguage` and fall back to English | No popup change. | The user asked to drop the single language and the English fallback. |
-| Fall back to English after the listed languages | A translation would appear more often. | The user said the listed order is the only fallback. |
-| Keep votes in memory only | No extra storage key. | A reload would lose the vote, which is weaker for local review. |
-| WXT `sync` for languages and votes | Values would follow a signed-in browser profile. | Sync has tight quotas and is unnecessary while votes must not leave the browser. |
+| Option                                                  | Why it might fit                                                                      | Why it might not                                                                 |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Ordered `local:preferredLanguages` plus `local:votes`   | Matches the user's language order, survives restarts, and keeps votes on this device. | Settings and votes do not follow the user to another browser profile.            |
+| Keep `local:preferredLanguage` and fall back to English | No popup change.                                                                      | The user asked to drop the single language and the English fallback.             |
+| Fall back to English after the listed languages         | A translation would appear more often.                                                | The user said the listed order is the only fallback.                             |
+| Keep votes in memory only                               | No extra storage key.                                                                 | A reload would lose the vote, which is weaker for local review.                  |
+| WXT `sync` for languages and votes                      | Values would follow a signed-in browser profile.                                      | Sync has tight quotas and is unnecessary while votes must not leave the browser. |
 
 ## Consequences
 

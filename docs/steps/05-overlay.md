@@ -1,7 +1,7 @@
 # Step 05: Overlay rendering
 
 - Branch: `step/05-overlay`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

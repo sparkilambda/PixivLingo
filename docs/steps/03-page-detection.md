@@ -1,7 +1,7 @@
 # Step 03: Pixiv page detection
 
 - Branch: `step/03-page-detection`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

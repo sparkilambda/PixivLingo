@@ -1,15 +1,22 @@
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
-import { requestRegions } from '../lib/messages';
+import { requestRegions, requestTranslations, sendRate } from '../lib/messages';
 import {
   debugOverlayItem,
   getDebugOverlay,
+  getLanguages,
   getMode,
+  getVotes,
+  languagesItem,
   modeItem,
   parseDebugOverlay,
   parseMode,
+  votesItem,
+  type LanguageCode,
   type Mode,
+  type VoteValue,
+  type Votes,
 } from '../lib/storage';
-import type { TextRegion } from '../lib/types';
+import type { TextRegion, TranslationCandidate } from '../lib/types';
 import { startPageDetector } from './detector';
 import { layoutRegions } from './geometry';
 import { applyDetectionMarkers, clearDetectionMarkers } from './markers';
@@ -26,9 +33,15 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
   let overlayGeneration = 0;
   let fetchGeneration = 0;
   let currentIllustId: string | null = null;
+  let currentMode: Mode = 'disabled';
   let regions: TextRegion[] = [];
   let tracked: TrackedImage[] = [];
   let debug = false;
+  let languages: LanguageCode[] = [];
+  let votes: Votes = {};
+  let translations: Record<string, TranslationCandidate[] | undefined> = {};
+  let pendingTranslations = new Set<string>();
+  let openRegionId: string | null = null;
 
   const paint = () => {
     overlay?.update({
@@ -38,6 +51,28 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
         original: entry.region.original,
       })),
       debug,
+      interactive: currentMode === 'translation',
+      languages,
+      translations,
+      votes,
+      openRegionId,
+      onHover: (regionId) => {
+        if (regionId) {
+          void loadTranslations(regionId);
+        }
+      },
+      onOpen: (regionId) => {
+        openRegionId = regionId;
+        void loadTranslations(regionId);
+        paint();
+      },
+      onClose: () => {
+        openRegionId = null;
+        paint();
+      },
+      onVote: (candidateId, value) => {
+        void applyVote(candidateId, value);
+      },
     });
   };
 
@@ -46,6 +81,12 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     overlayMount = undefined;
     overlay?.remove();
     overlay = undefined;
+  };
+
+  const resetTranslationUi = () => {
+    translations = {};
+    pendingTranslations = new Set();
+    openRegionId = null;
   };
 
   const ensureOverlay = async () => {
@@ -83,6 +124,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     currentIllustId = null;
     regions = [];
     tracked = [];
+    resetTranslationUi();
     stopTracker?.();
     stopTracker = undefined;
     stopDetector?.();
@@ -101,6 +143,41 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     paint();
   };
 
+  const loadTranslations = async (regionId: string) => {
+    const illustId = currentIllustId;
+    if (!illustId || currentMode !== 'translation') {
+      return;
+    }
+    if (translations[regionId] || pendingTranslations.has(regionId)) {
+      return;
+    }
+
+    pendingTranslations.add(regionId);
+    const generation = fetchGeneration;
+    const next = await requestTranslations(illustId, regionId);
+    pendingTranslations.delete(regionId);
+    if (generation !== fetchGeneration || currentIllustId !== illustId) {
+      return;
+    }
+    translations = { ...translations, [regionId]: next };
+    paint();
+  };
+
+  const applyVote = async (candidateId: string, value: VoteValue | null) => {
+    const next = { ...votes };
+    if (value === null) {
+      delete next[candidateId];
+    } else {
+      next[candidateId] = value;
+    }
+    votes = next;
+    paint();
+    await votesItem.setValue(next);
+    if (value !== null) {
+      await sendRate(candidateId, value);
+    }
+  };
+
   const startPageWork = () => {
     if (stopDetector) {
       return;
@@ -116,6 +193,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
         currentIllustId = null;
         fetchGeneration += 1;
         regions = [];
+        resetTranslationUi();
         unmountOverlay();
         return;
       }
@@ -124,6 +202,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       currentIllustId = illustId;
       if (idChanged) {
         regions = [];
+        resetTranslationUi();
         void loadRegions(illustId);
       }
 
@@ -141,19 +220,30 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
   };
 
   const syncMode = (mode: Mode) => {
+    currentMode = mode;
     applyMode(root, mode);
     if (mode === 'disabled') {
       stopPageWork();
       return;
     }
+    if (mode !== 'translation') {
+      resetTranslationUi();
+    }
     startPageWork();
+    paint();
   };
 
-  const [initialMode, initialDebug] = await Promise.all([
-    getMode(),
-    getDebugOverlay(),
-  ]);
+  const [initialMode, initialDebug, initialLanguages, initialVotes] =
+    await Promise.all([
+      getMode(),
+      getDebugOverlay(),
+      getLanguages(),
+      getVotes(),
+    ]);
   debug = initialDebug;
+  languages = initialLanguages;
+  votes = initialVotes;
+  currentMode = initialMode;
 
   if (initialMode !== 'disabled') {
     syncMode(initialMode);
@@ -166,10 +256,24 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     debug = parseDebugOverlay(value);
     paint();
   });
+  const unwatchLanguages = languagesItem.watch(() => {
+    void getLanguages().then((next) => {
+      languages = next;
+      paint();
+    });
+  });
+  const unwatchVotes = votesItem.watch(() => {
+    void getVotes().then((next) => {
+      votes = next;
+      paint();
+    });
+  });
 
   ctx.onInvalidated(() => {
     unwatchMode();
     unwatchDebug();
+    unwatchLanguages();
+    unwatchVotes();
     stopPageWork();
     root.removeAttribute(MODE_ATTRIBUTE);
   });

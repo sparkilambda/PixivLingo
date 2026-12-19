@@ -1,14 +1,14 @@
 # Step 06: Translation mode
 
 - Branch: `step/06-translation-mode`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 
 - The popup replaces the single preferred language with an ordered language list. Check one or more of English, Español, and Português, then move them up or down. At least one language stays selected. The default is English. See [ADR 0003](../adr/0003-language-priority-and-votes.md).
 - The list is stored as `local:preferredLanguages`. If that key is missing, the old `local:preferredLanguage` value is read once as a one-item list.
 - In Translation mode, hover shows the highest-scored translation in the first listed language that has one. If none of the listed languages has a translation, the tooltip says the translation is unavailable and shows the original. English is not a special fallback.
-- Click opens a panel with the original, the shown translation's language, author, and score, and every other translation. Selected languages come first, in priority order. Other languages follow. Each candidate has a language tag.
+- Click opens a panel with the original, the shown translation's language, author, and score, and every other translation. Selected languages come first, in priority order. Other languages follow. Each candidate uses the same layout: a language tag, the translation, the author and score, and the vote buttons.
 - Up and down votes are stored in `local:votes` and sent to the background worker. They survive a reload and do not leave the browser. Display order still follows the provider score.
 - Study mode still draws regions, but hover shows no translation and click opens no panel.
 - Playwright covers default English hover, ordered-language hover, the unavailable case, the click panel, vote persistence, and Study hover. Fixtures never call live Pixiv.

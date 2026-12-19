@@ -10,6 +10,11 @@ export type PageDetection = {
   images: ArtworkImage[];
 };
 
+// Content scripts cannot hook the page's history.pushState. WXT's
+// locationchange uses the Navigation API, which does not fire for
+// pushState/replaceState. Polling the shared location covers SPA changes.
+const URL_POLL_MS = 250;
+
 function sameImages(a: ArtworkImage[], b: ArtworkImage[]): boolean {
   return (
     a.length === b.length &&
@@ -72,6 +77,7 @@ export function startPageDetector(
   // the content script is invalidated; `stopped` ignores later events.
   ctx.addEventListener(window, 'wxt:locationchange', onLocation);
   window.addEventListener('popstate', onLocation, { signal: abort.signal });
+  const poll = ctx.setInterval(onLocation, URL_POLL_MS);
 
   const observer = new MutationObserver(() => {
     schedule();
@@ -91,6 +97,7 @@ export function startPageDetector(
     }
     stopped = true;
     abort.abort();
+    clearInterval(poll);
     observer.disconnect();
     if (frame) {
       cancelAnimationFrame(frame);

@@ -77,6 +77,21 @@ describe('page detector', () => {
     );
   });
 
+  it('switches the id after replaceState', async () => {
+    setUrl('https://www.pixiv.net/en/artworks/111');
+    stop();
+    detections = [];
+    stop = startPageDetector(ctx, (detection) => {
+      detections.push(detection);
+    });
+
+    history.replaceState({}, '', '/en/artworks/222');
+
+    await vi.waitFor(() => {
+      expect(detections.at(-1)?.illustId).toBe('222');
+    });
+  });
+
   it('restores the artwork id on popstate', async () => {
     setUrl('https://www.pixiv.net/en/artworks/111');
     stop();

@@ -12,6 +12,11 @@
   pointer-events: none;
 }
 
+.pixiv-lingo-region.is-interactive {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
 .pixiv-lingo-region.is-debug {
   outline: 2px solid #e11d48;
   background: rgb(225 29 72 / 0.12);
@@ -29,4 +34,94 @@
     sans-serif;
   padding: 1px 4px;
   white-space: nowrap;
+}
+
+.pixiv-lingo-tooltip,
+.pixiv-lingo-panel {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  pointer-events: auto;
+  background: #0f172a;
+  color: #f8fafc;
+  font:
+    13px/1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  padding: 8px 10px;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.28);
+}
+
+.pixiv-lingo-tooltip {
+  max-width: 240px;
+}
+
+.pixiv-lingo-tooltip p,
+.pixiv-lingo-panel p {
+  margin: 0;
+}
+
+.pixiv-lingo-unavailable {
+  color: #fda4af;
+}
+
+.pixiv-lingo-original {
+  margin-top: 4px;
+  color: #cbd5e1;
+}
+
+.pixiv-lingo-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pixiv-lingo-panel button {
+  border: 1px solid #334155;
+  background: #1e293b;
+  color: #f8fafc;
+  border-radius: 4px;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.pixiv-lingo-panel button[aria-pressed='true'] {
+  background: #e11d48;
+  border-color: #e11d48;
+}
+
+.pixiv-lingo-shown {
+  margin-top: 8px;
+}
+
+.pixiv-lingo-shown-meta,
+.pixiv-lingo-candidate-meta {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.pixiv-lingo-votes {
+  display: inline-flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.pixiv-lingo-others {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pixiv-lingo-language-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #334155;
+  font-size: 11px;
 }

@@ -35,6 +35,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       regions: layoutRegions(regions, tracked).map((entry) => ({
         id: entry.region.id,
         box: entry.box,
+        original: entry.region.original,
       })),
       debug,
     });

@@ -67,7 +67,7 @@
 }
 
 .pixiv-lingo-original {
-  margin-top: 4px;
+  margin: 0;
   color: #cbd5e1;
 }
 
@@ -93,35 +93,61 @@
 }
 
 .pixiv-lingo-shown {
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
-.pixiv-lingo-shown-meta,
+.pixiv-lingo-candidate {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pixiv-lingo-candidate-body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.pixiv-lingo-candidate-text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.pixiv-lingo-shown .pixiv-lingo-candidate-text {
+  font-size: 15px;
+}
+
 .pixiv-lingo-candidate-meta {
+  margin: 0;
   color: #94a3b8;
   font-size: 12px;
 }
 
 .pixiv-lingo-votes {
   display: inline-flex;
+  flex-shrink: 0;
   gap: 4px;
-  margin-top: 4px;
 }
 
 .pixiv-lingo-others {
   list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
+  margin: 10px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid #334155;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .pixiv-lingo-language-tag {
   display: inline-block;
-  margin-right: 6px;
-  padding: 0 4px;
+  padding: 0 5px;
   border-radius: 3px;
   background: #334155;
   font-size: 11px;
+  line-height: 1.4;
 }

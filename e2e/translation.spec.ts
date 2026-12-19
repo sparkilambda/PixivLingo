@@ -87,8 +87,14 @@ test('click lists other translations and keeps a vote after reload', async ({
   await expect(dialog).toContainText('こんにちは');
   await expect(dialog).toContainText('Olá');
   await expect(dialog.locator('.pixiv-lingo-candidate-text')).toHaveText([
+    'Olá',
     'Hola',
     'Hello',
+  ]);
+  await expect(dialog.locator('.pixiv-lingo-language-tag')).toHaveText([
+    'Português',
+    'Español',
+    'English',
   ]);
 
   const upvote = dialog.locator('.pixiv-lingo-shown').getByRole('button', {

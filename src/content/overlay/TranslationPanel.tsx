@@ -57,26 +57,37 @@ function VoteButtons({
   );
 }
 
-function CandidateRow({
+function CandidateCard({
   candidate,
   vote,
+  featured,
   onVote,
 }: {
   candidate: TranslationCandidate;
   vote: VoteValue | undefined;
+  featured: boolean;
   onVote: (candidateId: string, value: VoteValue | null) => void;
 }) {
   return (
-    <li className="pixiv-lingo-candidate" data-candidate-id={candidate.id}>
-      <span className="pixiv-lingo-language-tag">
-        {languageLabel(candidate.language)}
-      </span>
-      <span className="pixiv-lingo-candidate-text">{candidate.text}</span>
-      <span className="pixiv-lingo-candidate-meta">
-        {candidate.authorId} · {candidate.score}
-      </span>
+    <div
+      className={
+        featured
+          ? 'pixiv-lingo-candidate pixiv-lingo-shown'
+          : 'pixiv-lingo-candidate'
+      }
+      data-candidate-id={candidate.id}
+    >
+      <div className="pixiv-lingo-candidate-body">
+        <span className="pixiv-lingo-language-tag">
+          {languageLabel(candidate.language)}
+        </span>
+        <p className="pixiv-lingo-candidate-text">{candidate.text}</p>
+        <p className="pixiv-lingo-candidate-meta">
+          {candidate.authorId} · {candidate.score}
+        </p>
+      </div>
       <VoteButtons candidateId={candidate.id} vote={vote} onVote={onVote} />
-    </li>
+    </div>
   );
 }
 
@@ -112,29 +123,26 @@ export function TranslationPanel({
         </button>
       </div>
       {shown ? (
-        <div className="pixiv-lingo-shown" data-candidate-id={shown.id}>
-          <p className="pixiv-lingo-shown-text">{shown.text}</p>
-          <p className="pixiv-lingo-shown-meta">
-            {languageLabel(shown.language)} · {shown.authorId} · {shown.score}
-          </p>
-          <VoteButtons
-            candidateId={shown.id}
-            vote={votes[shown.id]}
-            onVote={onVote}
-          />
-        </div>
+        <CandidateCard
+          candidate={shown}
+          vote={votes[shown.id]}
+          featured
+          onVote={onVote}
+        />
       ) : (
         <p className="pixiv-lingo-unavailable">Translation unavailable</p>
       )}
       {others.length > 0 ? (
         <ul className="pixiv-lingo-others">
           {others.map((candidate) => (
-            <CandidateRow
-              key={candidate.id}
-              candidate={candidate}
-              vote={votes[candidate.id]}
-              onVote={onVote}
-            />
+            <li key={candidate.id}>
+              <CandidateCard
+                candidate={candidate}
+                vote={votes[candidate.id]}
+                featured={false}
+                onVote={onVote}
+              />
+            </li>
           ))}
         </ul>
       ) : null}

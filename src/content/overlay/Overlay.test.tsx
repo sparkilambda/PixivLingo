@@ -126,10 +126,13 @@ describe('Overlay', () => {
     const dialog = screen.getByRole('dialog', { name: 'Translation details' });
     expect(dialog.textContent).toContain('こんにちは');
     expect(dialog.textContent).toContain('Olá');
-    const others = [
+    const texts = [
       ...dialog.querySelectorAll('.pixiv-lingo-candidate-text'),
     ].map((node) => node.textContent);
-    expect(others).toEqual(['Hola', 'Hello']);
+    expect(texts).toEqual(['Olá', 'Hola', 'Hello']);
+    expect(dialog.querySelectorAll('.pixiv-lingo-language-tag')).toHaveLength(
+      3,
+    );
     expect(dialog.textContent).toContain('Español');
     expect(dialog.textContent).toContain('English');
   });

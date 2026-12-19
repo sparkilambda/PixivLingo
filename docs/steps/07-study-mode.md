@@ -1,7 +1,7 @@
 # Step 07: Study mode
 
 - Branch: `step/07-study-mode`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

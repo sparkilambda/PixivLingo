@@ -7,7 +7,7 @@ PixivLingo is built one roadmap step at a time. [docs/ROADMAP.md](ROADMAP.md) is
 - Branch name is `step/NN-slug`, taken from the roadmap row.
 - Create it from an up-to-date `main`.
 - Never commit directly to `main`. Step 00 (this bootstrap) is the only exception, and it is already done.
-- Do not start a step until every earlier step is **Done** (the user validated and merged it).
+- Do not start a step until every earlier step is **Done** and merged to `main`.
 
 ## 2. Small, working commits
 
@@ -42,8 +42,11 @@ Use the `finish-step` skill:
 1. Run lint, typecheck, unit tests, and both browser builds (and e2e when the step has any).
 2. Write `docs/steps/NN-slug.md` from [docs/steps/TEMPLATE.md](steps/TEMPLATE.md). Include what changed, prerequisites, Chrome steps (load unpacked from `.output/chrome-mv3`), Firefox steps (`about:debugging`, load `.output/firefox-mv2`), Pixiv URLs worth trying, expected results, and known limitations.
 3. Set the roadmap row to **Ready for review**.
-4. Give the user a PR description that contains the validation guide.
-5. Stop. The agent does not merge. The user validates, then merges into `main`, then sets the row to **Done**.
+4. Give the user the validation guide and stop. Do not open the pull request yet.
+5. The user reviews locally and may ask for changes. The row stays **Ready for review** during that review.
+6. When the user asks to create the pull request, set the roadmap row and the step guide to **Done**, commit that change, then open the pull request.
+7. A further review happens on GitHub. Changes requested there are committed on the same branch while the row stays **Done**.
+8. The user merges the pull request on GitHub. The agent does not merge.
 
 ## 7. Security and compliance
 
@@ -55,10 +58,10 @@ Use the `finish-step` skill:
 
 ## Status words
 
-| Status           | Meaning                                          |
-| ---------------- | ------------------------------------------------ |
-| Planned          | Not started                                      |
-| Next             | The step to start after the previous one is Done |
-| Ready for review | Branch is ready; user validates before merge     |
-| Done             | User merged it to `main`                         |
-| Future           | Not scheduled; do not start                      |
+| Status           | Meaning                                                         |
+| ---------------- | --------------------------------------------------------------- |
+| Planned          | Not started                                                     |
+| Next             | The step to start after the previous one is Done                |
+| Ready for review | Work is ready; user reviews and may ask for changes             |
+| Done             | User asked for the pull request; GitHub review and merge follow |
+| Future           | Not scheduled; do not start                                     |

@@ -12,7 +12,7 @@ Read `docs/ROADMAP.md` and `docs/WORKFLOW.md` before editing.
 ## Procedure
 
 1. Identify the step. Use the step the user named, otherwise the single row marked **Next**. If none is **Next**, the candidate is the first **Planned** row.
-2. Stop if any earlier step is not **Done**. Tell the user which step is still **Ready for review** and that they must validate and merge (step 00: confirm) before this one starts.
+2. Stop if any earlier step is not **Done**, or if that step's pull request is not merged to `main`. Tell the user which step is still **Ready for review**, waiting for the pull request, or waiting to be merged.
 3. Stop if the worktree is dirty. Do not stash or discard their changes.
 4. From up-to-date `main`, create `step/NN-slug` using the branch name in the roadmap row. Do not commit to `main`.
 5. Turn that row's scope bullets into the session todo list. Do not add tasks the row does not list.

@@ -13,7 +13,8 @@ Full rules: [docs/WORKFLOW.md](docs/WORKFLOW.md). Roadmap: [docs/ROADMAP.md](doc
 - Every agent commit keeps the human as the Git author and includes `Co-authored-by: Grok Build <cursoragent@cursor.com>`. Pass it with `git commit --trailer`. Do not add the trailer twice. After committing, confirm `git log -1 --format=%B` shows that line once.
 - Out-of-scope ideas go under **Follow-ups** in `docs/ROADMAP.md`. Do not build them.
 - New dependency category, permission, storage choice, or backend choice needs an ADR in `docs/adr/`. Backend and cloud need an explicit user decision.
-- Finish a step with the `finish-step` skill: checks, `docs/steps/NN-slug.md`, roadmap status **Ready for review**, PR description, then stop.
+- Finish a step with the `finish-step` skill: checks, `docs/steps/NN-slug.md`, roadmap status **Ready for review**, then stop. The user may ask for changes while the status stays **Ready for review**.
+- When the user asks to create the pull request, set the roadmap row and step guide to **Done**, commit that change, then open the pull request. Later GitHub review changes stay on the branch with the status **Done**. The agent does not merge.
 
 ```text
 # Bad

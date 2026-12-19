@@ -8,7 +8,7 @@ What this step changes for someone using the extension.
 
 ## How to validate
 
-Paste the steps from `docs/steps/NN-slug.md`. The author of the PR does not merge; the reviewer runs these before merging to `main`.
+Paste the steps from `docs/steps/NN-slug.md`. The roadmap row is **Done** before this pull request is opened. The author does not merge; the reviewer runs these on GitHub before merging to `main`.
 
 ## Risks
 

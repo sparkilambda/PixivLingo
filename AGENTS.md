@@ -55,8 +55,8 @@ A step is done only when all of these are true:
 1. Scope in [docs/ROADMAP.md](docs/ROADMAP.md) is implemented and nothing outside that scope shipped.
 2. From step 01 onward, `pnpm lint`, `pnpm typecheck`, `pnpm test`, and both production builds pass.
 3. `docs/steps/NN-slug.md` tells the user how to validate Chrome and Firefox.
-4. The roadmap row says **Ready for review**.
-5. The user has the PR description, validates, and merges. The agent stops before merge.
+4. The roadmap row says **Ready for review** while the user reviews locally and may ask for changes.
+5. When the user asks for the pull request, the row is set to **Done** before the pull request is opened. GitHub review happens after that, and the user merges. The agent stops before merge.
 
 ## Never
 

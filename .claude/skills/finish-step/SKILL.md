@@ -1,14 +1,15 @@
 ---
 name: finish-step
 description: >-
-  Closes a PixivLingo roadmap step by running checks, writing the validation
-  guide, and drafting the PR description. Use when the user says the step is
-  done, asks to finish a step, or asks for the validation guide before merge.
+  Closes the implementation of a PixivLingo roadmap step by running checks and
+  writing the validation guide. Use when the user says the step is ready for
+  local review, asks to finish a step, or asks for the validation guide. Do not
+  open the pull request from this skill.
 ---
 
 # Finish a roadmap step
 
-The agent never merges. After the PR description, stop.
+The agent never merges. After the validation guide, stop. Do not open the pull request in this skill.
 
 ## Procedure
 
@@ -16,8 +17,8 @@ The agent never merges. After the PR description, stop.
 2. Copy `docs/steps/TEMPLATE.md` to `docs/steps/NN-slug.md`. Fill every section. Chrome loads unpacked from `.output/chrome-mv3`. Firefox loads from `about:debugging` using `.output/firefox-mv2`, unless step 01 recorded a different Firefox output path. List real Pixiv URLs when the step touches the page. Write **Not applicable** only when that browser or URL genuinely cannot be exercised yet.
 3. Set this step's status in `docs/ROADMAP.md` to **Ready for review**. Do not mark it **Done**, and do not start the next step.
 4. Commit the guide and the roadmap update (`docs:`). Include the active harness's attribution trailer once, as required by `docs/WORKFLOW.md`.
-5. Reply with a PR body in the shape of `.github/pull_request_template.md`: Summary, Commits, How to validate (the steps from the guide), Risks.
-6. Stop. Do not merge, rebase onto `main`, or push unless the user asks to push.
+5. Reply with the validation guide. Stop. Leave the row **Ready for review**. The user may ask for changes.
+6. Do not open the pull request until the user asks for it. When they do, set the roadmap row and `docs/steps/NN-slug.md` to **Done**, commit that change, then push and create the pull request. GitHub review changes after that stay **Done**. Do not merge.
 
 ## Example close
 

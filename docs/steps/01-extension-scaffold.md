@@ -1,7 +1,7 @@
 # Step 01: Extension scaffold
 
 - Branch: `step/01-extension-scaffold`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

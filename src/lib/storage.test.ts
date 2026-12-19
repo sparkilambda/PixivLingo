@@ -5,9 +5,13 @@ import {
   debugOverlayItem,
   getDebugOverlay,
   getLanguage,
+  getLanguages,
   getMode,
+  getVotes,
   languageItem,
+  languagesItem,
   modeItem,
+  votesItem,
 } from './storage';
 
 describe('settings storage', () => {
@@ -15,29 +19,45 @@ describe('settings storage', () => {
     fakeBrowser.reset();
   });
 
-  it('uses the local:mode, local:preferredLanguage, and local:debugOverlay keys', () => {
+  it('uses the local:mode, local:preferredLanguage, local:preferredLanguages, local:debugOverlay, and local:votes keys', () => {
     expect(modeItem.key).toBe('local:mode');
     expect(languageItem.key).toBe('local:preferredLanguage');
+    expect(languagesItem.key).toBe('local:preferredLanguages');
     expect(debugOverlayItem.key).toBe('local:debugOverlay');
+    expect(votesItem.key).toBe('local:votes');
   });
 
   it('defaults to Disabled, English, and debug overlay off', async () => {
     expect(await getMode()).toBe('disabled');
     expect(await getLanguage()).toBe('en');
+    expect(await getLanguages()).toEqual(['en']);
     expect(await getDebugOverlay()).toBe(false);
+    expect(await getVotes()).toEqual({});
   });
 
   it('round-trips a stored mode, language, and debug overlay', async () => {
     await modeItem.setValue('study');
     await languageItem.setValue('es');
+    await languagesItem.setValue(['pt', 'es']);
     await debugOverlayItem.setValue(true);
+    await votesItem.setValue({ '111-c-en': 1, '111-c-pt': -1 });
 
     expect(await getMode()).toBe('study');
     expect(await getLanguage()).toBe('es');
+    expect(await getLanguages()).toEqual(['pt', 'es']);
     expect(await getDebugOverlay()).toBe(true);
+    expect(await getVotes()).toEqual({ '111-c-en': 1, '111-c-pt': -1 });
     expect(await storage.getItem('local:mode')).toBe('study');
     expect(await storage.getItem('local:preferredLanguage')).toBe('es');
+    expect(await storage.getItem('local:preferredLanguages')).toEqual([
+      'pt',
+      'es',
+    ]);
     expect(await storage.getItem('local:debugOverlay')).toBe(true);
+    expect(await storage.getItem('local:votes')).toEqual({
+      '111-c-en': 1,
+      '111-c-pt': -1,
+    });
   });
 
   it('reads an unknown mode as Disabled', async () => {
@@ -52,9 +72,57 @@ describe('settings storage', () => {
     expect(await getLanguage()).toBe('en');
   });
 
+  it('drops unknown and duplicate language codes', async () => {
+    await storage.setItem('local:preferredLanguages', [
+      'pt',
+      'ja',
+      'pt',
+      'es',
+      'en',
+    ]);
+
+    expect(await getLanguages()).toEqual(['pt', 'es', 'en']);
+  });
+
+  it('reads an empty language list as English', async () => {
+    await storage.setItem('local:preferredLanguages', []);
+
+    expect(await getLanguages()).toEqual(['en']);
+  });
+
+  it('reads a missing language list from the legacy preferred language', async () => {
+    await storage.setItem('local:preferredLanguage', 'es');
+
+    expect(await getLanguages()).toEqual(['es']);
+    expect(await storage.getItem('local:preferredLanguage')).toBe('es');
+  });
+
+  it('reads an unknown legacy language as English', async () => {
+    await storage.setItem('local:preferredLanguage', 'ja');
+
+    expect(await getLanguages()).toEqual(['en']);
+  });
+
+  it('prefers the language list over the legacy preferred language', async () => {
+    await storage.setItem('local:preferredLanguage', 'es');
+    await storage.setItem('local:preferredLanguages', ['pt']);
+
+    expect(await getLanguages()).toEqual(['pt']);
+  });
+
   it('reads a non-true debug overlay value as off', async () => {
     await storage.setItem('local:debugOverlay', 'yes');
 
     expect(await getDebugOverlay()).toBe(false);
+  });
+
+  it('drops vote values that are not 1 or -1', async () => {
+    await storage.setItem('local:votes', {
+      '111-c-en': 1,
+      '111-c-pt': 0,
+      '111-c-es': 'up',
+    });
+
+    expect(await getVotes()).toEqual({ '111-c-en': 1 });
   });
 });

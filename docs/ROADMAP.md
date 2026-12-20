@@ -125,7 +125,7 @@ An ADR only. No application code, no SDK, no account. The comparison is [ADR 000
 
 ## 09 Backend and RemoteProvider
 
-Read path only, after step 08 is **Accepted**. [ADR 0004](adr/0004-backend-and-sign-in.md) chooses Cloudflare Workers with D1 and email one-time codes. Signed-out users may read. Writes need a signed-in user.
+Read path only, after step 08 is **Accepted**. [ADR 0004](adr/0004-backend-and-sign-in.md) chooses Cloudflare Workers with D1 and email one-time codes. Signed-out users may read. Writes need a signed-in user. The API contract, sessions, and mock/remote setting are [ADR 0005](adr/0005-remote-api-and-sessions.md).
 
 **Acceptance**
 
@@ -187,9 +187,11 @@ Not scheduled. Do not open a branch for these.
 - Building the Japanese sentence in Study (needs a Japanese tokenizer).
 - Distractors drawn from other regions or from the user's level (step 12).
 - A custom API domain, and the transactional mail provider for email sign-in codes.
+- IP rate limiting on the Worker, beyond the per-email code throttle.
+- Making Remote the default data source at release, once a production API URL is part of the store build.
 - OAuth sign-in, if a later step adds it. ADR 0004 leaves that option open and does not add the `identity` permission.
 
 ## Open items
 
 - The GitHub remote is `origin`. `.github/workflows/ci.yml` runs after the branch is pushed. Local checks still run.
-- [ADR 0004](adr/0004-backend-and-sign-in.md) is **Accepted**: Cloudflare Workers with D1, email one-time codes, signed-out reads, and an Asia-Pacific D1 location hint. Step 09 has not started.
+- [ADR 0004](adr/0004-backend-and-sign-in.md) is **Accepted**: Cloudflare Workers with D1, email one-time codes, signed-out reads, and an Asia-Pacific D1 location hint. Step 09 implements that choice.

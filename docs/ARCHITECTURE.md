@@ -101,7 +101,7 @@ The Worker in `worker/` serves:
 - `GET /v1/auth/session`
 - `POST /v1/auth/sign-out`
 
-D1 stores `users`, `login_codes`, `sessions`, `regions`, and `candidates`. Login codes are HMAC-hashed. Session tokens are stored as SHA-256 hashes. Local development prints the sign-in code to the Wrangler console. A deployed Worker with no mail sender returns `503`. `pnpm api:migrate:local` and `pnpm api:seed:local` prepare local D1 from the same fixtures `MockProvider` uses.
+D1 stores `users`, `login_codes`, `sessions`, `regions`, and `candidates`. Login codes are HMAC-hashed. Session tokens are stored as SHA-256 hashes. Local development prints the sign-in code to the Wrangler console. A deployed Worker with no mail sender returns `503`. `pnpm api:migrate:local` and `pnpm api:seed:local` prepare local D1 from the same fixtures `MockProvider` uses. Staging and production D1 ids live in `worker/wrangler.toml` after those databases are created with the `apac` location hint. Those ids are resource identifiers and they are committed with the rest of the Wrangler config.
 
 ## Data the overlay needs
 
@@ -131,4 +131,3 @@ If no listed language has a translation, or the picked text has no words, the di
 
 - Pixiv image bytes. The overlay positions itself over images already on the page.
 - Account secrets, session tokens, `AUTH_SECRET`, and `.env` files.
-- Staging and production D1 database ids. Those are filled in after the databases are created with the `apac` location hint.

@@ -62,20 +62,43 @@ Remote mode currently serves the same fixture posts as Mock. Use a live artwork 
 
 ## Staging and production
 
-Do these only when you want hosted databases. Replace the placeholder ids in `worker/wrangler.toml` after each create command.
+Do these only when you want hosted databases. Staging and production are separate Workers and D1 databases. You can stop after staging. Log in first:
+
+```text
+pnpm exec wrangler login
+pnpm exec wrangler whoami
+```
+
+Create each database with the Asia-Pacific hint, then paste the UUID from the command output over the matching placeholder in `worker/wrangler.toml`. Commit those ids with the rest of the Wrangler config. `AUTH_SECRET` stays a Wrangler secret.
 
 ```text
 pnpm exec wrangler d1 create pixiv-lingo-staging --location=apac --config worker/wrangler.toml
 pnpm exec wrangler d1 create pixiv-lingo-production --location=apac --config worker/wrangler.toml
-pnpm exec wrangler d1 migrations apply pixiv-lingo-staging --remote --config worker/wrangler.toml --env staging
-pnpm exec wrangler d1 migrations apply pixiv-lingo-production --remote --config worker/wrangler.toml --env production
-pnpm exec wrangler secret put AUTH_SECRET --config worker/wrangler.toml --env staging
-pnpm exec wrangler secret put AUTH_SECRET --config worker/wrangler.toml --env production
-pnpm exec wrangler deploy --config worker/wrangler.toml --env staging
-pnpm exec wrangler deploy --config worker/wrangler.toml --env production
 ```
 
-Until a mail sender is chosen, a deployed Worker will refuse `POST /v1/auth/code` with mail unavailable. Reads still work if you seed those databases yourself.
+Apply migrations after the ids are in `wrangler.toml`. Deploy before `secret put`. A secret cannot be attached until that Worker exists.
+
+```text
+pnpm exec wrangler d1 migrations apply pixiv-lingo-staging --remote --config worker/wrangler.toml --env staging
+pnpm exec wrangler deploy --config worker/wrangler.toml --env staging
+pnpm exec wrangler secret put AUTH_SECRET --config worker/wrangler.toml --env staging
+```
+
+The first Worker on a Cloudflare account needs a `workers.dev` subdomain. That name is one per account, so pick a suffix you want on every Worker there. Wrangler may prompt for it. You can also register it at `https://dash.cloudflare.com/<account-id>/workers/onboarding`.
+
+`pnpm api:seed:local` writes only local D1. Seed a hosted database from the same fixture SQL:
+
+```text
+mkdir -p worker/.wrangler
+node --experimental-strip-types -e "import { writeFileSync } from 'node:fs'; import { seedSql } from './worker/scripts/seed-sql.ts'; writeFileSync('worker/.wrangler/seed.sql', seedSql());"
+pnpm exec wrangler d1 execute pixiv-lingo-staging --remote --config worker/wrangler.toml --env staging --file worker/.wrangler/seed.sql
+```
+
+Repeat migrate, deploy, secret, and seed with `--env production` and `pixiv-lingo-production` when you want production.
+
+To point a local extension build at staging, set `WXT_API_BASE_URL` in `.env` to the deployed `https://pixiv-lingo-api-staging.<subdomain>.workers.dev` URL, rebuild, and switch the popup **Data source** to **Remote**. `GET /health` on that origin should return `{"ok":true}`.
+
+Until a mail sender is chosen, a deployed Worker will refuse `POST /v1/auth/code` with mail unavailable. Signed-out reads still work after the database is seeded.
 
 ## Known limitations
 

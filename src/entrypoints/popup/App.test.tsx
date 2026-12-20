@@ -6,6 +6,7 @@ import {
   debugOverlayItem,
   languagesItem,
   modeItem,
+  pendingSignInItem,
   providerSourceItem,
 } from '../../lib/storage';
 import App from './App';
@@ -204,6 +205,55 @@ describe('App', () => {
     expect(
       await screen.findByRole('button', { name: 'Send code' }),
     ).toBeTruthy();
+  });
+
+  it('keeps the code field after the popup remounts', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    sendMessage.mockImplementation(async (message: unknown) => {
+      if (
+        typeof message === 'object' &&
+        message !== null &&
+        'type' in message &&
+        message.type === 'authGetSession'
+      ) {
+        return null;
+      }
+      if (
+        typeof message === 'object' &&
+        message !== null &&
+        'type' in message &&
+        message.type === 'authRequestCode'
+      ) {
+        return { ok: true, value: undefined };
+      }
+      return undefined;
+    });
+
+    const { unmount } = render(<App />);
+    fireEvent.change(await screen.findByLabelText('Email'), {
+      target: { value: 'reader@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
+    expect(await screen.findByLabelText('Code')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Local sign-in prints the six-digit code in the terminal running `pnpm api:dev`. This build does not send email.',
+      ),
+    ).toBeTruthy();
+    await vi.waitFor(async () => {
+      expect(await pendingSignInItem.getValue()).toEqual({
+        email: 'reader@example.com',
+      });
+    });
+
+    unmount();
+    render(<App />);
+
+    expect(await screen.findByLabelText('Code')).toBeTruthy();
+    expect(screen.getByLabelText('Email')).toHaveProperty(
+      'value',
+      'reader@example.com',
+    );
   });
 
   it('shows an error when the code is rejected', async () => {

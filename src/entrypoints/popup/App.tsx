@@ -15,9 +15,11 @@ import {
   getDebugOverlay,
   getLanguages,
   getMode,
+  getPendingSignIn,
   getProviderSource,
   languagesItem,
   modeItem,
+  pendingSignInItem,
   providerSourceItem,
   type LanguageCode,
   type Mode,
@@ -73,6 +75,7 @@ export default function App() {
       getDebugOverlay(),
       getProviderSource(),
       requestAuthSession(),
+      getPendingSignIn(),
     ]).then(
       ([
         storedMode,
@@ -80,6 +83,7 @@ export default function App() {
         storedDebug,
         storedSource,
         storedSession,
+        pendingSignIn,
       ]) => {
         if (cancelled) {
           return;
@@ -91,6 +95,10 @@ export default function App() {
           storedSource === 'remote' && !apiConfigured ? 'mock' : storedSource,
         );
         setSession(storedSession);
+        if (!storedSession && pendingSignIn) {
+          setEmail(pendingSignIn.email);
+          setCodeSent(true);
+        }
       },
     );
 
@@ -155,26 +163,32 @@ export default function App() {
     setAuthBusy(true);
     setAuthError(null);
     const result = await requestAuthCode(email);
-    setAuthBusy(false);
     if (!result.ok) {
+      setAuthBusy(false);
       setAuthError(AUTH_ERRORS[result.error]);
       return;
     }
+    const pendingEmail = email.trim();
+    await pendingSignInItem.setValue({ email: pendingEmail });
+    setEmail(pendingEmail);
     setCodeSent(true);
+    setAuthBusy(false);
   };
 
   const signIn = async () => {
     setAuthBusy(true);
     setAuthError(null);
     const result = await verifyAuthCode(email, code);
-    setAuthBusy(false);
     if (!result.ok) {
+      setAuthBusy(false);
       setAuthError(AUTH_ERRORS[result.error]);
       return;
     }
+    await pendingSignInItem.setValue(null);
     setSession(result.value);
     setCode('');
     setCodeSent(false);
+    setAuthBusy(false);
   };
 
   const signOut = async () => {
@@ -182,7 +196,18 @@ export default function App() {
     setAuthError(null);
     await signOutAuth();
     setSession(null);
+    setEmail('');
+    setCode('');
+    setCodeSent(false);
+    await pendingSignInItem.setValue(null);
     setAuthBusy(false);
+  };
+
+  const resetPendingEmail = async () => {
+    setCode('');
+    setCodeSent(false);
+    setAuthError(null);
+    await pendingSignInItem.setValue(null);
   };
 
   return (
@@ -342,6 +367,10 @@ export default function App() {
             </button>
             {codeSent ? (
               <>
+                <p className="text-xs text-slate-600">
+                  Local sign-in prints the six-digit code in the terminal
+                  running `pnpm api:dev`. This build does not send email.
+                </p>
                 <label className="flex flex-col gap-1">
                   Code
                   <input
@@ -363,6 +392,16 @@ export default function App() {
                   }}
                 >
                   Sign in
+                </button>
+                <button
+                  type="button"
+                  className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40"
+                  disabled={authBusy}
+                  onClick={() => {
+                    void resetPendingEmail();
+                  }}
+                >
+                  Use a different email
                 </button>
               </>
             ) : null}

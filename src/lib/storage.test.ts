@@ -7,12 +7,14 @@ import {
   getLanguage,
   getLanguages,
   getMode,
+  getPendingSignIn,
   getProviderSource,
   getSession,
   getVotes,
   languageItem,
   languagesItem,
   modeItem,
+  pendingSignInItem,
   providerSourceItem,
   sessionItem,
   votesItem,
@@ -31,6 +33,7 @@ describe('settings storage', () => {
     expect(votesItem.key).toBe('local:votes');
     expect(providerSourceItem.key).toBe('local:providerSource');
     expect(sessionItem.key).toBe('local:session');
+    expect(pendingSignInItem.key).toBe('local:pendingSignIn');
   });
 
   it('defaults to Disabled, English, and debug overlay off', async () => {
@@ -41,6 +44,7 @@ describe('settings storage', () => {
     expect(await getVotes()).toEqual({});
     expect(await getProviderSource()).toBe('mock');
     expect(await getSession()).toBeNull();
+    expect(await getPendingSignIn()).toBeNull();
   });
 
   it('round-trips a stored mode, language, and debug overlay', async () => {
@@ -147,6 +151,15 @@ describe('settings storage', () => {
 
     await storage.setItem('local:session', { token: 'abc' });
     expect(await getSession()).toBeNull();
+  });
+
+  it('round-trips a pending sign-in email and drops a malformed one', async () => {
+    await pendingSignInItem.setValue({ email: ' reader@example.com ' });
+
+    expect(await getPendingSignIn()).toEqual({ email: 'reader@example.com' });
+
+    await storage.setItem('local:pendingSignIn', { email: '' });
+    expect(await getPendingSignIn()).toBeNull();
   });
 
   it('drops vote values that are not 1 or -1', async () => {

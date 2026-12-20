@@ -15,6 +15,7 @@ The popup stores the mode, the ordered language list, the debug overlay flag, lo
 | `local:votes`              | `{}`       | Map of candidate id to `1` or `-1`. Votes stay on this device.                                                                           |
 | `local:providerSource`     | `mock`     | `mock` or `remote`. Remote is used only when this is `remote` and the build has `WXT_API_BASE_URL`. An unknown value reads as `mock`.    |
 | `local:session`            | `null`     | `{ token, userId, email, expiresAt }` after sign-in. A malformed value reads as signed out.                                              |
+| `local:pendingSignIn`      | `null`     | `{ email }` after a code is requested. The popup restores the code field from this value if it closes before sign-in.                    |
 
 The content script matches `https://www.pixiv.net/*` and watches `local:mode`, `local:debugOverlay`, `local:preferredLanguages`, `local:votes`, and `local:providerSource`. Translation and Study set `data-pixiv-lingo-mode` on `<html>`. On an artwork page they also set `data-pixiv-lingo-illust` to the artwork id and `data-pixiv-lingo-pages` to the number of collected artwork images, and they draw the overlay. Disabled removes those markers, unmounts the overlay, and does not edit anything else. Changing the data source refetches regions for the current artwork.
 

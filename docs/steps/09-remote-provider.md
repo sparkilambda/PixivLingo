@@ -28,7 +28,7 @@
 3. Confirm the unpacked manifest lists `storage` and host access for `http://localhost/*` and `http://127.0.0.1/*`. A build without `.env` should list only `storage`.
 4. Open the popup. **Data source** should default to **Mock**. Translation on artwork `111` or `127177883` should still show fixture translations.
 5. Switch **Data source** to **Remote**. Reload the artwork. The same fixture posts should appear, now from local D1. An unknown artwork should draw no regions.
-6. In **Account**, enter an email and press **Send code**. The Wrangler terminal should print a six-digit code. Enter it and press **Sign in**. The popup should say you are signed in as that email.
+6. In **Account**, enter an email and press **Send code**. This local build does not send email. The Wrangler terminal should print a six-digit code. Close the popup, open it again, and confirm the code field is still there. Enter the code and press **Sign in**. The popup should say you are signed in as that email.
 7. Press **Sign out**. The email field should return. Requesting another code immediately should show the throttle message. A wrong code should say the code is wrong or expired.
 8. Switch back to **Mock**. Fixture translations should still work with the local API stopped.
 9. Switch the popup to **Disabled**. The overlay should disappear and the content script should not fetch.
@@ -56,7 +56,7 @@ Remote mode currently serves the same fixture posts as Mock. Live Pixiv ids `111
 ## Expected results
 
 - Signed-out Remote mode shows the seeded regions and translations.
-- Sign-in and sign-out work in the popup. The session survives closing the popup.
+- Sign-in and sign-out work in the popup. The session survives closing the popup. After **Send code**, closing the popup still leaves the code field available.
 - Mock remains the default. CI and Playwright stay on fixtures.
 - Disabled still draws nothing and does not fetch.
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm build:firefox`, and `pnpm e2e` exit 0.
@@ -81,7 +81,7 @@ Until a mail sender is chosen, a deployed Worker will refuse `POST /v1/auth/code
 ## Known limitations
 
 - Submit, remote votes, and knowledge writes are later steps.
-- No real mail provider. Local sign-in uses the Wrangler console. Deployed sign-in waits for that follow-up.
+- No real mail provider. Local sign-in prints the code in the Wrangler console. The popup says that no email is sent. Deployed sign-in waits for that follow-up.
 - Staging and production are documented, not created by this step.
 - The default data source stays Mock.
 - Playwright covers Chromium only, and still uses Mock. Firefox is checked by hand.

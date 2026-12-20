@@ -20,7 +20,7 @@ The Worker lives in `worker/` in the same package as the extension. Local develo
 - Hash login codes with HMAC-SHA256 and the `AUTH_SECRET` Wrangler secret. A code is six digits, lasts 10 minutes, allows five attempts, and may be sent at most once per 60 seconds per email.
 - Deliver mail through a `MailSender` interface. Local Wrangler prints the code to the console. A deployed Worker with no sender returns `503 mail_unavailable`. Choosing a real mail provider stays a follow-up.
 - Keep the API base URL in `WXT_API_BASE_URL`. When that value is set, add a host permission for that host. Omit the port from the match pattern, because Firefox ignores a pattern that includes a port. For a localhost URL, also grant `127.0.0.1`, and the reverse. The Worker answers CORS preflight and adds `Access-Control-Allow-Origin: *` so a browser that still applies CORS can read the response. Do not add `identity`.
-- Persist `local:providerSource` as `mock` or `remote`, default `mock`. Persist `local:session` with the token, user id, email, and expiry. Remote is used only when the setting is `remote` and the build has an API URL.
+- Persist `local:providerSource` as `mock` or `remote`, default `mock`. Persist `local:session` with the token, user id, email, and expiry. Persist `local:pendingSignIn` with the email after a code is requested, so closing the popup does not hide the code field. Remote is used only when the setting is `remote` and the build has an API URL.
 - Only the background worker calls the API. The popup signs in and out through background messages.
 
 ## Options

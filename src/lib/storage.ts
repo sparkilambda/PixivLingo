@@ -23,6 +23,10 @@ export type Session = {
   expiresAt: string;
 };
 
+export type PendingSignIn = {
+  email: string;
+};
+
 export const DEFAULT_MODE: Mode = 'disabled';
 export const DEFAULT_LANGUAGE: LanguageCode = 'en';
 export const DEFAULT_LANGUAGES: LanguageCode[] = [DEFAULT_LANGUAGE];
@@ -30,6 +34,7 @@ export const DEFAULT_DEBUG_OVERLAY = false;
 export const DEFAULT_VOTES: Votes = {};
 export const DEFAULT_PROVIDER_SOURCE: ProviderSource = 'mock';
 export const DEFAULT_SESSION: Session | null = null;
+export const DEFAULT_PENDING_SIGN_IN: PendingSignIn | null = null;
 
 function isLanguageCode(value: unknown): value is LanguageCode {
   return LANGUAGES.some((language) => language.code === value);
@@ -69,6 +74,19 @@ export function parseProviderSource(value: unknown): ProviderSource {
   return PROVIDER_SOURCES.includes(value as ProviderSource)
     ? (value as ProviderSource)
     : DEFAULT_PROVIDER_SOURCE;
+}
+
+export function parsePendingSignIn(value: unknown): PendingSignIn | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return null;
+  }
+
+  const record = value as Record<string, unknown>;
+  if (typeof record.email !== 'string' || record.email.trim().length === 0) {
+    return null;
+  }
+
+  return { email: record.email.trim() };
 }
 
 export function parseSession(value: unknown): Session | null {
@@ -152,6 +170,13 @@ export const sessionItem = storage.defineItem<Session | null>('local:session', {
   fallback: DEFAULT_SESSION,
 });
 
+export const pendingSignInItem = storage.defineItem<PendingSignIn | null>(
+  'local:pendingSignIn',
+  {
+    fallback: DEFAULT_PENDING_SIGN_IN,
+  },
+);
+
 export async function getMode(): Promise<Mode> {
   return parseMode(await modeItem.getValue());
 }
@@ -188,6 +213,10 @@ export async function getProviderSource(): Promise<ProviderSource> {
 
 export async function getSession(): Promise<Session | null> {
   return parseSession(await sessionItem.getValue());
+}
+
+export async function getPendingSignIn(): Promise<PendingSignIn | null> {
+  return parsePendingSignIn(await pendingSignInItem.getValue());
 }
 
 export async function getSessionToken(): Promise<string | null> {

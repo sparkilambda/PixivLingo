@@ -136,13 +136,19 @@ Read path only, after step 08 is **Accepted**. [ADR 0004](adr/0004-backend-and-s
 
 ## 10 Submit translations
 
-A user can add a translation for a rectangle they draw.
+A user can draw a new region, submit its original text with or without a translation, or add a translation to an existing region. See [ADR 0006](adr/0006-submissions-and-moderation-flags.md).
 
 **Acceptance**
 
-- On an artwork, the user draws a rectangle, enters text and a language, and submits through `TranslationProvider.submit`.
-- The new region appears after a refresh from the provider.
-- The client sends a simple flag the server can use for moderation (length, empty text, or duplicate). The server stores it. Full moderation is a follow-up.
+- On an artwork in Translation or Study, an **Add region** button arms draw mode. The user drags a rectangle inside one artwork image. Escape cancels. A rectangle smaller than 8 px on a side is ignored. The box is clamped to that image and stored as 0..1 coordinates for that page.
+- A new region requires the original Japanese text. A translation (language and text) is optional, so the user can submit only the original.
+- The Translation click panel and the Study panel each offer **Add translation** for an existing region. That form never edits the original. In Study it does not reveal other translations.
+- The language picker offers `en`, `es`, and `pt` and defaults to the first preferred language.
+- Submission goes through `TranslationProvider.submit`. On success the content script refetches from the provider, and the new region or candidate appears without a page reload.
+- Mock stores submissions in `local:mockSubmissions` and merges them into mock reads. Mock does not require sign-in.
+- Remote submit requires a signed-in user. A signed-out user is told to sign in from the popup.
+- The client computes moderation flags (`long_text`, `no_translation`, `duplicate`). The server validates the list, drops unknown values, and stores it. Flags are not returned on reads. Full moderation is a follow-up.
+- Disabled mode still does nothing.
 
 ## 11 Ratings and ranking
 
@@ -190,6 +196,11 @@ Not scheduled. Do not open a branch for these.
 - IP rate limiting on the Worker, beyond the per-email code throttle.
 - Making Remote the default data source at release, once a production API URL is part of the store build.
 - OAuth sign-in, if a later step adds it. ADR 0004 leaves that option open and does not add the `identity` permission.
+- Editing or deleting a user's own submissions.
+- Server-side duplicate detection, beyond the client `duplicate` flag.
+- A moderation queue or review UI for flagged submissions.
+- Submission rate limiting on the Worker.
+- Resizing or moving a drawn box after it is submitted.
 
 ## Open items
 

@@ -36,6 +36,7 @@ export default defineConfig({
         test: {
           name: 'worker',
           include: ['worker/test/**/*.test.ts'],
+          setupFiles: ['./worker/test/apply-migrations.ts'],
         },
       },
     ],

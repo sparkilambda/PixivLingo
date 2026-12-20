@@ -44,7 +44,7 @@ flowchart LR
 
 The content script asks the background worker for data. Only the worker talks to `TranslationProvider` and to the API, so a remote call does not leak into the page. The content script sends `{ type: 'getRegions', illustId }`, `{ type: 'getTranslations', illustId, regionId }`, and `{ type: 'rate', candidateId, value }`. The popup sends `authRequestCode`, `authVerifyCode`, `authSignOut`, and `authGetSession`. The worker answers region and translation requests from `MockProvider` or `RemoteProvider`. An unknown message is ignored. In Translation, translations are fetched on the first hover or click of a region. In Study they are fetched on the first click. They are cached for the current artwork. A response that arrives after the artwork id changed is dropped.
 
-When `WXT_API_BASE_URL` is set, the manifest gains a host permission for that origin. Without it, the manifest still requests only `storage`.
+When `WXT_API_BASE_URL` is set, the manifest gains a host permission for that host. The match pattern omits the port, because Firefox ignores a pattern that includes one. A localhost URL also grants `127.0.0.1`, and the reverse. Without the env var, the manifest still requests only `storage`. The Worker answers CORS preflight for those extension requests.
 
 ## Page detection
 

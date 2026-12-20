@@ -8,7 +8,7 @@
 - A Cloudflare Worker in `worker/` serves signed-out reads for regions and translations, plus email-code sign-in, session check, and sign-out. D1 stores users, hashed login codes, hashed session tokens, regions, and candidates. There is no submit or vote API yet.
 - Local Wrangler prints the sign-in code to the console. A deployed Worker with no mail sender returns that mail is unavailable.
 - `RemoteProvider` reads from that API. The popup has a **Data source** switch (Mock or Remote) and an **Account** section for sign-in and sign-out. The default data source is Mock.
-- When `WXT_API_BASE_URL` is set, the manifest gains a host permission for that origin. Session tokens stay in extension storage.
+- When `WXT_API_BASE_URL` is set, the manifest gains a host permission for that host. The pattern omits the port so Firefox accepts it. Session tokens stay in extension storage.
 - [ADR 0005](../adr/0005-remote-api-and-sessions.md) records the API contract, session design, and mock/remote setting. [ADR 0004](../adr/0004-backend-and-sign-in.md) is unchanged.
 
 ## Prerequisites
@@ -25,7 +25,7 @@
 
 1. `pnpm install`, create `.env` and `worker/.dev.vars`, migrate, seed, and start `pnpm api:dev`.
 2. `pnpm build`. Open `chrome://extensions`, enable Developer mode, and choose **Load unpacked**. Select `.output/chrome-mv3`.
-3. Confirm the unpacked manifest lists `storage` and host access for `http://localhost:8787/*`. A build without `.env` should list only `storage`.
+3. Confirm the unpacked manifest lists `storage` and host access for `http://localhost/*` and `http://127.0.0.1/*`. A build without `.env` should list only `storage`.
 4. Open the popup. **Data source** should default to **Mock**. Translation on artwork `111` or `127177883` should still show fixture translations.
 5. Switch **Data source** to **Remote**. Reload the artwork. The same fixture posts should appear, now from local D1. An unknown artwork should draw no regions.
 6. In **Account**, enter an email and press **Send code**. The Wrangler terminal should print a six-digit code. Enter it and press **Sign in**. The popup should say you are signed in as that email.
@@ -39,8 +39,9 @@
 1. Keep the local API running. `pnpm build:firefox`.
 2. Open `about:debugging#/runtime/this-firefox`.
 3. Choose **Load Temporary Add-on** and select `.output/firefox-mv2/manifest.json`.
-4. Repeat the Chrome checks: Mock default, Remote reading the seeded posts, sign-in with the console code, sign-out, and Disabled drawing nothing.
-5. Firefox may warn that the add-on has no extension id, and the production build logs a data-collection warning. Temporary loading should still succeed.
+4. Confirm the Firefox manifest lists `storage`, `http://localhost/*`, and `http://127.0.0.1/*`. Reload the temporary add-on after a rebuild.
+5. Repeat the Chrome checks: Mock default, Remote reading the seeded posts, sign-in with the console code, sign-out, and Disabled drawing nothing.
+6. Firefox may warn that the add-on has no extension id, and the production build logs a data-collection warning. Temporary loading should still succeed. If Firefox asks for access to localhost, allow it.
 
 ## Pixiv URLs
 

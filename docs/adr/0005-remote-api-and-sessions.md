@@ -19,7 +19,7 @@ The Worker lives in `worker/` in the same package as the extension. Local develo
 - Issue an opaque random session token. Store only its SHA-256 hash. The session lasts 30 days and slides forward when it is used with fewer than 15 days left. There is no JWT and no separate refresh token.
 - Hash login codes with HMAC-SHA256 and the `AUTH_SECRET` Wrangler secret. A code is six digits, lasts 10 minutes, allows five attempts, and may be sent at most once per 60 seconds per email.
 - Deliver mail through a `MailSender` interface. Local Wrangler prints the code to the console. A deployed Worker with no sender returns `503 mail_unavailable`. Choosing a real mail provider stays a follow-up.
-- Keep the API base URL in `WXT_API_BASE_URL`. When that value is set, add a host permission for that origin. Do not add `identity`.
+- Keep the API base URL in `WXT_API_BASE_URL`. When that value is set, add a host permission for that host. Omit the port from the match pattern, because Firefox ignores a pattern that includes a port. For a localhost URL, also grant `127.0.0.1`, and the reverse. The Worker answers CORS preflight and adds `Access-Control-Allow-Origin: *` so a browser that still applies CORS can read the response. Do not add `identity`.
 - Persist `local:providerSource` as `mock` or `remote`, default `mock`. Persist `local:session` with the token, user id, email, and expiry. Remote is used only when the setting is `remote` and the build has an API URL.
 - Only the background worker calls the API. The popup signs in and out through background messages.
 
@@ -35,7 +35,7 @@ The Worker lives in `worker/` in the same package as the extension. Local develo
 
 ## Consequences
 
-- The production manifest gains a host permission for the Worker origin only when `WXT_API_BASE_URL` is set. Builds without that variable still request only `storage`.
+- The production manifest gains a host permission for the Worker host only when `WXT_API_BASE_URL` is set. Builds without that variable still request only `storage`. Local development grants `http://localhost/*` and `http://127.0.0.1/*` rather than a pattern that includes port 8787.
 - Session tokens and the user's email live in extension storage. They are never committed.
 - `AUTH_SECRET` and any future mail-sender key live in Wrangler secrets or untracked `worker/.dev.vars`.
 - Automated tests use local D1 through the Cloudflare Vitest plugin. They do not call a deployed Worker or Pixiv.

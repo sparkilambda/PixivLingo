@@ -1,21 +1,13 @@
 import tailwindcss from '@tailwindcss/vite';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'wxt';
+import { apiHostMatchPatterns } from './src/lib/api-host';
 
 function apiHostPermissions(): string[] {
   const mode =
     process.env.NODE_ENV === 'production' ? 'production' : 'development';
   const env = loadEnv(mode, process.cwd(), '');
-  const raw = env.WXT_API_BASE_URL?.trim();
-  if (!raw) {
-    return [];
-  }
-
-  try {
-    return [`${new URL(raw).origin}/*`];
-  } catch {
-    return [];
-  }
+  return apiHostMatchPatterns(env.WXT_API_BASE_URL ?? '');
 }
 
 const hostPermissions = apiHostPermissions();

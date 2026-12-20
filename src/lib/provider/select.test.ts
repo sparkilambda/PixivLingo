@@ -1,5 +1,5 @@
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { providerSourceItem } from '../storage';
 import { MockProvider } from './mock';
 import { RemoteProvider } from './remote';
@@ -8,6 +8,10 @@ import { selectProvider } from './select';
 describe('selectProvider', () => {
   beforeEach(() => {
     fakeBrowser.reset();
+    vi.stubEnv('WXT_API_BASE_URL', '');
+  });
+
+  afterEach(() => {
     vi.unstubAllEnvs();
   });
 

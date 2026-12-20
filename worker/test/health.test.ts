@@ -34,4 +34,32 @@ describe('worker health', () => {
 
     expect(response.status).toBe(405);
   });
+
+  it('answers a CORS preflight', async () => {
+    const response = await worker.fetch(
+      new Request('https://example.com/v1/auth/code', {
+        method: 'OPTIONS',
+        headers: {
+          Origin: 'moz-extension://example',
+          'Access-Control-Request-Method': 'POST',
+        },
+      }),
+      workerEnv,
+    );
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    expect(response.headers.get('Access-Control-Allow-Headers')).toContain(
+      'Content-Type',
+    );
+  });
+
+  it('adds CORS headers to a health response', async () => {
+    const response = await worker.fetch(
+      new Request('https://example.com/health'),
+      workerEnv,
+    );
+
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+  });
 });

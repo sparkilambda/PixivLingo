@@ -1,4 +1,5 @@
 import { getSession, requestCode, signOut, verifyCode } from './auth';
+import { corsPreflight, withCors } from './cors';
 import type { Env } from './env';
 import { error, isNumericId } from './http';
 import { mailSenderFromEnv, type MailSender } from './mail';
@@ -13,8 +14,20 @@ export async function handleRequest(
   env: Env,
   mail: MailSender | null = mailSenderFromEnv(env),
 ): Promise<Response> {
+  return withCors(await routeRequest(request, env, mail));
+}
+
+async function routeRequest(
+  request: Request,
+  env: Env,
+  mail: MailSender | null,
+): Promise<Response> {
   const url = new URL(request.url);
   const { pathname } = url;
+
+  if (request.method === 'OPTIONS') {
+    return corsPreflight();
+  }
 
   if (pathname === '/health') {
     if (request.method !== 'GET') {

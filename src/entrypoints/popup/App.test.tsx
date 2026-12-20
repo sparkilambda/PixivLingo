@@ -25,6 +25,7 @@ function debugCheckbox(): HTMLInputElement {
 describe('App', () => {
   beforeEach(() => {
     fakeBrowser.reset();
+    vi.stubEnv('WXT_API_BASE_URL', '');
     vi.spyOn(browser.runtime, 'sendMessage').mockResolvedValue(undefined);
   });
 

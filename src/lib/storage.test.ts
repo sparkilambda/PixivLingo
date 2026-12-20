@@ -7,6 +7,7 @@ import {
   getLanguage,
   getLanguages,
   getMode,
+  getMockSubmissions,
   getPendingSignIn,
   getProviderSource,
   getSession,
@@ -14,6 +15,7 @@ import {
   languageItem,
   languagesItem,
   modeItem,
+  mockSubmissionsItem,
   pendingSignInItem,
   providerSourceItem,
   sessionItem,
@@ -34,6 +36,7 @@ describe('settings storage', () => {
     expect(providerSourceItem.key).toBe('local:providerSource');
     expect(sessionItem.key).toBe('local:session');
     expect(pendingSignInItem.key).toBe('local:pendingSignIn');
+    expect(mockSubmissionsItem.key).toBe('local:mockSubmissions');
   });
 
   it('defaults to Disabled, English, and debug overlay off', async () => {
@@ -45,6 +48,10 @@ describe('settings storage', () => {
     expect(await getProviderSource()).toBe('mock');
     expect(await getSession()).toBeNull();
     expect(await getPendingSignIn()).toBeNull();
+    expect(await getMockSubmissions()).toEqual({
+      regions: [],
+      candidates: [],
+    });
   });
 
   it('round-trips a stored mode, language, and debug overlay', async () => {
@@ -160,6 +167,35 @@ describe('settings storage', () => {
 
     await storage.setItem('local:pendingSignIn', { email: '' });
     expect(await getPendingSignIn()).toBeNull();
+  });
+
+  it('drops malformed mock submissions', async () => {
+    await storage.setItem('local:mockSubmissions', {
+      regions: [
+        {
+          id: 'mock-r-1',
+          illustId: '111',
+          pageIndex: 0,
+          box: { x: 0.1, y: 0.1, width: 0.2, height: 0.1 },
+          original: 'テスト',
+        },
+        { id: 'bad' },
+      ],
+      candidates: [{ id: 'nope' }],
+    });
+
+    expect(await getMockSubmissions()).toEqual({
+      regions: [
+        {
+          id: 'mock-r-1',
+          illustId: '111',
+          pageIndex: 0,
+          box: { x: 0.1, y: 0.1, width: 0.2, height: 0.1 },
+          original: 'テスト',
+        },
+      ],
+      candidates: [],
+    });
   });
 
   it('drops vote values that are not 1 or -1', async () => {

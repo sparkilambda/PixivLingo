@@ -1,10 +1,13 @@
 import { apiBaseUrl, hasApi } from '../api';
 import { getProviderSource, getSessionToken } from '../storage';
-import { MockProvider } from './mock';
+import { createStorageSubmissionStore, MockProvider } from './mock';
 import { RemoteProvider } from './remote';
 import type { TranslationProvider } from './types';
 
-const mockProvider = new MockProvider();
+const mockProvider = new MockProvider(
+  undefined,
+  createStorageSubmissionStore(),
+);
 
 /** Pick mock or remote for this request. Remote needs a configured API URL. */
 export async function selectProvider(): Promise<TranslationProvider> {

@@ -138,17 +138,107 @@ describe('RemoteProvider', () => {
     );
   });
 
-  it('does not submit, stores no rating, and returns empty knowledge', async () => {
+  it('stores no rating and returns empty knowledge', async () => {
     const provider = new RemoteProvider(
       'http://localhost:8787',
       async () => null,
       (async () => jsonResponse([])) as typeof fetch,
     );
 
-    await expect(provider.submit(draft)).rejects.toThrow(
-      'submit is not available until step 10',
-    );
     await expect(provider.rate('111-c-en', 1)).resolves.toBeUndefined();
     expect(await provider.getKnowledge()).toEqual({ entries: [] });
+  });
+
+  it('rejects submit when signed out', async () => {
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      async () => null,
+      (async () => jsonResponse({ regionId: 'r1' }, 201)) as typeof fetch,
+    );
+
+    await expect(provider.submit(draft)).rejects.toMatchObject({
+      code: 'unauthorized',
+    });
+  });
+
+  it('posts a region draft with the bearer token', async () => {
+    const fetchImpl = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        void input;
+        void init;
+        return jsonResponse({ regionId: 'r1', candidateId: 'c1' }, 201);
+      },
+    );
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      async () => 'session-token',
+      fetchImpl as typeof fetch,
+    );
+
+    await expect(provider.submit(draft)).resolves.toEqual({
+      regionId: 'r1',
+      candidateId: 'c1',
+    });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8787/v1/illusts/111/regions',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          pageIndex: 0,
+          box: draft.box,
+          original: 'こんにちは',
+          translation: { language: 'en', text: 'Hello' },
+          flags: [],
+        }),
+      }),
+    );
+    const headers = new Headers(fetchImpl.mock.calls[0]?.[1]?.headers);
+    expect(headers.get('Authorization')).toBe('Bearer session-token');
+  });
+
+  it('maps submit status codes to submit errors', async () => {
+    const unauthorized = new RemoteProvider(
+      'http://localhost:8787',
+      async () => 'session-token',
+      (async () =>
+        jsonResponse({ error: 'unauthorized' }, 401)) as typeof fetch,
+    );
+    const invalid = new RemoteProvider(
+      'http://localhost:8787',
+      async () => 'session-token',
+      (async () =>
+        jsonResponse({ error: 'invalid_submission' }, 400)) as typeof fetch,
+    );
+    const missing = new RemoteProvider(
+      'http://localhost:8787',
+      async () => 'session-token',
+      (async () => jsonResponse({ error: 'not_found' }, 404)) as typeof fetch,
+    );
+    const failed = new RemoteProvider(
+      'http://localhost:8787',
+      async () => 'session-token',
+      (async () => jsonResponse({ error: 'nope' }, 500)) as typeof fetch,
+    );
+    const candidate: TranslationDraft = {
+      kind: 'translation',
+      illustId: '111',
+      regionId: '111-r1',
+      language: 'en',
+      text: 'Hello',
+      flags: [],
+    };
+
+    await expect(unauthorized.submit(candidate)).rejects.toMatchObject({
+      code: 'unauthorized',
+    });
+    await expect(invalid.submit(candidate)).rejects.toMatchObject({
+      code: 'invalid',
+    });
+    await expect(missing.submit(candidate)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await expect(failed.submit(candidate)).rejects.toMatchObject({
+      code: 'unavailable',
+    });
   });
 });

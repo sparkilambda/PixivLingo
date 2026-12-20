@@ -1,4 +1,5 @@
 import { storage } from 'wxt/utils/storage';
+import type { TextRegion, TranslationCandidate } from './types';
 
 export const MODES = ['translation', 'study', 'disabled'] as const;
 export type Mode = (typeof MODES)[number];
@@ -27,6 +28,11 @@ export type PendingSignIn = {
   email: string;
 };
 
+export type MockSubmissions = {
+  regions: TextRegion[];
+  candidates: TranslationCandidate[];
+};
+
 export const DEFAULT_MODE: Mode = 'disabled';
 export const DEFAULT_LANGUAGE: LanguageCode = 'en';
 export const DEFAULT_LANGUAGES: LanguageCode[] = [DEFAULT_LANGUAGE];
@@ -35,6 +41,10 @@ export const DEFAULT_VOTES: Votes = {};
 export const DEFAULT_PROVIDER_SOURCE: ProviderSource = 'mock';
 export const DEFAULT_SESSION: Session | null = null;
 export const DEFAULT_PENDING_SIGN_IN: PendingSignIn | null = null;
+export const DEFAULT_MOCK_SUBMISSIONS: MockSubmissions = {
+  regions: [],
+  candidates: [],
+};
 
 function isLanguageCode(value: unknown): value is LanguageCode {
   return LANGUAGES.some((language) => language.code === value);
@@ -116,6 +126,92 @@ export function parseSession(value: unknown): Session | null {
   };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isNormalizedBox(value: unknown): boolean {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.x === 'number' &&
+    typeof value.y === 'number' &&
+    typeof value.width === 'number' &&
+    typeof value.height === 'number'
+  );
+}
+
+function parseStoredRegion(value: unknown): TextRegion | null {
+  if (!isRecord(value) || !isNormalizedBox(value.box)) {
+    return null;
+  }
+  if (
+    typeof value.id !== 'string' ||
+    typeof value.illustId !== 'string' ||
+    typeof value.pageIndex !== 'number' ||
+    typeof value.original !== 'string'
+  ) {
+    return null;
+  }
+
+  const box = value.box as TextRegion['box'];
+  return {
+    id: value.id,
+    illustId: value.illustId,
+    pageIndex: value.pageIndex,
+    box: { x: box.x, y: box.y, width: box.width, height: box.height },
+    original: value.original,
+  };
+}
+
+function parseStoredCandidate(value: unknown): TranslationCandidate | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  if (
+    typeof value.id !== 'string' ||
+    typeof value.regionId !== 'string' ||
+    typeof value.language !== 'string' ||
+    typeof value.text !== 'string' ||
+    typeof value.score !== 'number' ||
+    typeof value.authorId !== 'string'
+  ) {
+    return null;
+  }
+
+  return {
+    id: value.id,
+    regionId: value.regionId,
+    language: value.language,
+    text: value.text,
+    score: value.score,
+    authorId: value.authorId,
+  };
+}
+
+export function parseMockSubmissions(value: unknown): MockSubmissions {
+  if (!isRecord(value)) {
+    return { regions: [], candidates: [] };
+  }
+
+  const regions = Array.isArray(value.regions)
+    ? value.regions
+        .map(parseStoredRegion)
+        .filter((region): region is TextRegion => region !== null)
+    : [];
+  const candidates = Array.isArray(value.candidates)
+    ? value.candidates
+        .map(parseStoredCandidate)
+        .filter(
+          (candidate): candidate is TranslationCandidate => candidate !== null,
+        )
+    : [];
+
+  return { regions, candidates };
+}
+
 export function parseVotes(value: unknown): Votes {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return {};
@@ -177,6 +273,13 @@ export const pendingSignInItem = storage.defineItem<PendingSignIn | null>(
   },
 );
 
+export const mockSubmissionsItem = storage.defineItem<MockSubmissions>(
+  'local:mockSubmissions',
+  {
+    fallback: DEFAULT_MOCK_SUBMISSIONS,
+  },
+);
+
 export async function getMode(): Promise<Mode> {
   return parseMode(await modeItem.getValue());
 }
@@ -221,4 +324,14 @@ export async function getPendingSignIn(): Promise<PendingSignIn | null> {
 
 export async function getSessionToken(): Promise<string | null> {
   return (await getSession())?.token ?? null;
+}
+
+export async function getMockSubmissions(): Promise<MockSubmissions> {
+  return parseMockSubmissions(await mockSubmissionsItem.getValue());
+}
+
+export async function setMockSubmissions(
+  value: MockSubmissions,
+): Promise<void> {
+  await mockSubmissionsItem.setValue(parseMockSubmissions(value));
 }

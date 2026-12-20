@@ -1,5 +1,5 @@
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthClient } from './auth';
 import { getSession, sessionItem } from './storage';
 
@@ -13,6 +13,10 @@ function jsonResponse(body: unknown, status = 200): Response {
 describe('AuthClient', () => {
   beforeEach(() => {
     fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('stores the session after a successful verify', async () => {
@@ -70,6 +74,25 @@ describe('AuthClient', () => {
     await auth.signOut();
 
     expect(await getSession()).toBeNull();
+  });
+
+  it('requests a login code through the default fetch helper', async () => {
+    const fetchMock = vi.fn(function (this: unknown) {
+      if (this != null && this !== globalThis) {
+        throw new TypeError(
+          "'fetch' called on an object that does not implement interface Window.",
+        );
+      }
+      return Promise.resolve(new Response(null, { status: 204 }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const auth = new AuthClient('http://localhost:8787');
+
+    await expect(auth.requestCode('reader@example.com')).resolves.toEqual({
+      ok: true,
+      value: undefined,
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it('maps a missing mail sender to mail_unavailable', async () => {

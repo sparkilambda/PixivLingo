@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TranslationDraft } from '../types';
 import { RemoteProvider } from './remote';
 
@@ -35,6 +35,29 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 describe('RemoteProvider', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('reads regions through the default fetch helper', async () => {
+    const fetchMock = vi.fn(function (this: unknown) {
+      if (this != null && this !== globalThis) {
+        throw new TypeError(
+          "'fetch' called on an object that does not implement interface Window.",
+        );
+      }
+      return Promise.resolve(jsonResponse([region]));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      async () => null,
+    );
+
+    await expect(provider.getRegions('111')).resolves.toEqual([region]);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it('requests encoded region and translation URLs', async () => {
     const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);

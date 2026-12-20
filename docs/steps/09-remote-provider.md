@@ -41,7 +41,7 @@
 3. Choose **Load Temporary Add-on** and select `.output/firefox-mv2/manifest.json`.
 4. Confirm the Firefox manifest lists `storage`, `http://localhost/*`, and `http://127.0.0.1/*`. Reload the temporary add-on after a rebuild.
 5. Repeat the Chrome checks: Mock default, Remote reading the seeded posts, sign-in with the console code, sign-out, and Disabled drawing nothing.
-6. Firefox may warn that the add-on has no extension id, and the production build logs a data-collection warning. Temporary loading should still succeed. If Firefox asks for access to localhost, allow it.
+6. Firefox may warn that the add-on has no extension id, and the production build logs a data-collection warning. Temporary loading should still succeed. A temporary add-on does not show a permission prompt; Firefox grants the localhost host access from the manifest. Confirm the add-on card lists that access if Remote mode cannot reach the API.
 
 ## Pixiv URLs
 

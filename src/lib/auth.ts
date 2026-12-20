@@ -1,4 +1,4 @@
-import { apiBaseUrl } from './api';
+import { apiBaseUrl, apiFetch } from './api';
 import { getSession, sessionItem, type Session } from './storage';
 
 export type AuthErrorCode =
@@ -90,7 +90,7 @@ function parseUser(value: unknown): { id: string; email: string } | null {
 export class AuthClient {
   constructor(
     private readonly baseUrl: string | undefined = apiBaseUrl(),
-    private readonly fetchImpl: FetchImpl = fetch,
+    private readonly fetchImpl: FetchImpl = apiFetch,
   ) {}
 
   async requestCode(email: string): Promise<AuthResult<undefined>> {

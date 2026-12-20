@@ -4,6 +4,7 @@ import type {
   TranslationDraft,
   UserKnowledge,
 } from '../types';
+import { apiFetch } from '../api';
 import type { TranslationProvider } from './types';
 
 type FetchImpl = typeof fetch;
@@ -67,7 +68,7 @@ export class RemoteProvider implements TranslationProvider {
   constructor(
     private readonly baseUrl: string,
     private readonly getToken: () => Promise<string | null>,
-    private readonly fetchImpl: FetchImpl = fetch,
+    private readonly fetchImpl: FetchImpl = apiFetch,
   ) {}
 
   async getRegions(illustId: string): Promise<TextRegion[]> {

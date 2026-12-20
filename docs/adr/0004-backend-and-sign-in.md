@@ -1,6 +1,6 @@
 # ADR 0004: Backend and sign-in
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-19
 
 ## Context
@@ -9,7 +9,7 @@ Steps 04–07 read translations from `MockProvider`. Steps 09–12 need a hosted
 
 Step 08 of [docs/ROADMAP.md](../ROADMAP.md) requires a comparison of at least Supabase, Firebase, and Cloudflare Workers with D1, plus how the user would sign in. The user also asked to include DigitalOcean and other price-focused hosts. Figures below were read from the linked vendor pages on 2026-12-19. Prices change; re-check the source before paying.
 
-Status stays **Proposed** until the user names a choice. The agent does not mark this record **Accepted**. Step 09 does not start while it is still Proposed.
+The user chose on 2026-12-20, in the step 08 review: Cloudflare Workers with D1, email one-time codes, signed-out reads, no OAuth provider yet, and an Asia-Pacific D1 location hint. That choice is recorded in **Decision**. Step 09 may start after this acceptance. This record still adds no application code, SDK, account, or permission.
 
 ## Requirements
 
@@ -17,7 +17,7 @@ These come from steps 09–12 and [docs/ARCHITECTURE.md](../ARCHITECTURE.md).
 
 **Data.** Users. `regions` (illust id, page index, normalized 0..1 box, Japanese `original`). `candidates` (region, BCP-47 language, text, author, score). `votes` (one per user per candidate, changeable; step 11). A moderation flag on each submission (length, empty text, or duplicate; step 10). Optional per-user knowledge stats (step 12). No Pixiv image bytes. Everything is keyed by illust id.
 
-**Access.** Mostly reads: `getRegions` and `getTranslations` on an artwork view, cached for the current artwork. Writes are rare: sign-in, later submit, rate, and knowledge. Reads should stay cheap per request. Whether a signed-out user can read is an open question below. Step 09 still requires the popup to sign in and sign out.
+**Access.** Mostly reads: `getRegions` and `getTranslations` on an artwork view, cached for the current artwork. Writes are rare: sign-in, later submit, rate, and knowledge. Reads should stay cheap per request. A signed-out user can read regions and translations, and can play Study without recording progression. A signed-out user cannot submit, vote, or write anything else to the server. Step 09 still requires the popup to sign in and sign out.
 
 **Authorization.** Writes need a signed-in user. A user may change only their own vote and their own submissions. The check has to run on the server: row-level rules, or API code that applies the same rule. The extension bundle is public, so a key shipped in it is not a secret.
 
@@ -37,7 +37,12 @@ These come from steps 09–12 and [docs/ARCHITECTURE.md](../ARCHITECTURE.md).
 
 ## Decision
 
-Undecided. The user has not picked a backend or a sign-in method.
+- Backend: Cloudflare Workers with D1. The worker exposes a small JSON API. The extension background worker calls it with `fetch`. No vendor SDK is required in the extension.
+- Sign-in: an email one-time code typed into the popup. No OAuth provider in the first backend steps. OAuth stays open as a later enhancement, and would need a new decision before the `identity` permission is added.
+- Signed-out users may fetch regions and translations, and may play Study. Study results are not recorded for a signed-out user. Writes require a signed-in user.
+- Data location: create each D1 database with the Asia-Pacific location hint (`apac`). That hint is not a jurisdiction guarantee. D1 does not offer a South America location. The step 13 privacy policy should say the primary database is placed in Asia-Pacific, and should not promise a country.
+- Environments: local Wrangler with local D1 for development; a separate Worker and D1 database for staging; a separate Worker and D1 database for production. Staging and production databases are both created with the `apac` hint.
+- The mail sender for the one-time codes is still unchosen. It stays a follow-up. No monthly budget ceiling was set.
 
 ## Workload used for the cost estimate
 
@@ -85,7 +90,7 @@ Sources, read 2026-12-19:
 
 - [Supabase pricing](https://supabase.com/pricing), [passwordless email](https://supabase.com/docs/guides/auth/auth-email-passwordless), [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 - [Firebase pricing](https://firebase.google.com/pricing), [Firestore pricing](https://cloud.google.com/firestore/pricing), [Chrome extension auth](https://firebase.google.com/docs/auth/web/chrome-extension)
-- [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/), [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/), [D1 limits](https://developers.cloudflare.com/d1/platform/limits/)
+- [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/), [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/), [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [D1 data location](https://developers.cloudflare.com/d1/configuration/data-location/)
 - [Droplet pricing](https://www.digitalocean.com/pricing/droplets), [App Platform pricing](https://www.digitalocean.com/pricing/app-platform), [Managed Databases pricing](https://www.digitalocean.com/pricing/managed-databases)
 - [Hetzner Cost-Optimized](https://www.hetzner.com/cloud/cost-optimized/), [Hetzner Regular Performance](https://www.hetzner.com/cloud/regular-performance/), [PocketBase authentication](https://pocketbase.io/docs/authentication/)
 - [Neon pricing](https://neon.com/pricing)
@@ -105,7 +110,7 @@ Tokens, whichever method wins: store the access token and refresh token in exten
 
 ## Recommendation
 
-This is a recommendation only. It does not change **Decision**, and it does not accept this record.
+The recommendation below is what the user accepted on 2026-12-20. **Decision** is the binding record.
 
 **Cloudflare Workers with D1**, with the worker exposing a small JSON API, and **email one-time codes** as the first sign-in method.
 
@@ -134,34 +139,36 @@ Neon behind a Worker keeps Postgres and can be inexpensive, but it adds a second
 
 ## Consequences
 
-Until the user chooses, nothing in the extension changes. After a choice, step 09 would:
+Step 09 implements the read path and sign-in. Until that step, the extension stays on `MockProvider`.
 
-- Add a host permission for that API origin. Add `identity` only if sign-in uses `launchWebAuthFlow`.
-- Keep secrets out of the repo. The API base URL comes from a `WXT_` env var. `.env` stays untracked.
-- Implement `RemoteProvider.getRegions` and `getTranslations` against that API, with a setting that switches mock and remote.
-- Add popup sign-in and sign-out. Step 09's schema covers regions, candidates, and the signed-in user. Writes beyond auth wait for later steps.
-- Keep CI on `MockProvider` or a local fake. Automated tests do not call the live backend, and they still do not call Pixiv.
-
-Consequences that depend on the choice:
-
-- **Supabase.** Host permission for `https://<project>.supabase.co/*`, or a custom domain. Row-level security policies for regions, candidates, and votes. Custom SMTP before email codes work for real users. Free-tier pause during quiet weeks.
-- **Firebase.** Host permissions for the Firestore and Auth endpoints the SDK calls. Bundled Firebase SDK, or REST with the same rules. Security rules instead of SQL policies. Blaze billing before the free daily caps. A Chrome-only offscreen flow if popup Google sign-in is required.
-- **Cloudflare Workers + D1.** Host permission for the worker origin. Worker code for auth, reads, and later writes. Wrangler for local D1. A mail sender or OAuth apps. Daily caps on the free plan.
-- **DigitalOcean or Hetzner.** Host permission for that server's HTTPS origin. The user creates and maintains the server. Backups and updates are part of running the step, not a vendor checkbox.
-- **Neon + Worker.** Host permission for the worker, and possibly for Neon Auth if the extension calls it directly. Two dashboards. Connection from the worker to Postgres, with the database password only in the worker's secrets.
-
-Step 13's privacy policy has to name the chosen host, the data region, and what is stored: account email or provider id, votes, submissions, and later knowledge stats. Pixiv image bytes stay out of that store.
+- Add a host permission for each Worker origin the extension calls: local development, staging, and production. Do not add `identity`. OAuth is deferred.
+- Keep secrets out of the repo. The API base URL comes from a `WXT_` env var. `.env` stays untracked. Mail-sender keys and session secrets live in Wrangler secrets, not in the extension.
+- Implement `RemoteProvider.getRegions` and `getTranslations` against the Worker, with a setting that switches mock and remote. Those two reads work while signed out.
+- Add popup sign-in and sign-out with an email one-time code. The Worker sends the mail, stores a hashed code or equivalent, and issues a session the background worker keeps in extension storage.
+- Step 09's schema covers regions, candidates, and the signed-in user. Writes beyond auth wait for later steps. A signed-out request that tries to write is rejected.
+- Worker code enforces "this user may write only their own rows". There is no row-level security product underneath D1.
+- Create staging and production D1 databases with `--location=apac`. Apply the same migrations to local, staging, and production.
+- Keep CI on `MockProvider` or local D1. Automated tests do not call the live backend, and they still do not call Pixiv.
+- Free-plan daily caps still apply. Growing traffic needs Workers Paid.
+- Step 13's privacy policy has to name Cloudflare, the Asia-Pacific primary location, and what is stored: account email, votes, submissions, and later knowledge stats. Pixiv image bytes stay out of that store.
 
 ## Open questions
 
-The user still needs to answer these with the choice:
+Answered on 2026-12-20:
 
-1. Which backend, and which sign-in method.
-2. Whether signed-out users can read regions and translations. Step 09 requires sign-in to exist. It does not say reads are forbidden while signed out.
-3. Which OAuth providers, if any: Google, GitHub, Discord, or none.
-4. A monthly budget ceiling, and whether a free tier that pauses or hard-caps is acceptable for the first real users.
-5. Preferred data region, if the privacy policy should promise one.
+1. Backend and sign-in: Cloudflare Workers with D1, and email one-time codes.
+2. Signed-out users can read regions and translations, and can play Study without recording progression. They cannot submit or otherwise write to the server.
+3. No OAuth provider for now. Leave that open for a later enhancement.
+4. No monthly budget ceiling was named. The free Workers and D1 plans are acceptable until their daily caps are hit.
+5. Data region: Asia-Pacific location hint (`apac`).
+
+Still open, and not blocking step 09's design: which transactional mail provider sends the codes, and whether the API uses a custom domain or `workers.dev`.
 
 ## Alternatives rejected
 
-None yet. This section is filled when the user chooses. Until then every option above is still open.
+- Supabase was rejected because Pro starts at $25/month, Free pauses after a week of inactivity, and the built-in mailer cannot send codes to ordinary users.
+- Firebase was rejected because Firestore bills per document read, the data model is not relational, and MV3 Google sign-in needs an offscreen hosted page.
+- A DigitalOcean Droplet, App Platform plus Managed Postgres, and PocketBase on Hetzner were rejected because they add server operations the Workers option avoids, and the managed DigitalOcean pair costs more before auth exists.
+- Neon behind a Worker was rejected because it adds a second vendor and cold starts without beating D1 on price for this read path.
+- OAuth via `launchWebAuthFlow` was deferred, not rejected forever. The first sign-in method is an email code, so step 09 does not add the `identity` permission.
+- An EU or US jurisdiction was not chosen. The user picked the Asia-Pacific location hint, which favors Pixiv readers over a legal residency boundary.

@@ -115,7 +115,7 @@ A first minigame on the same regions.
 
 ## 08 Backend decision
 
-An ADR only. No application code, no SDK, no account. The comparison is [ADR 0004](adr/0004-backend-and-sign-in.md).
+An ADR only. No application code, no SDK, no account. The comparison is [ADR 0004](adr/0004-backend-and-sign-in.md). The user accepted Cloudflare Workers with D1 and email one-time codes on 2026-12-20.
 
 **Acceptance**
 
@@ -125,7 +125,7 @@ An ADR only. No application code, no SDK, no account. The comparison is [ADR 000
 
 ## 09 Backend and RemoteProvider
 
-Read path only, after step 08 is **Accepted**. The chosen backend and sign-in method are recorded in [ADR 0004](adr/0004-backend-and-sign-in.md).
+Read path only, after step 08 is **Accepted**. [ADR 0004](adr/0004-backend-and-sign-in.md) chooses Cloudflare Workers with D1 and email one-time codes. Signed-out users may read. Writes need a signed-in user.
 
 **Acceptance**
 
@@ -186,9 +186,10 @@ Not scheduled. Do not open a branch for these.
 
 - Building the Japanese sentence in Study (needs a Japanese tokenizer).
 - Distractors drawn from other regions or from the user's level (step 12).
-- A custom API domain, and the transactional mail provider for email sign-in codes. Both wait until ADR 0004 is accepted.
+- A custom API domain, and the transactional mail provider for email sign-in codes.
+- OAuth sign-in, if a later step adds it. ADR 0004 leaves that option open and does not add the `identity` permission.
 
 ## Open items
 
 - The GitHub remote is `origin`. `.github/workflows/ci.yml` runs after the branch is pushed. Local checks still run.
-- Database and cloud wait for your decision in [ADR 0004](adr/0004-backend-and-sign-in.md). Step 09 does not start while that record is **Proposed**.
+- [ADR 0004](adr/0004-backend-and-sign-in.md) is **Accepted**: Cloudflare Workers with D1, email one-time codes, signed-out reads, and an Asia-Pacific D1 location hint. Step 09 has not started.

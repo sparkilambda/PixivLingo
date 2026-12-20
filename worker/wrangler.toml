@@ -1,0 +1,36 @@
+name = "pixiv-lingo-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-17"
+
+[vars]
+MAIL_SENDER = "console"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pixiv-lingo-local"
+database_id = "00000000-0000-0000-0000-000000000001"
+migrations_dir = "migrations"
+
+[env.staging]
+name = "pixiv-lingo-api-staging"
+
+[env.staging.vars]
+MAIL_SENDER = "none"
+
+[[env.staging.d1_databases]]
+binding = "DB"
+database_name = "pixiv-lingo-staging"
+database_id = "REPLACE_WITH_STAGING_DATABASE_ID"
+migrations_dir = "migrations"
+
+[env.production]
+name = "pixiv-lingo-api-production"
+
+[env.production.vars]
+MAIL_SENDER = "none"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "pixiv-lingo-production"
+database_id = "REPLACE_WITH_PRODUCTION_DATABASE_ID"
+migrations_dir = "migrations"

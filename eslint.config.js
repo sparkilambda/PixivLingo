@@ -10,6 +10,9 @@ export default defineConfig([
   globalIgnores([
     '.output/**',
     '.wxt/**',
+    '.wrangler/**',
+    'worker/.wrangler/**',
+    'worker/worker-configuration.d.ts',
     'coverage/**',
     'node_modules/**',
     'playwright-report/**',
@@ -34,6 +37,14 @@ export default defineConfig([
   {
     files: ['src/**/*.{ts,tsx}'],
     ...reactHooks.configs.flat.recommended,
+  },
+  {
+    files: ['worker/**/*.ts'],
+    languageOptions: {
+      globals: {
+        ...globals.worker,
+      },
+    },
   },
   eslintConfigPrettier,
 ]);

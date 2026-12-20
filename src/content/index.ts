@@ -10,6 +10,7 @@ import {
   modeItem,
   parseDebugOverlay,
   parseMode,
+  providerSourceItem,
   votesItem,
   type LanguageCode,
   type Mode,
@@ -271,12 +272,21 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       paint();
     });
   });
+  const unwatchProvider = providerSourceItem.watch(() => {
+    const illustId = currentIllustId;
+    if (!illustId || currentMode === 'disabled') {
+      return;
+    }
+    resetTranslationUi();
+    void loadRegions(illustId);
+  });
 
   ctx.onInvalidated(() => {
     unwatchMode();
     unwatchDebug();
     unwatchLanguages();
     unwatchVotes();
+    unwatchProvider();
     stopPageWork();
     root.removeAttribute(MODE_ATTRIBUTE);
   });

@@ -2,7 +2,7 @@ import { ContentScriptContext } from 'wxt/utils/content-script-context';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
-import { modeItem } from '../lib/storage';
+import { modeItem, providerSourceItem } from '../lib/storage';
 import { startContent } from './index';
 import { ILLUST_ATTRIBUTE, PAGES_ATTRIBUTE } from './markers';
 import { MODE_ATTRIBUTE } from './mode';
@@ -127,6 +127,31 @@ describe('content script artwork markers', () => {
 
     expect(document.documentElement.getAttribute(ILLUST_ATTRIBUTE)).toBe('111');
     expect(document.documentElement.getAttribute(PAGES_ATTRIBUTE)).toBe('1');
+  });
+
+  it('refetches regions when the provider source changes', async () => {
+    const sendMessage = vi
+      .spyOn(browser.runtime, 'sendMessage')
+      .mockResolvedValue(undefined);
+    await modeItem.setValue('translation');
+    await startContent(ctx);
+
+    await vi.waitFor(() => {
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: 'getRegions',
+        illustId: '111',
+      });
+    });
+    sendMessage.mockClear();
+
+    await providerSourceItem.setValue('remote');
+
+    await vi.waitFor(() => {
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: 'getRegions',
+        illustId: '111',
+      });
+    });
   });
 
   it('clears artwork markers when switching to Disabled', async () => {

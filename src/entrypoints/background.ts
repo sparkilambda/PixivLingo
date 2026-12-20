@@ -1,11 +1,11 @@
 import { browser } from 'wxt/browser';
 import { handleMessage } from '../lib/messages';
-import { MockProvider } from '../lib/provider/mock';
+import { selectProvider } from '../lib/provider/select';
 
 export default defineBackground(() => {
-  const provider = new MockProvider();
-
   browser.runtime.onMessage.addListener((message) => {
-    return handleMessage(provider, message);
+    return selectProvider().then((provider) =>
+      handleMessage(provider, message),
+    );
   });
 });

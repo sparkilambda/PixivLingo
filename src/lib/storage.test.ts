@@ -7,10 +7,14 @@ import {
   getLanguage,
   getLanguages,
   getMode,
+  getProviderSource,
+  getSession,
   getVotes,
   languageItem,
   languagesItem,
   modeItem,
+  providerSourceItem,
+  sessionItem,
   votesItem,
 } from './storage';
 
@@ -25,6 +29,8 @@ describe('settings storage', () => {
     expect(languagesItem.key).toBe('local:preferredLanguages');
     expect(debugOverlayItem.key).toBe('local:debugOverlay');
     expect(votesItem.key).toBe('local:votes');
+    expect(providerSourceItem.key).toBe('local:providerSource');
+    expect(sessionItem.key).toBe('local:session');
   });
 
   it('defaults to Disabled, English, and debug overlay off', async () => {
@@ -33,6 +39,8 @@ describe('settings storage', () => {
     expect(await getLanguages()).toEqual(['en']);
     expect(await getDebugOverlay()).toBe(false);
     expect(await getVotes()).toEqual({});
+    expect(await getProviderSource()).toBe('mock');
+    expect(await getSession()).toBeNull();
   });
 
   it('round-trips a stored mode, language, and debug overlay', async () => {
@@ -114,6 +122,31 @@ describe('settings storage', () => {
     await storage.setItem('local:debugOverlay', 'yes');
 
     expect(await getDebugOverlay()).toBe(false);
+  });
+
+  it('reads an unknown provider source as mock', async () => {
+    await storage.setItem('local:providerSource', 'cloud');
+
+    expect(await getProviderSource()).toBe('mock');
+  });
+
+  it('round-trips a stored session and drops a malformed one', async () => {
+    await sessionItem.setValue({
+      token: 'abc',
+      userId: 'user-1',
+      email: 'reader@example.com',
+      expiresAt: '2026-12-20T00:00:00.000Z',
+    });
+
+    expect(await getSession()).toEqual({
+      token: 'abc',
+      userId: 'user-1',
+      email: 'reader@example.com',
+      expiresAt: '2026-12-20T00:00:00.000Z',
+    });
+
+    await storage.setItem('local:session', { token: 'abc' });
+    expect(await getSession()).toBeNull();
   });
 
   it('drops vote values that are not 1 or -1', async () => {

@@ -1,0 +1,221 @@
+import { env } from 'cloudflare:workers';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { sha256Hex } from '../src/crypto';
+import type { Env } from '../src/env';
+import worker from '../src/index';
+
+const workerEnv = env as Env;
+const TOKEN = 'submit-session-token';
+
+async function fetchWorker(
+  path: string,
+  init?: RequestInit,
+): Promise<Response> {
+  return worker.fetch(
+    new Request(`https://example.com${path}`, init),
+    workerEnv,
+  );
+}
+
+async function postJson(
+  path: string,
+  body: unknown,
+  token: string | null = TOKEN,
+): Promise<Response> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return fetchWorker(path, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+  });
+}
+
+async function seed(): Promise<void> {
+  const tokenHash = await sha256Hex(TOKEN);
+  await workerEnv.DB.batch([
+    workerEnv.DB.prepare('DELETE FROM candidates'),
+    workerEnv.DB.prepare('DELETE FROM regions'),
+    workerEnv.DB.prepare('DELETE FROM sessions'),
+    workerEnv.DB.prepare('DELETE FROM users'),
+    workerEnv.DB.prepare(
+      `INSERT INTO users (id, email, created_at) VALUES ('user-submit', 'submit@example.com', '2026-12-20T00:00:00.000Z')`,
+    ),
+    workerEnv.DB.prepare(
+      `INSERT INTO sessions (token_hash, user_id, created_at, expires_at)
+       VALUES (?, 'user-submit', '2026-12-20T00:00:00.000Z', '2099-01-01T00:00:00.000Z')`,
+    ).bind(tokenHash),
+    workerEnv.DB.prepare(
+      `INSERT INTO regions
+        (id, illust_id, page_index, x, y, width, height, original, created_at)
+       VALUES ('333-r1', '333', 0, 0.1, 0.08, 0.35, 0.12, 'おはよう', '2026-12-20T00:00:00.000Z')`,
+    ),
+  ]);
+}
+
+describe('submissions API', () => {
+  beforeEach(async () => {
+    await seed();
+  });
+
+  it('rejects a signed-out submit', async () => {
+    const response = await postJson(
+      '/v1/illusts/333/regions',
+      {
+        pageIndex: 0,
+        box: { x: 0.2, y: 0.2, width: 0.2, height: 0.1 },
+        original: 'テスト',
+        flags: [],
+      },
+      null,
+    );
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: 'unauthorized' });
+  });
+
+  it('creates a region from the original text alone', async () => {
+    const created = await postJson('/v1/illusts/333/regions', {
+      pageIndex: 1,
+      box: { x: 0.2, y: 0.3, width: 0.25, height: 0.1 },
+      original: '  テスト  ',
+      flags: ['no_translation'],
+    });
+    const body = (await created.json()) as { regionId: string };
+
+    expect(created.status).toBe(201);
+    expect(body.regionId).toEqual(expect.any(String));
+    expect(body).not.toHaveProperty('candidateId');
+
+    const regions = await fetchWorker('/v1/illusts/333/regions');
+    const list = (await regions.json()) as Array<{
+      id: string;
+      original: string;
+      pageIndex: number;
+    }>;
+    expect(list.some((region) => region.id === body.regionId)).toBe(true);
+    expect(list.find((region) => region.id === body.regionId)).toEqual({
+      id: body.regionId,
+      illustId: '333',
+      pageIndex: 1,
+      box: { x: 0.2, y: 0.3, width: 0.25, height: 0.1 },
+      original: 'テスト',
+    });
+
+    const translations = await fetchWorker(
+      `/v1/illusts/333/regions/${body.regionId}/translations`,
+    );
+    expect(await translations.json()).toEqual([]);
+  });
+
+  it('creates a region and its first translation together', async () => {
+    const created = await postJson('/v1/illusts/333/regions', {
+      pageIndex: 0,
+      box: { x: 0.4, y: 0.4, width: 0.2, height: 0.1 },
+      original: 'ありがとう',
+      translation: { language: 'en', text: 'Thank you' },
+      flags: [],
+    });
+    const body = (await created.json()) as {
+      regionId: string;
+      candidateId: string;
+    };
+
+    expect(created.status).toBe(201);
+    expect(body.candidateId).toEqual(expect.any(String));
+
+    const translations = await fetchWorker(
+      `/v1/illusts/333/regions/${body.regionId}/translations`,
+    );
+    expect(await translations.json()).toEqual([
+      {
+        id: body.candidateId,
+        regionId: body.regionId,
+        language: 'en',
+        text: 'Thank you',
+        score: 0,
+        authorId: 'user-submit',
+      },
+    ]);
+  });
+
+  it('adds a translation to an existing region', async () => {
+    const created = await postJson(
+      '/v1/illusts/333/regions/333-r1/translations',
+      { language: 'es', text: 'Buenos días', flags: [] },
+    );
+    const body = (await created.json()) as { candidateId: string };
+
+    expect(created.status).toBe(201);
+
+    const translations = await fetchWorker(
+      '/v1/illusts/333/regions/333-r1/translations',
+    );
+    expect(await translations.json()).toEqual([
+      {
+        id: body.candidateId,
+        regionId: '333-r1',
+        language: 'es',
+        text: 'Buenos días',
+        score: 0,
+        authorId: 'user-submit',
+      },
+    ]);
+  });
+
+  it('returns 404 when the region is not on that illust', async () => {
+    const response = await postJson(
+      '/v1/illusts/333/regions/missing/translations',
+      { language: 'en', text: 'Hello', flags: [] },
+    );
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: 'not_found' });
+  });
+
+  it('rejects a box that leaves the image', async () => {
+    const response = await postJson('/v1/illusts/333/regions', {
+      pageIndex: 0,
+      box: { x: 0.9, y: 0.1, width: 0.2, height: 0.1 },
+      original: 'テスト',
+      flags: [],
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'invalid_submission' });
+  });
+
+  it('rejects empty original text', async () => {
+    const response = await postJson('/v1/illusts/333/regions', {
+      pageIndex: 0,
+      box: { x: 0.1, y: 0.1, width: 0.2, height: 0.1 },
+      original: '   ',
+      flags: [],
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'invalid_submission' });
+  });
+
+  it('stores known flags and drops unknown ones', async () => {
+    const created = await postJson('/v1/illusts/333/regions', {
+      pageIndex: 0,
+      box: { x: 0.1, y: 0.5, width: 0.2, height: 0.1 },
+      original: 'フラグ',
+      flags: ['long_text', 'spam', 'duplicate', 'long_text'],
+    });
+    const body = (await created.json()) as { regionId: string };
+    const row = await workerEnv.DB.prepare(
+      `SELECT flags FROM regions WHERE id = ?`,
+    )
+      .bind(body.regionId)
+      .first<{ flags: string }>();
+
+    expect(created.status).toBe(201);
+    expect(JSON.parse(row?.flags ?? '[]')).toEqual(['long_text', 'duplicate']);
+  });
+});

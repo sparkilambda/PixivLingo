@@ -20,11 +20,11 @@ MAIL_SENDER = "none"
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "pixiv-lingo-staging"
-database_id = "REPLACE_WITH_STAGING_DATABASE_ID"
+database_id = "cb8a64c5-81b9-42a5-bda2-7b84b6306778"
 migrations_dir = "migrations"
 
 [env.production]
-name = "pixiv-lingo-api-production"
+name = "pixiv-lingo-api"
 
 [env.production.vars]
 MAIL_SENDER = "none"
@@ -32,5 +32,5 @@ MAIL_SENDER = "none"
 [[env.production.d1_databases]]
 binding = "DB"
 database_name = "pixiv-lingo-production"
-database_id = "REPLACE_WITH_PRODUCTION_DATABASE_ID"
+database_id = "cba88c61-25c4-41a4-b47a-26217c4db1d9"
 migrations_dir = "migrations"

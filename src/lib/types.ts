@@ -33,15 +33,58 @@ export type Token = {
   role: TokenRole;
 };
 
-/** A translation the user wants to submit. `regionId` is set when adding to an existing region. */
-export type TranslationDraft = {
+export const MODERATION_FLAGS = [
+  'long_text',
+  'no_translation',
+  'duplicate',
+] as const;
+
+export type ModerationFlag = (typeof MODERATION_FLAGS)[number];
+
+/** A new region. `original` is required. `translation` is optional. */
+export type RegionDraft = {
+  kind: 'region';
   illustId: string;
   pageIndex: number;
   box: NormalizedBox;
+  original: string;
+  translation?: { language: string; text: string };
+  flags: ModerationFlag[];
+};
+
+/** A translation added to an existing region. */
+export type CandidateDraft = {
+  kind: 'translation';
+  illustId: string;
+  regionId: string;
   language: string;
   text: string;
-  regionId?: string;
+  flags: ModerationFlag[];
 };
+
+export type TranslationDraft = RegionDraft | CandidateDraft;
+
+export type SubmitResult = {
+  regionId: string;
+  candidateId?: string;
+};
+
+export type SubmitErrorCode =
+  'unauthorized' | 'invalid' | 'not_found' | 'unavailable';
+
+export class SubmitError extends Error {
+  readonly code: SubmitErrorCode;
+
+  constructor(code: SubmitErrorCode, message?: string) {
+    super(message ?? code);
+    this.name = 'SubmitError';
+    this.code = code;
+  }
+}
+
+export function isSubmitError(value: unknown): value is SubmitError {
+  return value instanceof SubmitError;
+}
 
 export type KnowledgeEntry = {
   text: string;

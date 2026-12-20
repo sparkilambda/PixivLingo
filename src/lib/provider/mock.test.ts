@@ -4,11 +4,12 @@ import type { TranslationDraft } from '../types';
 import { MockProvider } from './mock';
 
 const missingDraft: TranslationDraft = {
+  kind: 'region',
   illustId: 'missing',
   pageIndex: 0,
   box: { x: 0.1, y: 0.1, width: 0.2, height: 0.1 },
-  language: 'en',
-  text: 'Nope',
+  original: 'なし',
+  flags: [],
 };
 
 const customPost: FixturePost = {
@@ -95,7 +96,9 @@ describe('MockProvider', () => {
   });
 
   it('resolves submit and rate for unknown ids without throwing', async () => {
-    await expect(provider.submit(missingDraft)).resolves.toBeUndefined();
+    await expect(provider.submit(missingDraft)).resolves.toEqual({
+      regionId: 'mock-pending',
+    });
     await expect(provider.rate('missing', 1)).resolves.toBeUndefined();
     await expect(provider.rate('missing', -1)).resolves.toBeUndefined();
   });

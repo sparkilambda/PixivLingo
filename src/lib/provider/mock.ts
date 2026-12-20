@@ -1,5 +1,6 @@
 import { fixturePosts, type FixturePost } from '../../fixtures/posts';
 import type {
+  SubmitResult,
   TextRegion,
   TranslationCandidate,
   TranslationDraft,
@@ -69,8 +70,11 @@ export class MockProvider implements TranslationProvider {
       .map(cloneCandidate);
   }
 
-  async submit(draft: TranslationDraft): Promise<void> {
-    void draft;
+  async submit(draft: TranslationDraft): Promise<SubmitResult> {
+    if (draft.kind === 'translation') {
+      return { regionId: draft.regionId };
+    }
+    return { regionId: 'mock-pending' };
   }
 
   async rate(candidateId: string, value: 1 | -1): Promise<void> {

@@ -1,4 +1,5 @@
 import type {
+  SubmitResult,
   TextRegion,
   TranslationCandidate,
   TranslationDraft,
@@ -7,7 +8,7 @@ import type {
 
 /**
  * Source of regions, translations, ratings, and knowledge.
- * `submit`, `rate`, and `getKnowledge` may be local no-ops until steps 10–12.
+ * `rate` and `getKnowledge` may be local no-ops until steps 11–12.
  */
 export interface TranslationProvider {
   getRegions(illustId: string): Promise<TextRegion[]>;
@@ -15,7 +16,7 @@ export interface TranslationProvider {
     illustId: string,
     regionId: string,
   ): Promise<TranslationCandidate[]>;
-  submit(draft: TranslationDraft): Promise<void>;
+  submit(draft: TranslationDraft): Promise<SubmitResult>;
   rate(candidateId: string, value: 1 | -1): Promise<void>;
   getKnowledge(): Promise<UserKnowledge>;
 }

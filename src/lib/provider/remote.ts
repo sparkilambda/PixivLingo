@@ -1,4 +1,5 @@
 import type {
+  SubmitResult,
   TextRegion,
   TranslationCandidate,
   TranslationDraft,
@@ -94,7 +95,7 @@ export class RemoteProvider implements TranslationProvider {
     return body;
   }
 
-  async submit(draft: TranslationDraft): Promise<void> {
+  async submit(draft: TranslationDraft): Promise<SubmitResult> {
     void draft;
     throw new Error('submit is not available until step 10');
   }

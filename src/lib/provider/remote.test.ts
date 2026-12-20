@@ -20,11 +20,13 @@ const candidate = {
 };
 
 const draft: TranslationDraft = {
+  kind: 'region',
   illustId: '111',
   pageIndex: 0,
   box: { x: 0.1, y: 0.1, width: 0.2, height: 0.1 },
-  language: 'en',
-  text: 'Hello',
+  original: 'こんにちは',
+  translation: { language: 'en', text: 'Hello' },
+  flags: [],
 };
 
 function jsonResponse(body: unknown, status = 200): Response {

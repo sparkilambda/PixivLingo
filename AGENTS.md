@@ -6,22 +6,25 @@ PixivLingo is a Chrome and Firefox extension that puts translations on Pixiv art
 
 WXT, TypeScript, React, and Tailwind. One codebase builds a Chrome MV3 extension and a Firefox extension. Package manager is pnpm. Tests are Vitest (unit) and Playwright (end to end). Lint and format with ESLint and Prettier.
 
-The database and cloud provider are not chosen. Do not pick one. Steps 04–07 run on a mock `TranslationProvider`. Step 08 is an architecture decision that the user must approve before any backend code.
+The backend is Cloudflare Workers with D1, chosen in step 08. The Worker lives in `worker/`. The extension defaults to `MockProvider`. Remote reads need `WXT_API_BASE_URL` and the popup data-source setting. Do not choose a different database, cloud, or auth vendor.
 
 ## Commands
 
 These commands are available after `pnpm install`:
 
-| Command              | Purpose                                             |
-| -------------------- | --------------------------------------------------- |
-| `pnpm dev`           | Chrome dev build with reload                        |
-| `pnpm dev:firefox`   | Firefox dev build                                   |
-| `pnpm build`         | Production Chrome build (`.output/chrome-mv3`)      |
-| `pnpm build:firefox` | Production Firefox build (`.output/firefox-mv2`)    |
-| `pnpm test`          | Vitest                                              |
-| `pnpm e2e`           | Playwright against saved fixtures, never live Pixiv |
-| `pnpm lint`          | ESLint                                              |
-| `pnpm typecheck`     | `tsc --noEmit`                                      |
+| Command                  | Purpose                                             |
+| ------------------------ | --------------------------------------------------- |
+| `pnpm dev`               | Chrome dev build with reload                        |
+| `pnpm dev:firefox`       | Firefox dev build                                   |
+| `pnpm build`             | Production Chrome build (`.output/chrome-mv3`)      |
+| `pnpm build:firefox`     | Production Firefox build (`.output/firefox-mv2`)    |
+| `pnpm test`              | Vitest                                              |
+| `pnpm e2e`               | Playwright against saved fixtures, never live Pixiv |
+| `pnpm lint`              | ESLint                                              |
+| `pnpm typecheck`         | `tsc --noEmit` for the extension and the Worker     |
+| `pnpm api:dev`           | Local Worker on port 8787                           |
+| `pnpm api:migrate:local` | Apply D1 migrations to local Wrangler               |
+| `pnpm api:seed:local`    | Seed local D1 from the fixture posts                |
 
 ## Layout
 
@@ -34,10 +37,11 @@ src/
   content/          Pixiv DOM only: page detector, overlay, mode UIs
   lib/
     types.ts        Translation, TextRegion, TranslationCandidate, Token
-    provider/       TranslationProvider, MockProvider, later RemoteProvider
-    storage.ts      WXT storage for mode, language, and local progress
+    provider/       TranslationProvider, MockProvider, RemoteProvider
+    storage.ts      WXT storage for mode, language, session, and local progress
     study/          Minigame interface, word-order game, tokenizer
   fixtures/         Mock posts and saved Pixiv HTML
+worker/             Cloudflare Worker, D1 migrations, local seed
 e2e/                Playwright
 docs/               Roadmap, workflow, architecture, ADRs, step guides
 ```
@@ -62,7 +66,7 @@ A step is done only when all of these are true:
 
 - Commit to `main` (step 00 already did; it does not happen again).
 - Merge, rebase onto `main`, or force-push.
-- Add host permissions beyond `https://*.pixiv.net/*` and `https://i.pximg.net/*` without an ADR.
+- Add host permissions beyond `https://*.pixiv.net/*`, `https://i.pximg.net/*`, and the Worker origin from `WXT_API_BASE_URL` without an ADR.
 - Commit secrets, `.env` files, or Pixiv session cookies.
 - Choose a database, cloud provider, or auth vendor without an explicit user decision (step 08).
 - Re-host or download Pixiv images into the repo. Overlays store normalized regions only.

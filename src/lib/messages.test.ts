@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  handleAuthMessage,
   handleMessage,
+  isAuthGetSessionRequest,
+  isAuthRequestCodeRequest,
+  isAuthSignOutRequest,
+  isAuthVerifyCodeRequest,
   isGetRegionsRequest,
   isGetTranslationsRequest,
   isRateRequest,
 } from './messages';
+import type { AuthClient } from './auth';
 import { MockProvider } from './provider/mock';
 
 describe('isGetRegionsRequest', () => {
@@ -68,6 +74,66 @@ describe('isRateRequest', () => {
     expect(
       isRateRequest({ type: 'rate', candidateId: '111-c-en', value: 0 }),
     ).toBe(false);
+  });
+});
+
+describe('auth message guards', () => {
+  it('accepts well-formed auth messages', () => {
+    expect(
+      isAuthRequestCodeRequest({
+        type: 'authRequestCode',
+        email: 'reader@example.com',
+      }),
+    ).toBe(true);
+    expect(
+      isAuthVerifyCodeRequest({
+        type: 'authVerifyCode',
+        email: 'reader@example.com',
+        code: '123456',
+      }),
+    ).toBe(true);
+    expect(isAuthSignOutRequest({ type: 'authSignOut' })).toBe(true);
+    expect(isAuthGetSessionRequest({ type: 'authGetSession' })).toBe(true);
+  });
+
+  it('rejects incomplete auth messages', () => {
+    expect(isAuthRequestCodeRequest({ type: 'authRequestCode' })).toBe(false);
+    expect(
+      isAuthVerifyCodeRequest({
+        type: 'authVerifyCode',
+        email: 'reader@example.com',
+      }),
+    ).toBe(false);
+    expect(isAuthSignOutRequest({ type: 'signOut' })).toBe(false);
+    expect(isAuthGetSessionRequest(null)).toBe(false);
+  });
+});
+
+describe('handleAuthMessage', () => {
+  it('forwards a code request to the auth client', async () => {
+    const auth = {
+      requestCode: async (email: string) => ({
+        ok: true as const,
+        value: undefined,
+        email,
+      }),
+    } as unknown as AuthClient;
+
+    expect(
+      await handleAuthMessage(auth, {
+        type: 'authRequestCode',
+        email: 'reader@example.com',
+      }),
+    ).toEqual({
+      ok: true,
+      value: undefined,
+      email: 'reader@example.com',
+    });
+  });
+
+  it('ignores an unknown auth message', async () => {
+    const auth = {} as AuthClient;
+    expect(await handleAuthMessage(auth, { type: 'authNope' })).toBeUndefined();
   });
 });
 

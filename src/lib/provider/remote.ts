@@ -1,0 +1,123 @@
+import type {
+  TextRegion,
+  TranslationCandidate,
+  TranslationDraft,
+  UserKnowledge,
+} from '../types';
+import { apiFetch } from '../api';
+import type { TranslationProvider } from './types';
+
+type FetchImpl = typeof fetch;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isNormalizedBox(value: unknown): boolean {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.x === 'number' &&
+    typeof value.y === 'number' &&
+    typeof value.width === 'number' &&
+    typeof value.height === 'number'
+  );
+}
+
+function isTextRegion(value: unknown): value is TextRegion {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.id === 'string' &&
+    typeof value.illustId === 'string' &&
+    typeof value.pageIndex === 'number' &&
+    isNormalizedBox(value.box) &&
+    typeof value.original === 'string'
+  );
+}
+
+function isCandidate(value: unknown): value is TranslationCandidate {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.id === 'string' &&
+    typeof value.regionId === 'string' &&
+    typeof value.language === 'string' &&
+    typeof value.text === 'string' &&
+    typeof value.score === 'number' &&
+    typeof value.authorId === 'string'
+  );
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  if (!response.ok) {
+    throw new Error(`Remote provider request failed: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+/** Reads regions and translations from the PixivLingo Worker API. */
+export class RemoteProvider implements TranslationProvider {
+  constructor(
+    private readonly baseUrl: string,
+    private readonly getToken: () => Promise<string | null>,
+    private readonly fetchImpl: FetchImpl = apiFetch,
+  ) {}
+
+  async getRegions(illustId: string): Promise<TextRegion[]> {
+    const body = await this.getJson(
+      `/v1/illusts/${encodeURIComponent(illustId)}/regions`,
+    );
+    if (!Array.isArray(body) || !body.every(isTextRegion)) {
+      throw new Error('Remote provider returned a malformed region list');
+    }
+    return body;
+  }
+
+  async getTranslations(
+    illustId: string,
+    regionId: string,
+  ): Promise<TranslationCandidate[]> {
+    const body = await this.getJson(
+      `/v1/illusts/${encodeURIComponent(illustId)}/regions/${encodeURIComponent(regionId)}/translations`,
+    );
+    if (!Array.isArray(body) || !body.every(isCandidate)) {
+      throw new Error('Remote provider returned a malformed translation list');
+    }
+    return body;
+  }
+
+  async submit(draft: TranslationDraft): Promise<void> {
+    void draft;
+    throw new Error('submit is not available until step 10');
+  }
+
+  async rate(candidateId: string, value: 1 | -1): Promise<void> {
+    void candidateId;
+    void value;
+  }
+
+  async getKnowledge(): Promise<UserKnowledge> {
+    return { entries: [] };
+  }
+
+  private async getJson(path: string): Promise<unknown> {
+    const headers = new Headers();
+    const token = await this.getToken();
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+
+    const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+      headers,
+    });
+    return readJson(response);
+  }
+}

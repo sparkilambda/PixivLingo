@@ -1,10 +1,10 @@
 # Architecture
 
-Living overview of PixivLingo. Update this file when a step changes the shape of the extension. The backend choice is [ADR 0004](adr/0004-backend-and-sign-in.md): Cloudflare Workers with D1, email one-time codes, and an Asia-Pacific D1 location hint. Step 09 implements the read path. Until then the extension still uses `MockProvider`.
+Living overview of PixivLingo. Update this file when a step changes the shape of the extension. The backend choice is [ADR 0004](adr/0004-backend-and-sign-in.md): Cloudflare Workers with D1, email one-time codes, and an Asia-Pacific D1 location hint. The step 09 API, session, and mock/remote setting are [ADR 0005](adr/0005-remote-api-and-sessions.md).
 
 ## Modes
 
-The popup stores the mode, the ordered language list, the debug overlay flag, and local votes in WXT `local` storage. See [ADR 0002](adr/0002-settings-storage.md) and [ADR 0003](adr/0003-language-priority-and-votes.md).
+The popup stores the mode, the ordered language list, the debug overlay flag, local votes, the data source, and the signed-in session in WXT `local` storage. See [ADR 0002](adr/0002-settings-storage.md), [ADR 0003](adr/0003-language-priority-and-votes.md), and [ADR 0005](adr/0005-remote-api-and-sessions.md).
 
 | Key                        | Default    | Notes                                                                                                                                    |
 | -------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -13,8 +13,11 @@ The popup stores the mode, the ordered language list, the debug overlay flag, an
 | `local:preferredLanguage`  | `en`       | Legacy single code from step 02. Read once as a one-item list when `local:preferredLanguages` is missing. The popup no longer writes it. |
 | `local:debugOverlay`       | `false`    | When true, the overlay outlines every region and labels it with its id.                                                                  |
 | `local:votes`              | `{}`       | Map of candidate id to `1` or `-1`. Votes stay on this device.                                                                           |
+| `local:providerSource`     | `mock`     | `mock` or `remote`. Remote is used only when this is `remote` and the build has `WXT_API_BASE_URL`. An unknown value reads as `mock`.    |
+| `local:session`            | `null`     | `{ token, userId, email, expiresAt }` after sign-in. A malformed value reads as signed out.                                              |
+| `local:pendingSignIn`      | `null`     | `{ email }` after a code is requested. The popup restores the code field from this value if it closes before sign-in.                    |
 
-The content script matches `https://www.pixiv.net/*` and watches `local:mode`, `local:debugOverlay`, `local:preferredLanguages`, and `local:votes`. Translation and Study set `data-pixiv-lingo-mode` on `<html>`. On an artwork page they also set `data-pixiv-lingo-illust` to the artwork id and `data-pixiv-lingo-pages` to the number of collected artwork images, and they draw the overlay. Disabled removes those markers, unmounts the overlay, and does not edit anything else.
+The content script matches `https://www.pixiv.net/*` and watches `local:mode`, `local:debugOverlay`, `local:preferredLanguages`, `local:votes`, and `local:providerSource`. Translation and Study set `data-pixiv-lingo-mode` on `<html>`. On an artwork page they also set `data-pixiv-lingo-illust` to the artwork id and `data-pixiv-lingo-pages` to the number of collected artwork images, and they draw the overlay. Disabled removes those markers, unmounts the overlay, and does not edit anything else. Changing the data source refetches regions for the current artwork.
 
 | Mode        | On a Pixiv artwork                                                                                                                                                                                                                                                                                         |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -26,7 +29,8 @@ The content script matches `https://www.pixiv.net/*` and watches `local:mode`, `
 
 ```mermaid
 flowchart LR
-  Popup["Popup: mode + languages"] --> Storage[ExtensionStorage]
+  Popup["Popup: mode, languages, source, account"] --> Storage[ExtensionStorage]
+  Popup --> Background
   Storage --> Content[ContentScript]
   Content --> Detector["PixivPageDetector (SPA nav)"]
   Detector --> Overlay["Overlay (Shadow DOM)"]
@@ -35,10 +39,13 @@ flowchart LR
   Content --> Background[BackgroundWorker]
   Background --> Provider[TranslationProvider interface]
   Provider --> Mock[MockProvider fixtures]
-  Provider --> Api["RemoteProvider (backend, decided at step 08)"]
+  Provider --> Remote[RemoteProvider]
+  Remote --> Worker["Cloudflare Worker + D1"]
 ```
 
-The content script asks the background worker for data. Only the worker talks to `TranslationProvider`, so a later remote API does not leak into the page. The content script sends `{ type: 'getRegions', illustId }`, `{ type: 'getTranslations', illustId, regionId }`, and `{ type: 'rate', candidateId, value }`. The worker answers from `MockProvider`. An unknown message is ignored. In Translation, translations are fetched on the first hover or click of a region. In Study they are fetched on the first click. They are cached for the current artwork. A response that arrives after the artwork id changed is dropped.
+The content script asks the background worker for data. Only the worker talks to `TranslationProvider` and to the API, so a remote call does not leak into the page. The content script sends `{ type: 'getRegions', illustId }`, `{ type: 'getTranslations', illustId, regionId }`, and `{ type: 'rate', candidateId, value }`. The popup sends `authRequestCode`, `authVerifyCode`, `authSignOut`, and `authGetSession`. The worker answers region and translation requests from `MockProvider` or `RemoteProvider`. An unknown message is ignored. In Translation, translations are fetched on the first hover or click of a region. In Study they are fetched on the first click. They are cached for the current artwork. A response that arrives after the artwork id changed is dropped.
+
+When `WXT_API_BASE_URL` is set, the manifest gains a host permission for that host. The match pattern omits the port, because Firefox ignores a pattern that includes one. A localhost URL also grants `127.0.0.1`, and the reverse. Without the env var, the manifest still requests only `storage`. The Worker answers CORS preflight for those extension requests.
 
 ## Page detection
 
@@ -60,9 +67,13 @@ Leaving an artwork, switching to Disabled, or invalidating the content script re
 
 ## TranslationProvider
 
-Steps 04–07 ship a `MockProvider` backed by fixtures in `src/fixtures/posts.ts`. [ADR 0004](adr/0004-backend-and-sign-in.md) is accepted. `RemoteProvider` is step 09 and will call a Cloudflare Worker backed by D1. Signed-out users may read. Writes need a signed-in user.
+`MockProvider` is backed by fixtures in `src/fixtures/posts.ts`. `RemoteProvider` calls the Worker API in `worker/`. Signed-out users may read. Writes other than sign-in wait for later steps.
 
-`MockProvider` serves three posts: `111` (one page, matching the saved single-image Playwright fixture), `333` (three pages, matching the saved multi-page fixture), and `127177883` (a real two-page artwork whose region text and boxes are placeholders). An unknown illust or region returns an empty list. Candidates for a region come back in every language, ordered by score descending, with ties broken by candidate id. `submit` and `rate` resolve without storing anything. `getKnowledge` returns `{ entries: [] }`. The constructor can take a custom post list for tests. The background worker calls `getRegions`, `getTranslations`, and `rate`.
+`MockProvider` serves three posts: `111` (one page, matching the saved single-image Playwright fixture), `333` (three pages, matching the saved multi-page fixture), and `127177883` (a real two-page artwork whose region text and boxes are placeholders). An unknown illust or region returns an empty list. Candidates for a region come back in every language, ordered by score descending, with ties broken by candidate id. `submit` and `rate` resolve without storing anything. `getKnowledge` returns `{ entries: [] }`. The constructor can take a custom post list for tests.
+
+`RemoteProvider.getRegions` and `getTranslations` `fetch` the Worker, encode ids, and reject a non-2xx or malformed body. The content-script helpers turn that failure into an empty list. A stored session token is sent as `Authorization: Bearer` when present. `rate` is still a no-op because votes stay local until step 11. `submit` rejects until step 10. `getKnowledge` returns empty.
+
+The background worker picks the provider for each request from `local:providerSource`. The default is mock. CI and Playwright stay on mock.
 
 ```typescript
 interface TranslationProvider {
@@ -77,7 +88,20 @@ interface TranslationProvider {
 }
 ```
 
-`submit` and `getKnowledge` may be local no-ops until steps 10 and 12. `rate` is forwarded from the content script; `MockProvider` still stores nothing. Local votes live in `local:votes`.
+`submit` and `getKnowledge` may be local no-ops until steps 10 and 12. `rate` is forwarded from the content script; both providers still store nothing. Local votes live in `local:votes`.
+
+## Backend
+
+The Worker in `worker/` serves:
+
+- `GET /v1/illusts/:illustId/regions`
+- `GET /v1/illusts/:illustId/regions/:regionId/translations`
+- `POST /v1/auth/code`
+- `POST /v1/auth/verify`
+- `GET /v1/auth/session`
+- `POST /v1/auth/sign-out`
+
+D1 stores `users`, `login_codes`, `sessions`, `regions`, and `candidates`. Login codes are HMAC-hashed. Session tokens are stored as SHA-256 hashes. Local development prints the sign-in code to the Wrangler console. A deployed Worker with no mail sender returns `503`. `pnpm api:migrate:local` and `pnpm api:seed:local` prepare local D1 from the same fixtures `MockProvider` uses.
 
 ## Data the overlay needs
 
@@ -106,5 +130,5 @@ If no listed language has a translation, or the picked text has no words, the di
 ## What stays out of the repo
 
 - Pixiv image bytes. The overlay positions itself over images already on the page.
-- Account secrets and session cookies.
-- A hosted database. Chosen in [ADR 0004](adr/0004-backend-and-sign-in.md): Cloudflare D1, primary location hint Asia-Pacific. No database is provisioned in this repo yet.
+- Account secrets, session tokens, `AUTH_SECRET`, and `.env` files.
+- Staging and production D1 database ids. Those are filled in after the databases are created with the `apac` location hint.

@@ -1,6 +1,6 @@
 # Architecture
 
-Living overview of PixivLingo. Update this file when a step changes the shape of the extension. The backend is intentionally undecided until step 08.
+Living overview of PixivLingo. Update this file when a step changes the shape of the extension. The backend choice is [ADR 0004](adr/0004-backend-and-sign-in.md): Cloudflare Workers with D1, email one-time codes, and an Asia-Pacific D1 location hint. Step 09 implements the read path. Until then the extension still uses `MockProvider`.
 
 ## Modes
 
@@ -60,7 +60,7 @@ Leaving an artwork, switching to Disabled, or invalidating the content script re
 
 ## TranslationProvider
 
-Steps 04–07 ship a `MockProvider` backed by fixtures in `src/fixtures/posts.ts`. `RemoteProvider` waits for an accepted step 08 ADR.
+Steps 04–07 ship a `MockProvider` backed by fixtures in `src/fixtures/posts.ts`. [ADR 0004](adr/0004-backend-and-sign-in.md) is accepted. `RemoteProvider` is step 09 and will call a Cloudflare Worker backed by D1. Signed-out users may read. Writes need a signed-in user.
 
 `MockProvider` serves three posts: `111` (one page, matching the saved single-image Playwright fixture), `333` (three pages, matching the saved multi-page fixture), and `127177883` (a real two-page artwork whose region text and boxes are placeholders). An unknown illust or region returns an empty list. Candidates for a region come back in every language, ordered by score descending, with ties broken by candidate id. `submit` and `rate` resolve without storing anything. `getKnowledge` returns `{ entries: [] }`. The constructor can take a custom post list for tests. The background worker calls `getRegions`, `getTranslations`, and `rate`.
 
@@ -107,4 +107,4 @@ If no listed language has a translation, or the picked text has no words, the di
 
 - Pixiv image bytes. The overlay positions itself over images already on the page.
 - Account secrets and session cookies.
-- A hosted database. Not selected yet.
+- A hosted database. Chosen in [ADR 0004](adr/0004-backend-and-sign-in.md): Cloudflare D1, primary location hint Asia-Pacific. No database is provisioned in this repo yet.

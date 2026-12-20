@@ -1,7 +1,13 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { browser } from 'wxt/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { debugOverlayItem, languagesItem, modeItem } from '../../lib/storage';
+import {
+  debugOverlayItem,
+  languagesItem,
+  modeItem,
+  providerSourceItem,
+} from '../../lib/storage';
 import App from './App';
 
 function radio(name: string): HTMLInputElement {
@@ -19,10 +25,13 @@ function debugCheckbox(): HTMLInputElement {
 describe('App', () => {
   beforeEach(() => {
     fakeBrowser.reset();
+    vi.spyOn(browser.runtime, 'sendMessage').mockResolvedValue(undefined);
   });
 
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   it('renders the PixivLingo heading', async () => {
@@ -108,5 +117,128 @@ describe('App', () => {
     expect(languageCheckbox('Español').checked).toBe(true);
     expect(languageCheckbox('Português').checked).toBe(true);
     expect(debugCheckbox().checked).toBe(true);
+  });
+
+  it('defaults to Mock and disables Remote without an API URL', async () => {
+    render(<App />);
+
+    await screen.findByRole('radio', { name: 'Mock' });
+    expect(screen.getByRole('radio', { name: 'Mock' })).toHaveProperty(
+      'checked',
+      true,
+    );
+    expect(screen.getByRole('radio', { name: 'Remote' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(
+      screen.getByText('Remote needs WXT_API_BASE_URL in this build.'),
+    ).toBeTruthy();
+  });
+
+  it('persists a remote data source when the API URL is set', async () => {
+    vi.stubEnv('WXT_API_BASE_URL', 'http://localhost:8787');
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole('radio', { name: 'Remote' }));
+
+    await vi.waitFor(async () => {
+      expect(await providerSourceItem.getValue()).toBe('remote');
+    });
+  });
+
+  it('signs in with an emailed code and then signs out', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    sendMessage.mockImplementation(async (message: unknown) => {
+      if (
+        typeof message === 'object' &&
+        message !== null &&
+        'type' in message &&
+        message.type === 'authGetSession'
+      ) {
+        return null;
+      }
+      if (
+        typeof message === 'object' &&
+        message !== null &&
+        'type' in message &&
+        message.type === 'authRequestCode'
+      ) {
+        return { ok: true, value: undefined };
+      }
+      if (
+        typeof message === 'object' &&
+        message !== null &&
+        'type' in message &&
+        message.type === 'authVerifyCode'
+      ) {
+        return {
+          ok: true,
+          value: {
+            token: 'session-token',
+            userId: 'user-1',
+            email: 'reader@example.com',
+            expiresAt: '2027-01-19T00:00:00.000Z',
+          },
+        };
+      }
+      return undefined;
+    });
+
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText('Email'), {
+      target: { value: 'reader@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
+    fireEvent.change(await screen.findByLabelText('Code'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(
+      await screen.findByText('Signed in as reader@example.com'),
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    expect(
+      await screen.findByRole('button', { name: 'Send code' }),
+    ).toBeTruthy();
+  });
+
+  it('shows an error when the code is rejected', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    sendMessage.mockImplementation(async (message: unknown) => {
+      if (
+        typeof message === 'object' &&
+        message !== null &&
+        'type' in message &&
+        message.type === 'authRequestCode'
+      ) {
+        return { ok: true, value: undefined };
+      }
+      if (
+        typeof message === 'object' &&
+        message !== null &&
+        'type' in message &&
+        message.type === 'authVerifyCode'
+      ) {
+        return { ok: false, error: 'invalid_code' };
+      }
+      return null;
+    });
+
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText('Email'), {
+      target: { value: 'reader@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
+    fireEvent.change(await screen.findByLabelText('Code'), {
+      target: { value: '000000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(
+      await screen.findByText('That code is wrong or expired.'),
+    ).toBeTruthy();
   });
 });

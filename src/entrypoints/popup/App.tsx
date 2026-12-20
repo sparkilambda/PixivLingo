@@ -1,15 +1,28 @@
 import { useEffect, useState } from 'react';
+import { hasApi } from '../../lib/api';
+import type { AuthErrorCode } from '../../lib/auth';
+import {
+  requestAuthCode,
+  requestAuthSession,
+  signOutAuth,
+  verifyAuthCode,
+} from '../../lib/messages';
 import {
   LANGUAGES,
   MODES,
+  PROVIDER_SOURCES,
   debugOverlayItem,
   getDebugOverlay,
   getLanguages,
   getMode,
+  getProviderSource,
   languagesItem,
   modeItem,
+  providerSourceItem,
   type LanguageCode,
   type Mode,
+  type ProviderSource,
+  type Session,
 } from '../../lib/storage';
 
 const MODE_LABELS: Record<Mode, string> = {
@@ -18,35 +31,81 @@ const MODE_LABELS: Record<Mode, string> = {
   disabled: 'Disabled',
 };
 
+const PROVIDER_LABELS: Record<ProviderSource, string> = {
+  mock: 'Mock',
+  remote: 'Remote',
+};
+
+const AUTH_ERRORS: Record<AuthErrorCode, string> = {
+  invalid_email: 'Enter a valid email address.',
+  invalid_code: 'That code is wrong or expired.',
+  throttled: 'Wait a minute before requesting another code.',
+  mail_unavailable: 'Sign-in mail is not configured on this server.',
+  unauthorized: 'Sign in again.',
+  unavailable: 'Could not reach the sign-in server.',
+};
+
 function languageLabel(code: LanguageCode): string {
   return LANGUAGES.find((language) => language.code === code)?.label ?? code;
 }
 
 export default function App() {
+  const apiConfigured = hasApi();
   const [mode, setMode] = useState<Mode | null>(null);
   const [languages, setLanguages] = useState<LanguageCode[] | null>(null);
   const [debugOverlay, setDebugOverlay] = useState<boolean | null>(null);
+  const [providerSource, setProviderSource] = useState<ProviderSource | null>(
+    null,
+  );
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
-    void Promise.all([getMode(), getLanguages(), getDebugOverlay()]).then(
-      ([storedMode, storedLanguages, storedDebug]) => {
+    void Promise.all([
+      getMode(),
+      getLanguages(),
+      getDebugOverlay(),
+      getProviderSource(),
+      requestAuthSession(),
+    ]).then(
+      ([
+        storedMode,
+        storedLanguages,
+        storedDebug,
+        storedSource,
+        storedSession,
+      ]) => {
         if (cancelled) {
           return;
         }
         setMode(storedMode);
         setLanguages(storedLanguages);
         setDebugOverlay(storedDebug);
+        setProviderSource(
+          storedSource === 'remote' && !apiConfigured ? 'mock' : storedSource,
+        );
+        setSession(storedSession);
       },
     );
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [apiConfigured]);
 
-  if (mode === null || languages === null || debugOverlay === null) {
+  if (
+    mode === null ||
+    languages === null ||
+    debugOverlay === null ||
+    providerSource === null ||
+    session === undefined
+  ) {
     return (
       <main className="w-72 bg-white p-4 text-slate-900">
         <h1 className="text-lg font-semibold">PixivLingo</h1>
@@ -59,12 +118,12 @@ export default function App() {
     void languagesItem.setValue(next);
   };
 
-  const toggleLanguage = (code: LanguageCode, checked: boolean) => {
+  const toggleLanguage = (codeValue: LanguageCode, checked: boolean) => {
     if (checked) {
-      if (languages.includes(code)) {
+      if (languages.includes(codeValue)) {
         return;
       }
-      persistLanguages([...languages, code]);
+      persistLanguages([...languages, codeValue]);
       return;
     }
 
@@ -72,7 +131,7 @@ export default function App() {
       return;
     }
 
-    persistLanguages(languages.filter((language) => language !== code));
+    persistLanguages(languages.filter((language) => language !== codeValue));
   };
 
   const moveLanguage = (index: number, offset: number) => {
@@ -90,6 +149,40 @@ export default function App() {
     next[index] = swapped;
     next[target] = current;
     persistLanguages(next);
+  };
+
+  const sendCode = async () => {
+    setAuthBusy(true);
+    setAuthError(null);
+    const result = await requestAuthCode(email);
+    setAuthBusy(false);
+    if (!result.ok) {
+      setAuthError(AUTH_ERRORS[result.error]);
+      return;
+    }
+    setCodeSent(true);
+  };
+
+  const signIn = async () => {
+    setAuthBusy(true);
+    setAuthError(null);
+    const result = await verifyAuthCode(email, code);
+    setAuthBusy(false);
+    if (!result.ok) {
+      setAuthError(AUTH_ERRORS[result.error]);
+      return;
+    }
+    setSession(result.value);
+    setCode('');
+    setCodeSent(false);
+  };
+
+  const signOut = async () => {
+    setAuthBusy(true);
+    setAuthError(null);
+    await signOutAuth();
+    setSession(null);
+    setAuthBusy(false);
   };
 
   return (
@@ -140,11 +233,11 @@ export default function App() {
           })}
         </div>
         <ol className="mt-3 flex flex-col gap-1">
-          {languages.map((code, index) => {
-            const label = languageLabel(code);
+          {languages.map((codeValue, index) => {
+            const label = languageLabel(codeValue);
             return (
               <li
-                key={code}
+                key={codeValue}
                 className="flex items-center justify-between gap-2 text-sm"
               >
                 <span>
@@ -178,6 +271,106 @@ export default function App() {
             );
           })}
         </ol>
+      </fieldset>
+      <fieldset className="mt-4">
+        <legend className="text-sm font-medium">Data source</legend>
+        <div className="mt-2 flex flex-col gap-1">
+          {PROVIDER_SOURCES.map((value) => {
+            const remoteBlocked = value === 'remote' && !apiConfigured;
+            return (
+              <label key={value} className="flex items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="providerSource"
+                  value={value}
+                  checked={providerSource === value}
+                  disabled={remoteBlocked}
+                  onChange={() => {
+                    setProviderSource(value);
+                    void providerSourceItem.setValue(value);
+                  }}
+                />
+                {PROVIDER_LABELS[value]}
+              </label>
+            );
+          })}
+        </div>
+        {!apiConfigured ? (
+          <p className="mt-2 text-xs text-slate-600">
+            Remote needs WXT_API_BASE_URL in this build.
+          </p>
+        ) : null}
+      </fieldset>
+      <fieldset className="mt-4">
+        <legend className="text-sm font-medium">Account</legend>
+        {session ? (
+          <div className="mt-2 flex flex-col gap-2 text-sm">
+            <p>Signed in as {session.email}</p>
+            <button
+              type="button"
+              className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40"
+              disabled={authBusy}
+              onClick={() => {
+                void signOut();
+              }}
+            >
+              Sign out
+            </button>
+          </div>
+        ) : (
+          <div className="mt-2 flex flex-col gap-2 text-sm">
+            <label className="flex flex-col gap-1">
+              Email
+              <input
+                type="email"
+                className="rounded border border-slate-300 px-2 py-1"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40"
+              disabled={authBusy || email.trim().length === 0}
+              onClick={() => {
+                void sendCode();
+              }}
+            >
+              Send code
+            </button>
+            {codeSent ? (
+              <>
+                <label className="flex flex-col gap-1">
+                  Code
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    className="rounded border border-slate-300 px-2 py-1"
+                    value={code}
+                    onChange={(event) => {
+                      setCode(event.target.value);
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40"
+                  disabled={authBusy || code.trim().length === 0}
+                  onClick={() => {
+                    void signIn();
+                  }}
+                >
+                  Sign in
+                </button>
+              </>
+            ) : null}
+          </div>
+        )}
+        {authError ? (
+          <p className="mt-2 text-xs text-red-700">{authError}</p>
+        ) : null}
       </fieldset>
       <label className="mt-4 flex items-center gap-2 text-sm">
         <input

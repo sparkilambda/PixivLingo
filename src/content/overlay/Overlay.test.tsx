@@ -248,6 +248,115 @@ describe('Overlay', () => {
     ).toBeNull();
   });
 
+  it('arms draw mode from the Add region button', () => {
+    const onStartDraw = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="translation"
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        onStartDraw={onStartDraw}
+        onCancelDraw={() => undefined}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add region' }));
+    expect(onStartDraw).toHaveBeenCalledOnce();
+  });
+
+  it('shows the draw layer while drawing', () => {
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="study"
+        drawing
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        onStartDraw={() => undefined}
+        onCancelDraw={() => undefined}
+        onDrawn={() => undefined}
+      />,
+    );
+
+    expect(screen.getByTestId('draw-layer')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+  });
+
+  it('requires the original text for a new region', () => {
+    const onSubmit = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="translation"
+        languages={['en']}
+        draft={{
+          kind: 'region',
+          pageIndex: 0,
+          box: { x: 20, y: 20, width: 80, height: 40 },
+        }}
+        onSubmit={onSubmit}
+        onCancelSubmit={() => undefined}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(screen.getByText('Enter the original text.')).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Original text'), {
+      target: { value: 'こんにちは' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(onSubmit).toHaveBeenCalledWith({
+      original: 'こんにちは',
+      language: 'en',
+      text: '',
+    });
+  });
+
+  it('offers Add translation in the Translation panel', () => {
+    const onAddTranslation = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+        openRegionId="111-r1"
+        onClose={() => undefined}
+        onVote={() => undefined}
+        onAddTranslation={onAddTranslation}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add translation' }));
+    expect(onAddTranslation).toHaveBeenCalledWith('111-r1');
+  });
+
+  it('offers Add translation in the Study panel without listing other translations', () => {
+    const onAddTranslation = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="study"
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+        openRegionId="111-r1"
+        onClose={() => undefined}
+        onAddTranslation={onAddTranslation}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Word order game' });
+    expect(dialog.textContent).not.toContain('Olá');
+    fireEvent.click(screen.getByRole('button', { name: 'Add translation' }));
+    expect(onAddTranslation).toHaveBeenCalledWith('111-r1');
+  });
+
   it('shows punctuation on the Study answer and not in the bank', () => {
     const sentence: TranslationCandidate[] = [
       {

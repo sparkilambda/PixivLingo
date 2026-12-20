@@ -1,5 +1,11 @@
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
-import { requestRegions, requestTranslations, sendRate } from '../lib/messages';
+import { computeFlags } from '../lib/moderation';
+import {
+  requestRegions,
+  requestTranslations,
+  sendRate,
+  sendSubmit,
+} from '../lib/messages';
 import {
   debugOverlayItem,
   getDebugOverlay,
@@ -17,13 +23,31 @@ import {
   type VoteValue,
   type Votes,
 } from '../lib/storage';
-import type { TextRegion, TranslationCandidate } from '../lib/types';
+import type {
+  SubmitErrorCode,
+  TextRegion,
+  TranslationCandidate,
+  TranslationDraft,
+} from '../lib/types';
 import { startPageDetector } from './detector';
 import { layoutRegions } from './geometry';
 import { applyDetectionMarkers, clearDetectionMarkers } from './markers';
 import { applyMode, MODE_ATTRIBUTE } from './mode';
 import { mountOverlay, type OverlayHandle } from './overlay/mount';
+import type { DrawnRegion } from './overlay/DrawLayer';
+import type { OverlayDraft } from './overlay/Overlay';
+import type { SubmitFormValues } from './overlay/SubmitForm';
 import { trackImages, type TrackedImage } from './tracker';
+
+function submitErrorMessage(code: SubmitErrorCode): string {
+  if (code === 'unauthorized') {
+    return 'Sign in from the PixivLingo popup to submit.';
+  }
+  if (code === 'invalid') {
+    return 'The submission is invalid.';
+  }
+  return 'Could not submit. Try again.';
+}
 
 export async function startContent(ctx: ContentScriptContext): Promise<void> {
   const root = document.documentElement;
@@ -43,6 +67,11 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
   let translations: Record<string, TranslationCandidate[] | undefined> = {};
   let pendingTranslations = new Set<string>();
   let openRegionId: string | null = null;
+  let drawing = false;
+  let drawn: DrawnRegion | null = null;
+  let draft: OverlayDraft | null = null;
+  let submitError: string | null = null;
+  let submitting = false;
 
   const paint = () => {
     overlay?.update({
@@ -62,6 +91,14 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       translations,
       votes,
       openRegionId,
+      pages: tracked.map((image) => ({
+        pageIndex: image.pageIndex,
+        box: image.box,
+      })),
+      drawing,
+      draft,
+      submitError,
+      submitting,
       onHover: (regionId) => {
         if (regionId) {
           void loadTranslations(regionId);
@@ -74,10 +111,52 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       },
       onClose: () => {
         openRegionId = null;
+        draft = null;
+        submitError = null;
         paint();
       },
       onVote: (candidateId, value) => {
         void applyVote(candidateId, value);
+      },
+      onStartDraw: () => {
+        drawing = true;
+        drawn = null;
+        draft = null;
+        submitError = null;
+        openRegionId = null;
+        paint();
+      },
+      onDrawn: (next) => {
+        drawing = false;
+        drawn = next;
+        draft = {
+          kind: 'region',
+          pageIndex: next.pageIndex,
+          box: next.pixelBox,
+        };
+        submitError = null;
+        paint();
+      },
+      onCancelDraw: () => {
+        drawing = false;
+        drawn = null;
+        draft = null;
+        submitError = null;
+        paint();
+      },
+      onAddTranslation: (regionId) => {
+        draft = { kind: 'translation', regionId };
+        submitError = null;
+        paint();
+      },
+      onCancelSubmit: () => {
+        draft = null;
+        drawn = null;
+        submitError = null;
+        paint();
+      },
+      onSubmit: (values) => {
+        void submitDraft(values);
       },
     });
   };
@@ -89,10 +168,19 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     overlay = undefined;
   };
 
+  const resetSubmitUi = () => {
+    drawing = false;
+    drawn = null;
+    draft = null;
+    submitError = null;
+    submitting = false;
+  };
+
   const resetTranslationUi = () => {
     translations = {};
     pendingTranslations = new Set();
     openRegionId = null;
+    resetSubmitUi();
   };
 
   const ensureOverlay = async () => {
@@ -182,6 +270,69 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     if (value !== null) {
       await sendRate(candidateId, value);
     }
+  };
+
+  const submitDraft = async (values: SubmitFormValues) => {
+    const illustId = currentIllustId;
+    if (!illustId || !draft || submitting) {
+      return;
+    }
+
+    let payload: TranslationDraft;
+    if (draft.kind === 'region') {
+      if (!drawn) {
+        return;
+      }
+      payload = {
+        kind: 'region',
+        illustId,
+        pageIndex: drawn.pageIndex,
+        box: drawn.box,
+        original: values.original,
+        flags: [],
+      };
+      if (values.text.length > 0) {
+        payload.translation = { language: values.language, text: values.text };
+      }
+      payload.flags = computeFlags(payload, {
+        regions,
+        candidates: [],
+      });
+    } else {
+      const candidates = translations[draft.regionId] ?? [];
+      payload = {
+        kind: 'translation',
+        illustId,
+        regionId: draft.regionId,
+        language: values.language,
+        text: values.text,
+        flags: [],
+      };
+      payload.flags = computeFlags(payload, { regions, candidates });
+    }
+
+    submitting = true;
+    submitError = null;
+    paint();
+    const response = await sendSubmit(payload);
+    submitting = false;
+    if (!response.ok) {
+      submitError = submitErrorMessage(response.error);
+      paint();
+      return;
+    }
+
+    const regionId = response.value.regionId;
+    delete translations[regionId];
+    pendingTranslations.delete(regionId);
+    draft = null;
+    drawn = null;
+    drawing = false;
+    submitError = null;
+    await loadRegions(illustId);
+    await loadTranslations(regionId);
+    openRegionId = regionId;
+    paint();
   };
 
   const startPageWork = () => {

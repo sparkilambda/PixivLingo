@@ -26,7 +26,7 @@
 1. `pnpm install`, create `.env` and `worker/.dev.vars`, migrate, seed, and start `pnpm api:dev`.
 2. `pnpm build`. Open `chrome://extensions`, enable Developer mode, and choose **Load unpacked**. Select `.output/chrome-mv3`.
 3. Confirm the unpacked manifest lists `storage` and host access for `http://localhost/*` and `http://127.0.0.1/*`. A build without `.env` should list only `storage`.
-4. Open the popup. **Data source** should default to **Mock**. Translation on artwork `111` or `127177883` should still show fixture translations.
+4. Open the popup. **Data source** should default to **Mock**. Translation on artwork `127177883` should still show fixture translations.
 5. Switch **Data source** to **Remote**. Reload the artwork. The same fixture posts should appear, now from local D1. An unknown artwork should draw no regions.
 6. In **Account**, enter an email and press **Send code**. This local build does not send email. The Wrangler terminal should print a six-digit code. Close the popup, open it again, and confirm the code field is still there. Enter the code and press **Sign in**. The popup should say you are signed in as that email.
 7. Press **Sign out**. The email field should return. Requesting another code immediately should show the throttle message. A wrong code should say the code is wrong or expired.
@@ -45,12 +45,11 @@
 
 ## Pixiv URLs
 
-Remote mode currently serves the same fixture posts as Mock. Live Pixiv ids `111` and `333` may be unrelated works; they are still useful because the seed data is keyed by those ids.
+Remote mode currently serves the same fixture posts as Mock. Use a live artwork that exists on Pixiv. Artwork `127177883` is seeded, so Mock and Remote both draw its placeholder regions.
 
-- Mock and seeded single-image post: artwork id `111`.
-- Mock and seeded multi-page post: artwork id `333`.
-- Placeholder boxes: `https://www.pixiv.net/en/artworks/127177883`.
+- Live validation artwork: `https://www.pixiv.net/en/artworks/127177883`.
 - Same artwork without a language prefix: `https://www.pixiv.net/artworks/127177883`.
+- Playwright still uses the saved `111` and `333` fixtures. Those ids are for automated tests, not live Pixiv pages.
 - Not an artwork: `https://www.pixiv.net/en/` and `https://www.pixiv.net/en/users/<id>`.
 
 ## Expected results

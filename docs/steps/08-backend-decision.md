@@ -1,7 +1,7 @@
 # Step 08: Backend decision
 
 - Branch: `step/08-backend-decision`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 
@@ -35,7 +35,7 @@ Not applicable. This step does not touch Pixiv.
 ## Expected results
 
 - ADR 0004 is **Accepted** and records the user's choice.
-- The roadmap row for step 08 is **Ready for review**. Step 09 stays **Planned**.
+- The roadmap row for step 08 is **Done**. Step 09 stays **Planned**.
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm build:firefox` exit 0.
 - The built extension is unchanged from step 07.
 

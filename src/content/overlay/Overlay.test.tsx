@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { wilsonLowerBound } from '../../lib/ranking';
 import type { Votes } from '../../lib/storage';
 import type { TranslationCandidate } from '../../lib/types';
 import { Overlay } from './Overlay';
@@ -23,7 +24,9 @@ const candidates: TranslationCandidate[] = [
     regionId: '111-r1',
     language: 'en',
     text: 'Hello',
-    score: 10,
+    upvotes: 10,
+    downvotes: 0,
+    score: wilsonLowerBound(10, 0),
     authorId: 'author-a',
   },
   {
@@ -31,7 +34,9 @@ const candidates: TranslationCandidate[] = [
     regionId: '111-r1',
     language: 'pt',
     text: 'Olá',
-    score: 8,
+    upvotes: 8,
+    downvotes: 0,
+    score: wilsonLowerBound(8, 0),
     authorId: 'author-c',
   },
   {
@@ -39,7 +44,9 @@ const candidates: TranslationCandidate[] = [
     regionId: '111-r1',
     language: 'es',
     text: 'Hola',
-    score: 5,
+    upvotes: 5,
+    downvotes: 0,
+    score: wilsonLowerBound(5, 0),
     authorId: 'author-b',
   },
 ];
@@ -500,7 +507,9 @@ describe('Overlay', () => {
         regionId: '111-r1',
         language: 'en',
         text: 'Good morning, the weather is nice today',
-        score: 7,
+        upvotes: 7,
+        downvotes: 0,
+        score: wilsonLowerBound(7, 0),
         authorId: 'author-a',
       },
     ];

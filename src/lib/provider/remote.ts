@@ -52,8 +52,14 @@ function isCandidate(value: unknown): value is TranslationCandidate {
     typeof value.regionId === 'string' &&
     typeof value.language === 'string' &&
     typeof value.text === 'string' &&
+    typeof value.upvotes === 'number' &&
+    typeof value.downvotes === 'number' &&
     typeof value.score === 'number' &&
-    typeof value.authorId === 'string'
+    typeof value.authorId === 'string' &&
+    (value.myVote === undefined ||
+      value.myVote === null ||
+      value.myVote === 1 ||
+      value.myVote === -1)
   );
 }
 

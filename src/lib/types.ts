@@ -22,8 +22,13 @@ export type TranslationCandidate = {
   regionId: string;
   language: string;
   text: string;
+  upvotes: number;
+  downvotes: number;
+  /** Wilson score lower bound of the eligible upvote share. */
   score: number;
   authorId: string;
+  /** Present on a signed-in remote read, or on a mock read. */
+  myVote?: 1 | -1 | null;
 };
 
 export type TokenRole = 'target' | 'distractor';

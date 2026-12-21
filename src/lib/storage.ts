@@ -1,4 +1,5 @@
 import { storage } from 'wxt/utils/storage';
+import { wilsonLowerBound } from './ranking';
 import type { TextRegion, TranslationCandidate } from './types';
 
 export const MODES = ['translation', 'study', 'disabled'] as const;
@@ -175,18 +176,26 @@ function parseStoredCandidate(value: unknown): TranslationCandidate | null {
     typeof value.regionId !== 'string' ||
     typeof value.language !== 'string' ||
     typeof value.text !== 'string' ||
-    typeof value.score !== 'number' ||
     typeof value.authorId !== 'string'
   ) {
     return null;
   }
+
+  const upvotes =
+    typeof value.upvotes === 'number' && value.upvotes >= 0 ? value.upvotes : 0;
+  const downvotes =
+    typeof value.downvotes === 'number' && value.downvotes >= 0
+      ? value.downvotes
+      : 0;
 
   return {
     id: value.id,
     regionId: value.regionId,
     language: value.language,
     text: value.text,
-    score: value.score,
+    upvotes,
+    downvotes,
+    score: wilsonLowerBound(upvotes, downvotes),
     authorId: value.authorId,
   };
 }
@@ -308,6 +317,10 @@ export async function getDebugOverlay(): Promise<boolean> {
 
 export async function getVotes(): Promise<Votes> {
   return parseVotes(await votesItem.getValue());
+}
+
+export async function setVotes(value: Votes): Promise<void> {
+  await votesItem.setValue(parseVotes(value));
 }
 
 export async function getProviderSource(): Promise<ProviderSource> {

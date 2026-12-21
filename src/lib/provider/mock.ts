@@ -1,8 +1,12 @@
 import { fixturePosts, type FixturePost } from '../../fixtures/posts';
+import { rankCandidates, wilsonLowerBound } from '../ranking';
 import {
   getMockSubmissions,
+  getVotes,
   setMockSubmissions,
+  setVotes,
   type MockSubmissions,
+  type Votes,
 } from '../storage';
 import {
   SubmitError,
@@ -17,6 +21,11 @@ import type { TranslationProvider } from './types';
 export type SubmissionStore = {
   load(): Promise<MockSubmissions>;
   save(value: MockSubmissions): Promise<void>;
+};
+
+export type VoteStore = {
+  load(): Promise<Votes>;
+  save(value: Votes): Promise<void>;
 };
 
 export function createMemorySubmissionStore(
@@ -59,6 +68,25 @@ export function createStorageSubmissionStore(): SubmissionStore {
   };
 }
 
+export function createMemoryVoteStore(initial: Votes = {}): VoteStore {
+  let current: Votes = { ...initial };
+  return {
+    async load() {
+      return { ...current };
+    },
+    async save(value) {
+      current = { ...value };
+    },
+  };
+}
+
+export function createStorageVoteStore(): VoteStore {
+  return {
+    load: getVotes,
+    save: setVotes,
+  };
+}
+
 function cloneRegion(region: TextRegion): TextRegion {
   return { ...region, box: { ...region.box } };
 }
@@ -74,33 +102,50 @@ function compareRegions(a: TextRegion, b: TextRegion): number {
   return a.id.localeCompare(b.id);
 }
 
-function compareCandidates(
-  a: TranslationCandidate,
-  b: TranslationCandidate,
-): number {
-  if (a.score !== b.score) {
-    return b.score - a.score;
-  }
-  return a.id.localeCompare(b.id);
-}
-
 function nextId(prefix: string): string {
   return `${prefix}${crypto.randomUUID()}`;
 }
 
-/** Fixture-backed provider. Submissions persist in the injected store. */
+function applyVote(
+  candidate: TranslationCandidate,
+  vote: 1 | -1 | undefined,
+): TranslationCandidate {
+  const myVote = vote ?? null;
+  let upvotes = candidate.upvotes;
+  let downvotes = candidate.downvotes;
+  if (candidate.authorId !== 'you') {
+    if (myVote === 1) {
+      upvotes += 1;
+    } else if (myVote === -1) {
+      downvotes += 1;
+    }
+  }
+
+  return {
+    ...candidate,
+    upvotes,
+    downvotes,
+    score: wilsonLowerBound(upvotes, downvotes),
+    myVote,
+  };
+}
+
+/** Fixture-backed provider. Submissions and votes persist in the injected stores. */
 export class MockProvider implements TranslationProvider {
   private readonly posts: Map<string, FixturePost>;
   private readonly store: SubmissionStore;
+  private readonly votes: VoteStore;
 
   constructor(
     posts: readonly FixturePost[] | undefined = fixturePosts,
     store: SubmissionStore = createMemorySubmissionStore(),
+    votes: VoteStore = createMemoryVoteStore(),
   ) {
     this.posts = new Map(
       (posts ?? fixturePosts).map((post) => [post.illustId, post]),
     );
     this.store = store;
+    this.votes = votes;
   }
 
   async getRegions(illustId: string): Promise<TextRegion[]> {
@@ -122,11 +167,13 @@ export class MockProvider implements TranslationProvider {
     }
 
     const stored = await this.store.load();
+    const votes = await this.votes.load();
     const fixture = this.posts.get(illustId)?.candidates ?? [];
-    return [...fixture, ...stored.candidates]
-      .filter((candidate) => candidate.regionId === regionId)
-      .sort(compareCandidates)
-      .map(cloneCandidate);
+    return rankCandidates(
+      [...fixture, ...stored.candidates]
+        .filter((candidate) => candidate.regionId === regionId)
+        .map((candidate) => applyVote(candidate, votes[candidate.id])),
+    ).map(cloneCandidate);
   }
 
   async submit(draft: TranslationDraft): Promise<SubmitResult> {
@@ -167,6 +214,8 @@ export class MockProvider implements TranslationProvider {
       regionId: draft.regionId,
       language,
       text,
+      upvotes: 0,
+      downvotes: 0,
       score: 0,
       authorId: 'you',
     });

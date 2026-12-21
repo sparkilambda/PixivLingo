@@ -109,6 +109,8 @@ describe('fixture posts', () => {
         candidate.regionId === '333-r2' && candidate.language === 'en',
     );
     expect(tiedEnglish).toHaveLength(2);
+    expect(tiedEnglish[0]?.upvotes).toBe(tiedEnglish[1]?.upvotes);
+    expect(tiedEnglish[0]?.downvotes).toBe(tiedEnglish[1]?.downvotes);
     expect(tiedEnglish[0]?.score).toBe(tiedEnglish[1]?.score);
   });
 });

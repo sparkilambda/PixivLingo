@@ -15,7 +15,9 @@ const candidate = {
   regionId: '111-r1',
   language: 'en',
   text: 'Hello',
-  score: 10,
+  upvotes: 10,
+  downvotes: 0,
+  score: 0.72,
   authorId: 'author-a',
 };
 

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { FixturePost } from '../../fixtures/posts';
+import { wilsonLowerBound } from '../ranking';
 import type { TranslationDraft } from '../types';
-import { createMemorySubmissionStore, MockProvider } from './mock';
+import {
+  createMemorySubmissionStore,
+  createMemoryVoteStore,
+  MockProvider,
+} from './mock';
 
 const missingDraft: TranslationDraft = {
   kind: 'region',
@@ -30,7 +35,9 @@ const customPost: FixturePost = {
       regionId: 'custom-r1',
       language: 'en',
       text: 'Custom',
-      score: 1,
+      upvotes: 1,
+      downvotes: 0,
+      score: wilsonLowerBound(1, 0),
       authorId: 'author-custom',
     },
   ],
@@ -98,6 +105,23 @@ describe('MockProvider', () => {
   it('resolves rate for unknown ids without throwing', async () => {
     await expect(provider.rate('missing', 1)).resolves.toBeUndefined();
     await expect(provider.rate('missing', -1)).resolves.toBeUndefined();
+  });
+
+  it('adds a stored vote to the fixture counts', async () => {
+    const votes = createMemoryVoteStore({ '111-c-en': 1 });
+    const mock = new MockProvider(
+      undefined,
+      createMemorySubmissionStore(),
+      votes,
+    );
+    const translations = await mock.getTranslations('111', '111-r1');
+    const hello = translations.find((candidate) => candidate.id === '111-c-en');
+
+    expect(hello).toMatchObject({
+      upvotes: 11,
+      downvotes: 0,
+      myVote: 1,
+    });
   });
 
   it('stores a region submitted with only the original text', async () => {
@@ -219,8 +243,8 @@ describe('MockProvider', () => {
 
     expect(await custom.getRegions('111')).toEqual([]);
     expect(await custom.getRegions('custom')).toEqual(customPost.regions);
-    expect(await custom.getTranslations('custom', 'custom-r1')).toEqual(
-      customPost.candidates,
-    );
+    expect(await custom.getTranslations('custom', 'custom-r1')).toEqual([
+      { ...customPost.candidates[0], myVote: null },
+    ]);
   });
 });

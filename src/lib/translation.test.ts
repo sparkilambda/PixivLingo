@@ -1,14 +1,24 @@
 import { describe, expect, it } from 'vitest';
+import { wilsonLowerBound } from './ranking';
 import type { TranslationCandidate } from './types';
 import { orderOthers, pickCandidate } from './translation';
 
 function candidate(
-  partial: Pick<TranslationCandidate, 'id' | 'language' | 'text' | 'score'>,
+  partial: Pick<TranslationCandidate, 'id' | 'language' | 'text'> & {
+    upvotes: number;
+    downvotes?: number;
+  },
 ): TranslationCandidate {
+  const downvotes = partial.downvotes ?? 0;
   return {
     regionId: '111-r1',
     authorId: 'author-a',
-    ...partial,
+    id: partial.id,
+    language: partial.language,
+    text: partial.text,
+    upvotes: partial.upvotes,
+    downvotes,
+    score: wilsonLowerBound(partial.upvotes, downvotes),
   };
 }
 
@@ -16,31 +26,31 @@ const hello = candidate({
   id: '111-c-en',
   language: 'en',
   text: 'Hello',
-  score: 10,
+  upvotes: 10,
 });
 const ola = candidate({
   id: '111-c-pt',
   language: 'pt',
   text: 'Olá',
-  score: 8,
+  upvotes: 8,
 });
 const hola = candidate({
   id: '111-c-es',
   language: 'es',
   text: 'Hola',
-  score: 5,
+  upvotes: 5,
 });
 const farewell = candidate({
   id: '333-c-r2-en-a',
   language: 'en',
   text: 'Farewell',
-  score: 6,
+  upvotes: 6,
 });
 const goodbye = candidate({
   id: '333-c-r2-en-b',
   language: 'en',
   text: 'Goodbye',
-  score: 6,
+  upvotes: 6,
 });
 
 describe('pickCandidate', () => {

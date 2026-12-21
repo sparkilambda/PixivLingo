@@ -190,7 +190,7 @@ Authors can remove their own submissions. Moderators can remove any region or tr
 
 ## 13 Mail provider decision
 
-An ADR only, like step 08. No application code, no SDK, no account. Sign-in codes cannot reach a real inbox until a provider is chosen. There is no owned domain today.
+An ADR only, like step 08. No application code, no SDK, no account. Sign-in codes cannot reach a real inbox until a provider is chosen. There is no owned domain today. The comparison is [ADR 0009](adr/0009-mail-provider.md).
 
 **Acceptance**
 
@@ -201,7 +201,7 @@ An ADR only, like step 08. No application code, no SDK, no account. Sign-in code
 
 ## 14 Mail delivery
 
-Send the sign-in code through the provider accepted in step 13. Local Wrangler still prints the code to the console.
+Send the sign-in code through the provider accepted in step 13. Local Wrangler still prints the code to the console. The provider comparison is [ADR 0009](adr/0009-mail-provider.md).
 
 **Acceptance**
 
@@ -352,4 +352,4 @@ Not scheduled. Do not open a branch for these.
 
 - The GitHub remote is `origin`. `.github/workflows/ci.yml` runs after the branch is pushed. Local checks still run.
 - [ADR 0004](adr/0004-backend-and-sign-in.md) is **Accepted**: Cloudflare Workers with D1, email one-time codes, signed-out reads, and an Asia-Pacific D1 location hint. Step 09 implements that choice.
-- There is no owned domain today. The landing page stays on `github.io` and the API stays on `workers.dev` until a domain exists. Step 13 may require buying one for mail.
+- There is no owned domain today. The landing page stays on `github.io` and the API stays on `workers.dev` until a domain exists. [ADR 0009](adr/0009-mail-provider.md) compares mail providers and registrars. Buying a domain is part of that decision, and the ADR stays **Proposed** until you choose.

@@ -335,4 +335,82 @@ describe('RemoteProvider', () => {
       code: 'unavailable',
     });
   });
+
+  it('maps a restricted submit to the end time', async () => {
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      async () => 'session-token',
+      (async () =>
+        jsonResponse(
+          { error: 'restricted', until: 'permanent' },
+          403,
+        )) as typeof fetch,
+    );
+
+    await expect(provider.submit(draft)).rejects.toMatchObject({
+      code: 'restricted',
+      until: 'permanent',
+    });
+  });
+
+  it('deletes a region and maps a remaining-translation conflict', async () => {
+    const deleted = new RemoteProvider(
+      'http://localhost:8787',
+      async () => 'session-token',
+      (async () => new Response(null, { status: 204 })) as typeof fetch,
+    );
+    const blocked = new RemoteProvider(
+      'http://localhost:8787',
+      async () => 'session-token',
+      (async () =>
+        jsonResponse(
+          { error: 'region_has_translations' },
+          409,
+        )) as typeof fetch,
+    );
+
+    await expect(
+      deleted.deleteRegion('111', '111-r1'),
+    ).resolves.toBeUndefined();
+    await expect(blocked.deleteRegion('111', '111-r1')).rejects.toMatchObject({
+      code: 'has_translations',
+    });
+  });
+
+  it('puts and lifts a restriction with the bearer token', async () => {
+    const fetchImpl = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        void input;
+        if (init?.method === 'DELETE') {
+          return new Response(null, { status: 204 });
+        }
+        return jsonResponse({ until: 'permanent' });
+      },
+    );
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      async () => 'session-token',
+      fetchImpl as typeof fetch,
+    );
+
+    await expect(
+      provider.restrictUser('user-2', 'ban'),
+    ).resolves.toBeUndefined();
+    await expect(
+      provider.restrictUser('user-2', null),
+    ).resolves.toBeUndefined();
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:8787/v1/users/user-2/restriction',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ kind: 'ban' }),
+      }),
+    );
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      2,
+      'http://localhost:8787/v1/users/user-2/restriction',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
 });

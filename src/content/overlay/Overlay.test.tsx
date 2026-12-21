@@ -604,4 +604,101 @@ describe('Overlay', () => {
       'Hello\nthere',
     );
   });
+
+  it('deletes an allowed candidate after Confirm delete', () => {
+    const onDeleteCandidate = vi.fn();
+    const own: TranslationCandidate[] = [
+      { ...candidates[0]!, id: 'mock-c-1', authorId: 'you', text: 'Mine' },
+    ];
+    render(
+      <Overlay
+        regions={[{ ...regions[0]!, authorId: 'you' }]}
+        debug={false}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': own }}
+        openRegionId="111-r1"
+        viewer={{ userId: null, role: 'user', source: 'mock' }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+        onDeleteCandidate={onDeleteCandidate}
+        onDeleteRegion={() => undefined}
+      />,
+    );
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
+    expect(onDeleteCandidate).toHaveBeenCalledWith('mock-c-1');
+  });
+
+  it('shows moderator restrict actions and Lift when a restriction is active', () => {
+    const onRestrictUser = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="translation"
+        languages={['en']}
+        translations={{
+          '111-r1': [
+            {
+              ...candidates[0]!,
+              authorRestriction: { until: 'permanent' },
+            },
+          ],
+        }}
+        openRegionId="111-r1"
+        viewer={{ userId: 'mod-1', role: 'moderator', source: 'remote' }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+        onRestrictUser={onRestrictUser}
+        onDeleteCandidate={() => undefined}
+        onDeleteRegion={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText('Banned')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Lift' }));
+    expect(onRestrictUser).toHaveBeenCalledWith('author-a', null);
+    expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
+  });
+
+  it('does not offer delete or moderator actions in Study', () => {
+    render(
+      <Overlay
+        regions={[{ ...regions[0]!, authorId: 'you' }]}
+        debug={false}
+        ui="study"
+        languages={['en']}
+        translations={{
+          '111-r1': [
+            ...candidates,
+            {
+              id: 'mock-c-own',
+              regionId: '111-r1',
+              language: 'en',
+              text: 'Mine',
+              upvotes: 0,
+              downvotes: 0,
+              score: 0,
+              authorId: 'you',
+            },
+          ],
+        }}
+        openRegionId="111-r1"
+        viewer={{ userId: null, role: 'moderator', source: 'remote' }}
+        onClose={() => undefined}
+        onDeleteCandidate={() => undefined}
+        onDeleteRegion={() => undefined}
+        onRestrictUser={() => undefined}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Word order game' });
+    expect(dialog.textContent).not.toContain('Mine');
+    expect(dialog.textContent).not.toContain('Olá');
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Time out 1 day' })).toBeNull();
+  });
 });

@@ -141,6 +141,41 @@ test('adds a translation to an existing region in Translation mode', async ({
   );
 });
 
+test('deletes your own mock translation from the Translation panel', async ({
+  context,
+  extensionId,
+}) => {
+  await routePixivFixtures(context, {
+    '/en/artworks/111': singleHtml,
+  });
+  await setMode(context, extensionId, 'Translation');
+
+  const pixiv = await context.newPage();
+  await pixiv.goto('https://www.pixiv.net/en/artworks/111');
+  await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
+  await pixiv.locator('[data-region-id="111-r1"]').click();
+
+  const dialog = pixiv.getByRole('dialog', { name: 'Translation details' });
+  await dialog.getByRole('button', { name: 'Add translation' }).click();
+  const form = pixiv.getByRole('form', { name: 'Add translation' });
+  await form.getByLabel('Translation').fill('Mine');
+  await form.getByRole('button', { name: 'Submit' }).click();
+
+  const own = dialog.locator('[data-candidate-id^="mock-c-"]');
+  await expect(own).toHaveCount(1);
+  await expect(own).toContainText('Mine');
+  await expect(
+    dialog.locator('[data-candidate-id="111-c-en"]').getByRole('button', {
+      name: 'Delete',
+    }),
+  ).toHaveCount(0);
+
+  await own.getByRole('button', { name: 'Delete' }).click();
+  await own.getByRole('button', { name: 'Confirm delete' }).click();
+  await expect(dialog.locator('[data-candidate-id^="mock-c-"]')).toHaveCount(0);
+  await expect(dialog).toContainText('Hello');
+});
+
 test('adds a translation to an existing region in Study mode', async ({
   context,
   extensionId,
@@ -207,7 +242,7 @@ test('Study Show answer keeps line breaks in a submitted translation', async ({
   const game = pixiv.getByRole('dialog', { name: 'Word order game' });
   await game
     .getByLabel('Word bank')
-    .getByRole('button', { name: 'Hi' })
+    .getByRole('button', { name: 'Hi', exact: true })
     .click();
   await game.getByRole('button', { name: 'Check' }).click();
   await game.getByRole('button', { name: 'Show answer' }).click();

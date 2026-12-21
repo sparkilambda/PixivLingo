@@ -1,0 +1,50 @@
+# ADR 0008: Roles, deletion, and restrictions
+
+- Status: Proposed
+- Date: 2026-12-21
+
+## Context
+
+Step 12 lets authors remove their own submissions and lets moderators remove any region or translation and stop a user from submitting. [ADR 0006](0006-submissions-and-moderation-flags.md) stored client flags for a later review step and left deletion and restrictions for this one. [ADR 0007](0007-votes-and-ranking.md) left vote restrictions as a follow-up. There is no UI for promoting a moderator. This record covers the role column, soft deletion, the audit log, submit restrictions, and how Mock behaves. It adds no new host permission, dependency, or auth vendor.
+
+## Decision
+
+- Add `users.role` as `user` (the default) or `moderator`. There is no promote UI. An operator runs `wrangler d1 execute` to set a role. `GET /v1/auth/session` and the verify payload include the user's id and role. `requireModerator` rejects anyone whose role is not `moderator`.
+- Soft-delete regions and candidates with `deleted_at` and `deleted_by`. Reads, ranking, and votes ignore deleted rows. Deleting a region hides all of its candidates without stamping those candidates. Seeded regions keep a null `author_id`, so only a moderator can delete them.
+- Record every delete, timeout, ban, and lift in `moderation_actions` with the actor, the action, the target, and the time. Authors deleting their own items are logged too.
+- Add authenticated JSON routes:
+  - `DELETE /v1/candidates/:candidateId` lets the author delete their own candidate and lets a moderator delete any candidate. Anyone else gets `403 forbidden`. An unknown or already-deleted candidate returns 404. The response is 204.
+  - `DELETE /v1/regions/:regionId` lets a moderator delete any region. The author can delete their own region only while it has no undeleted candidates from anyone. Otherwise the Worker returns `409 region_has_translations`. The response is 204.
+  - `PUT /v1/users/:userId/restriction` with `{ kind: 'timeout_1d' | 'timeout_7d' | 'ban' }` times out or bans a user. The response is `200 { until }`, where `until` is an ISO time or `"permanent"`.
+  - `DELETE /v1/users/:userId/restriction` lifts any restriction. The response is 204.
+- Restriction routes are moderator-only. Restricting yourself or another moderator returns `403 cannot_restrict`. Unknown users return 404. A user has at most one active restriction: a time-out clears a ban, and a ban clears a time-out. A time-out whose end has passed is treated as no restriction.
+- A timed-out or banned user can still read, vote, and delete their own items. Region and translation submits return `403 { error: 'restricted', until }`. The submit form shows that end time, or that the restriction is permanent.
+- Reads return `authorId` on regions. A moderator's translation read also returns `authorRestriction: { until } | null` on each candidate, so the panel can show **Lift** only while a restriction is active.
+- `TranslationProvider` gains `deleteRegion`, `deleteCandidate`, and `restrictUser`. Mock can delete items in `local:mockSubmissions`, which it treats as the local user's own (`authorId` `you`). Fixture items cannot be deleted. Moderator actions are remote only; Mock `restrictUser` returns `unsupported`.
+
+## Options
+
+| Option                                         | Why it might fit                                                               | Why it might not                                                            |
+| ---------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| Soft delete with `deleted_at` and `deleted_by` | A mistaken delete can be restored later, and the audit log still has a target. | Reads must filter deleted rows. Hard-delete stays a follow-up.              |
+| Hard-delete on the first request               | Simpler reads.                                                                 | A mistaken delete cannot be undone, and votes would need cascading cleanup. |
+| Role column on `users`                         | One value the session can return, and no extra table for two roles.            | Promoting a moderator is a SQL command until a later UI exists.             |
+| Separate moderator table                       | A user could hold several roles.                                               | Extra schema for two values the step does not need.                         |
+| One active restriction per user                | The submit check and the Lift button stay simple.                              | A moderator cannot stack a time-out on top of a ban; they lift first.       |
+| Restrict voting as well as submitting          | Stops a banned user from influencing rank.                                     | The roadmap leaves vote restrictions as a follow-up.                        |
+
+## Consequences
+
+- D1 gains one migration. Apply `pnpm api:migrate:local` again after pulling this step.
+- Remote delete and restrict need a signed-in session. Mock delete does not. Mock cannot time out or ban anyone.
+- The stored session gains `role`. An older stored session without a role is treated as `user` until the popup refreshes it.
+- The Translation panel shows **Delete** when allowed, and moderator time-out, ban, and lift controls. Study has no delete or moderator actions.
+- A moderation queue, restoring deleted rows, and a promote UI stay follow-ups.
+
+## Alternatives rejected
+
+- Hard-delete was rejected because a mistaken delete would be permanent and the audit log would lose its target.
+- A separate moderator table was rejected because two roles fit in one column.
+- Stacking a time-out and a ban was rejected because one active restriction is enough for the submit check and the Lift button.
+- Restricting voting in this step was rejected because the roadmap leaves that as a follow-up.
+- Letting Mock time out or ban users was rejected because moderator actions are remote only.

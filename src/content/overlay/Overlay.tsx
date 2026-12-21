@@ -6,7 +6,12 @@ import {
   type Votes,
 } from '../../lib/storage';
 import { pickCandidate } from '../../lib/translation';
-import type { NormalizedBox, TranslationCandidate } from '../../lib/types';
+import type { Viewer } from '../../lib/permissions';
+import type {
+  NormalizedBox,
+  RestrictionKind,
+  TranslationCandidate,
+} from '../../lib/types';
 import { regionToPixels, type PageBox, type Rect } from '../geometry';
 import { AddRegionButton } from './AddRegionButton';
 import { DrawLayer, type DrawnRegion } from './DrawLayer';
@@ -21,6 +26,7 @@ export type OverlayRegion = {
   id: string;
   box: Rect;
   original?: string;
+  authorId?: string | null;
 };
 
 export type OverlayDraft =
@@ -50,6 +56,8 @@ export type OverlayProps = {
   draft?: OverlayDraft | null;
   submitError?: string | null;
   submitting?: boolean;
+  viewer?: Viewer;
+  moderationError?: string | null;
   onHover?: (regionId: string | null) => void;
   onOpen?: (regionId: string) => void;
   onClose?: () => void;
@@ -60,6 +68,9 @@ export type OverlayProps = {
   onAddTranslation?: (regionId: string) => void;
   onCancelSubmit?: () => void;
   onSubmit?: (values: SubmitFormValues) => void;
+  onDeleteRegion?: (regionId: string) => void;
+  onDeleteCandidate?: (candidateId: string) => void;
+  onRestrictUser?: (userId: string, kind: RestrictionKind | null) => void;
 };
 
 export function Overlay({
@@ -78,6 +89,8 @@ export function Overlay({
   draft = null,
   submitError = null,
   submitting = false,
+  viewer,
+  moderationError = null,
   onHover,
   onOpen,
   onClose,
@@ -88,6 +101,9 @@ export function Overlay({
   onAddTranslation,
   onCancelSubmit,
   onSubmit,
+  onDeleteRegion,
+  onDeleteCandidate,
+  onRestrictUser,
 }: OverlayProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -233,12 +249,15 @@ export function Overlay({
         <TranslationPanel
           box={opened.box}
           original={opened.original ?? ''}
+          region={{ id: opened.id, authorId: opened.authorId }}
           languages={languages}
           candidates={openedCandidates}
           votes={votes}
+          viewer={viewer}
           lockedCandidateIds={lockedCandidateIds}
           voteError={voteError}
           voteNotice={voteNotice}
+          moderationError={moderationError}
           onClose={onClose}
           onVote={onVote}
           onAddTranslation={
@@ -248,6 +267,15 @@ export function Overlay({
                 }
               : undefined
           }
+          onDeleteRegion={
+            onDeleteRegion
+              ? () => {
+                  onDeleteRegion(opened.id);
+                }
+              : undefined
+          }
+          onDeleteCandidate={onDeleteCandidate}
+          onRestrictUser={onRestrictUser}
         />
       ) : null}
       {studyUi &&

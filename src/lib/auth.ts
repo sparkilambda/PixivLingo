@@ -1,5 +1,6 @@
 import { apiBaseUrl, apiFetch } from './api';
 import { getSession, sessionItem, type Session } from './storage';
+import { ROLES, type Role } from './types';
 
 export type AuthErrorCode =
   | 'invalid_email'
@@ -55,6 +56,10 @@ async function readBody(response: Response): Promise<unknown> {
   }
 }
 
+function parseRole(value: unknown): Role {
+  return ROLES.includes(value as Role) ? (value as Role) : 'user';
+}
+
 function parseSessionPayload(value: unknown): Session | null {
   if (!isRecord(value) || !isRecord(value.user)) {
     return null;
@@ -73,10 +78,13 @@ function parseSessionPayload(value: unknown): Session | null {
     userId: value.user.id,
     email: value.user.email,
     expiresAt: value.expiresAt,
+    role: parseRole(value.user.role),
   };
 }
 
-function parseUser(value: unknown): { id: string; email: string } | null {
+function parseUser(
+  value: unknown,
+): { id: string; email: string; role: Role } | null {
   if (
     !isRecord(value) ||
     typeof value.id !== 'string' ||
@@ -84,7 +92,7 @@ function parseUser(value: unknown): { id: string; email: string } | null {
   ) {
     return null;
   }
-  return { id: value.id, email: value.email };
+  return { id: value.id, email: value.email, role: parseRole(value.role) };
 }
 
 export class AuthClient {
@@ -170,7 +178,12 @@ export class AuthClient {
         return stored;
       }
 
-      const next = { ...stored, userId: user.id, email: user.email };
+      const next = {
+        ...stored,
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+      };
       await sessionItem.setValue(next);
       return next;
     } catch {

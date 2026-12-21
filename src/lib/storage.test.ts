@@ -147,6 +147,7 @@ describe('settings storage', () => {
       userId: 'user-1',
       email: 'reader@example.com',
       expiresAt: '2026-12-20T00:00:00.000Z',
+      role: 'user',
     });
 
     expect(await getSession()).toEqual({
@@ -154,6 +155,21 @@ describe('settings storage', () => {
       userId: 'user-1',
       email: 'reader@example.com',
       expiresAt: '2026-12-20T00:00:00.000Z',
+      role: 'user',
+    });
+
+    await storage.setItem('local:session', {
+      token: 'abc',
+      userId: 'user-1',
+      email: 'reader@example.com',
+      expiresAt: '2026-12-20T00:00:00.000Z',
+    });
+    expect(await getSession()).toEqual({
+      token: 'abc',
+      userId: 'user-1',
+      email: 'reader@example.com',
+      expiresAt: '2026-12-20T00:00:00.000Z',
+      role: 'user',
     });
 
     await storage.setItem('local:session', { token: 'abc' });

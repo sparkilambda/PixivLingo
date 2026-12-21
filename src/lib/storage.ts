@@ -1,6 +1,11 @@
 import { storage } from 'wxt/utils/storage';
 import { wilsonLowerBound } from './ranking';
-import type { TextRegion, TranslationCandidate } from './types';
+import {
+  ROLES,
+  type Role,
+  type TextRegion,
+  type TranslationCandidate,
+} from './types';
 
 export const MODES = ['translation', 'study', 'disabled'] as const;
 export type Mode = (typeof MODES)[number];
@@ -23,6 +28,7 @@ export type Session = {
   userId: string;
   email: string;
   expiresAt: string;
+  role: Role;
 };
 
 export type PendingSignIn = {
@@ -124,6 +130,7 @@ export function parseSession(value: unknown): Session | null {
     userId: record.userId,
     email: record.email,
     expiresAt: record.expiresAt,
+    role: ROLES.includes(record.role as Role) ? (record.role as Role) : 'user',
   };
 }
 
@@ -158,13 +165,17 @@ function parseStoredRegion(value: unknown): TextRegion | null {
   }
 
   const box = value.box as TextRegion['box'];
-  return {
+  const region: TextRegion = {
     id: value.id,
     illustId: value.illustId,
     pageIndex: value.pageIndex,
     box: { x: box.x, y: box.y, width: box.width, height: box.height },
     original: value.original,
   };
+  if (typeof value.authorId === 'string' || value.authorId === null) {
+    region.authorId = value.authorId;
+  }
+  return region;
 }
 
 function parseStoredCandidate(value: unknown): TranslationCandidate | null {

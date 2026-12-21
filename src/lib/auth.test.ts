@@ -23,7 +23,7 @@ describe('AuthClient', () => {
     const fetchImpl = vi.fn(async () =>
       jsonResponse({
         token: 'session-token',
-        user: { id: 'user-1', email: 'reader@example.com' },
+        user: { id: 'user-1', email: 'reader@example.com', role: 'moderator' },
         expiresAt: '2027-01-19T00:00:00.000Z',
       }),
     );
@@ -41,6 +41,7 @@ describe('AuthClient', () => {
         userId: 'user-1',
         email: 'reader@example.com',
         expiresAt: '2027-01-19T00:00:00.000Z',
+        role: 'moderator',
       },
     });
     expect(await getSession()).toEqual(result.ok ? result.value : null);
@@ -52,6 +53,7 @@ describe('AuthClient', () => {
       userId: 'user-1',
       email: 'reader@example.com',
       expiresAt: '2027-01-19T00:00:00.000Z',
+      role: 'user',
     });
     const auth = new AuthClient('http://localhost:8787', (async () =>
       jsonResponse({ error: 'unauthorized' }, 401)) as typeof fetch);
@@ -66,6 +68,7 @@ describe('AuthClient', () => {
       userId: 'user-1',
       email: 'reader@example.com',
       expiresAt: '2027-01-19T00:00:00.000Z',
+      role: 'user',
     });
     const auth = new AuthClient('http://localhost:8787', (async () => {
       throw new Error('offline');

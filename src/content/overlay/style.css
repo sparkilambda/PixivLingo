@@ -79,6 +79,19 @@
   gap: 8px;
 }
 
+.pixiv-lingo-panel-header-actions,
+.pixiv-lingo-moderation {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.pixiv-lingo-restriction {
+  color: #fda4af;
+  font-size: 12px;
+}
+
 .pixiv-lingo-panel button {
   border: 1px solid #334155;
   background: #1e293b;

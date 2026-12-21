@@ -57,6 +57,7 @@ describe('auth API', () => {
     sent.length = 0;
     await workerEnv.DB.batch([
       workerEnv.DB.prepare('DELETE FROM votes'),
+      workerEnv.DB.prepare('DELETE FROM moderation_actions'),
       workerEnv.DB.prepare('DELETE FROM sessions'),
       workerEnv.DB.prepare('DELETE FROM login_codes'),
       workerEnv.DB.prepare('DELETE FROM users'),
@@ -85,10 +86,11 @@ describe('auth API', () => {
     expect(verified.status).toBe(200);
     const session = (await verified.json()) as {
       token: string;
-      user: { id: string; email: string };
+      user: { id: string; email: string; role: string };
       expiresAt: string;
     };
     expect(session.user.email).toBe('reader@example.com');
+    expect(session.user.role).toBe('user');
     expect(session.token.length).toBeGreaterThan(16);
 
     const current = await request(
@@ -205,6 +207,38 @@ describe('auth API', () => {
 
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: 'mail_unavailable' });
+  });
+
+  it('returns the moderator role on the session after promotion', async () => {
+    await postJson('/v1/auth/code', { email: 'mod@example.com' }, mail);
+    const verified = await postJson(
+      '/v1/auth/verify',
+      { email: 'mod@example.com', code: sent[0]?.code },
+      mail,
+    );
+    const session = (await verified.json()) as {
+      token: string;
+      user: { id: string; email: string; role: string };
+    };
+    expect(session.user.role).toBe('user');
+
+    await workerEnv.DB.prepare(
+      `UPDATE users SET role = 'moderator' WHERE id = ?`,
+    )
+      .bind(session.user.id)
+      .run();
+
+    const current = await request(
+      '/v1/auth/session',
+      { headers: { Authorization: `Bearer ${session.token}` } },
+      mail,
+    );
+    expect(current.status).toBe(200);
+    expect(await current.json()).toEqual({
+      id: session.user.id,
+      email: 'mod@example.com',
+      role: 'moderator',
+    });
   });
 
   it('returns 401 for a session request without a token', async () => {

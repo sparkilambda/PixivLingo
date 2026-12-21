@@ -1,6 +1,7 @@
 import { findUser } from './auth';
 import type { Env } from './env';
 import { error, json } from './http';
+import { restrictionUntil } from './moderation';
 import { rankCandidates, wilsonLowerBound } from '../../src/lib/ranking';
 import { ACCOUNT_AGE_MS } from './votes';
 
@@ -13,6 +14,7 @@ type RegionRow = {
   width: number;
   height: number;
   original: string;
+  author_id: string | null;
 };
 
 type CandidateVoteRow = {
@@ -24,6 +26,8 @@ type CandidateVoteRow = {
   upvotes: number | null;
   downvotes: number | null;
   my_vote: number | null;
+  author_timeout_until: string | null;
+  author_banned_at: string | null;
 };
 
 function toRegion(row: RegionRow) {
@@ -38,6 +42,7 @@ function toRegion(row: RegionRow) {
       height: row.height,
     },
     original: row.original,
+    authorId: row.author_id,
   };
 }
 
@@ -45,7 +50,11 @@ function eligibleCutoff(now = Date.now()): string {
   return new Date(now - ACCOUNT_AGE_MS).toISOString();
 }
 
-function toCandidate(row: CandidateVoteRow, signedIn: boolean) {
+function toCandidate(
+  row: CandidateVoteRow,
+  signedIn: boolean,
+  moderator: boolean,
+) {
   const upvotes = row.upvotes ?? 0;
   const downvotes = row.downvotes ?? 0;
   const candidate = {
@@ -59,12 +68,25 @@ function toCandidate(row: CandidateVoteRow, signedIn: boolean) {
     authorId: row.author_id,
   };
 
-  if (!signedIn) {
-    return candidate;
+  const withVote = signedIn
+    ? {
+        ...candidate,
+        myVote: row.my_vote === 1 || row.my_vote === -1 ? row.my_vote : null,
+      }
+    : candidate;
+
+  if (!moderator) {
+    return withVote;
   }
 
-  const myVote = row.my_vote === 1 || row.my_vote === -1 ? row.my_vote : null;
-  return { ...candidate, myVote };
+  const until = restrictionUntil({
+    timeout_until: row.author_timeout_until,
+    banned_at: row.author_banned_at,
+  });
+  return {
+    ...withVote,
+    authorRestriction: until ? { until } : null,
+  };
 }
 
 export async function getRegions(
@@ -72,9 +94,9 @@ export async function getRegions(
   illustId: string,
 ): Promise<Response> {
   const result = await env.DB.prepare(
-    `SELECT id, illust_id, page_index, x, y, width, height, original
+    `SELECT id, illust_id, page_index, x, y, width, height, original, author_id
      FROM regions
-     WHERE illust_id = ?
+     WHERE illust_id = ? AND deleted_at IS NULL
      ORDER BY page_index ASC, id ASC`,
   )
     .bind(illustId)
@@ -90,7 +112,8 @@ export async function getTranslations(
   regionId: string,
 ): Promise<Response> {
   const region = await env.DB.prepare(
-    `SELECT id FROM regions WHERE id = ? AND illust_id = ?`,
+    `SELECT id FROM regions
+     WHERE id = ? AND illust_id = ? AND deleted_at IS NULL`,
   )
     .bind(regionId, illustId)
     .first<{ id: string }>();
@@ -126,19 +149,23 @@ export async function getTranslations(
            ELSE 0
          END
        ) AS downvotes,
-       MAX(CASE WHEN v.user_id = ? THEN v.value END) AS my_vote
+       MAX(CASE WHEN v.user_id = ? THEN v.value END) AS my_vote,
+       author.timeout_until AS author_timeout_until,
+       author.banned_at AS author_banned_at
      FROM candidates c
      LEFT JOIN votes v ON v.candidate_id = c.id
      LEFT JOIN users u ON u.id = v.user_id
-     WHERE c.region_id = ?
+     LEFT JOIN users author ON author.id = c.author_id
+     WHERE c.region_id = ? AND c.deleted_at IS NULL
      GROUP BY c.id`,
   )
     .bind(cutoff, cutoff, user?.id ?? '', regionId)
     .all<CandidateVoteRow>();
 
+  const moderator = user?.role === 'moderator';
   const ranked = rankCandidates(
     result.results.map((row) => {
-      const candidate = toCandidate(row, user !== null);
+      const candidate = toCandidate(row, user !== null, moderator);
       return {
         ...candidate,
         downvotes: candidate.downvotes,

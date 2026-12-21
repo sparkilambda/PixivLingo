@@ -1,7 +1,10 @@
 import {
+  ModerationError,
   RateError,
   SubmitError,
+  type ModerationErrorCode,
   type RateResult,
+  type RestrictionKind,
   type SubmitResult,
   type TextRegion,
   type TranslationCandidate,
@@ -40,8 +43,18 @@ function isTextRegion(value: unknown): value is TextRegion {
     typeof value.illustId === 'string' &&
     typeof value.pageIndex === 'number' &&
     isNormalizedBox(value.box) &&
-    typeof value.original === 'string'
+    typeof value.original === 'string' &&
+    (value.authorId === undefined ||
+      value.authorId === null ||
+      typeof value.authorId === 'string')
   );
+}
+
+function isAuthorRestriction(value: unknown): boolean {
+  if (value === undefined || value === null) {
+    return true;
+  }
+  return isRecord(value) && typeof value.until === 'string';
 }
 
 function isCandidate(value: unknown): value is TranslationCandidate {
@@ -61,8 +74,25 @@ function isCandidate(value: unknown): value is TranslationCandidate {
     (value.myVote === undefined ||
       value.myVote === null ||
       value.myVote === 1 ||
-      value.myVote === -1)
+      value.myVote === -1) &&
+    isAuthorRestriction(value.authorRestriction)
   );
+}
+
+function moderationErrorFromStatus(status: number): ModerationErrorCode {
+  if (status === 401) {
+    return 'unauthorized';
+  }
+  if (status === 403) {
+    return 'forbidden';
+  }
+  if (status === 404) {
+    return 'not_found';
+  }
+  if (status === 409) {
+    return 'has_translations';
+  }
+  return 'unavailable';
 }
 
 async function readJson(response: Response): Promise<unknown> {
@@ -147,6 +177,25 @@ export class RemoteProvider implements TranslationProvider {
     }
     if (response.status === 400) {
       throw new SubmitError('invalid');
+    }
+    if (response.status === 403) {
+      let until: string | undefined;
+      try {
+        const body: unknown = await response.json();
+        if (
+          isRecord(body) &&
+          body.error === 'restricted' &&
+          typeof body.until === 'string'
+        ) {
+          until = body.until;
+        }
+      } catch {
+        until = undefined;
+      }
+      if (until) {
+        throw new SubmitError('restricted', undefined, until);
+      }
+      throw new SubmitError('unavailable');
     }
     if (response.status === 404) {
       throw new SubmitError('not_found');
@@ -238,8 +287,65 @@ export class RemoteProvider implements TranslationProvider {
     return { counted: parsed.counted };
   }
 
+  async deleteRegion(illustId: string, regionId: string): Promise<void> {
+    void illustId;
+    await this.moderate(
+      `/v1/regions/${encodeURIComponent(regionId)}`,
+      'DELETE',
+    );
+  }
+
+  async deleteCandidate(candidateId: string): Promise<void> {
+    await this.moderate(
+      `/v1/candidates/${encodeURIComponent(candidateId)}`,
+      'DELETE',
+    );
+  }
+
+  async restrictUser(
+    userId: string,
+    kind: RestrictionKind | null,
+  ): Promise<void> {
+    const path = `/v1/users/${encodeURIComponent(userId)}/restriction`;
+    if (kind === null) {
+      await this.moderate(path, 'DELETE');
+      return;
+    }
+    await this.moderate(path, 'PUT', { kind });
+  }
+
   async getKnowledge(): Promise<UserKnowledge> {
     return { entries: [] };
+  }
+
+  private async moderate(
+    path: string,
+    method: 'PUT' | 'DELETE',
+    body?: unknown,
+  ): Promise<void> {
+    const token = await this.getToken();
+    if (!token) {
+      throw new ModerationError('unauthorized');
+    }
+
+    let response: Response;
+    try {
+      response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch {
+      throw new ModerationError('unavailable');
+    }
+
+    if (response.status === 204 || response.ok) {
+      return;
+    }
+    throw new ModerationError(moderationErrorFromStatus(response.status));
   }
 
   private async getJson(path: string): Promise<unknown> {

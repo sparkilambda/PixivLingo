@@ -60,6 +60,7 @@ describe('regions API', () => {
       pageIndex: 0,
       box: { x: 0.1, y: 0.08, width: 0.35, height: 0.12 },
       original: 'おはよう',
+      authorId: null,
     });
   });
 

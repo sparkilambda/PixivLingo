@@ -3,28 +3,38 @@ import { computeFlags } from '../lib/moderation';
 import {
   requestRegions,
   requestTranslations,
+  sendDeleteCandidate,
+  sendDeleteRegion,
   sendRate,
+  sendRestrictUser,
   sendSubmit,
 } from '../lib/messages';
+import type { Viewer } from '../lib/permissions';
 import {
   debugOverlayItem,
   getDebugOverlay,
   getLanguages,
   getMode,
+  getProviderSource,
   getSession,
   languagesItem,
   modeItem,
   parseDebugOverlay,
   parseMode,
+  parseProviderSource,
   providerSourceItem,
   sessionItem,
   type LanguageCode,
   type Mode,
+  type ProviderSource,
   type VoteValue,
   type Votes,
 } from '../lib/storage';
 import type {
+  ModerationErrorCode,
   RateErrorCode,
+  RestrictionKind,
+  Role,
   SubmitErrorCode,
   TextRegion,
   TranslationCandidate,
@@ -40,14 +50,37 @@ import type { OverlayDraft } from './overlay/Overlay';
 import type { SubmitFormValues } from './overlay/SubmitForm';
 import { trackImages, type TrackedImage } from './tracker';
 
-function submitErrorMessage(code: SubmitErrorCode): string {
+function submitErrorMessage(code: SubmitErrorCode, until?: string): string {
   if (code === 'unauthorized') {
     return 'Sign in from the PixivLingo popup to submit.';
   }
   if (code === 'invalid') {
     return 'The submission is invalid.';
   }
+  if (code === 'restricted') {
+    if (until === 'permanent') {
+      return 'Your account can no longer submit translations.';
+    }
+    if (until) {
+      const date = new Date(until);
+      const when = Number.isNaN(date.getTime()) ? until : date.toLocaleString();
+      return `You can submit again after ${when}.`;
+    }
+  }
   return 'Could not submit. Try again.';
+}
+
+function moderationErrorMessage(code: ModerationErrorCode): string {
+  if (code === 'unauthorized') {
+    return 'Sign in from the PixivLingo popup to do that.';
+  }
+  if (code === 'forbidden' || code === 'unsupported') {
+    return 'You cannot do that.';
+  }
+  if (code === 'has_translations') {
+    return 'Delete the translations on this region first.';
+  }
+  return 'Could not complete that action. Try again.';
 }
 
 function rateErrorMessage(code: RateErrorCode): string {
@@ -127,6 +160,8 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
   let staleRegions = new Set<string>();
   let lockedCandidateIds: string[] = [];
   let sessionUserId: string | null = null;
+  let sessionRole: Role = 'user';
+  let providerSource: ProviderSource = 'mock';
   let openRegionId: string | null = null;
   let drawing = false;
   let drawn: DrawnRegion | null = null;
@@ -134,7 +169,14 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
   let submitError: string | null = null;
   let voteError: string | null = null;
   let voteNotice: string | null = null;
+  let moderationError: string | null = null;
   let submitting = false;
+
+  const viewer = (): Viewer => ({
+    userId: sessionUserId,
+    role: sessionRole,
+    source: providerSource,
+  });
 
   const paint = () => {
     overlay?.update({
@@ -142,6 +184,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
         id: entry.region.id,
         box: entry.box,
         original: entry.region.original,
+        authorId: entry.region.authorId,
       })),
       debug,
       ui:
@@ -156,6 +199,8 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       lockedCandidateIds,
       voteError,
       voteNotice,
+      moderationError,
+      viewer: viewer(),
       openRegionId,
       pages: tracked.map((image) => ({
         pageIndex: image.pageIndex,
@@ -182,6 +227,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
         submitError = null;
         voteError = null;
         voteNotice = null;
+        moderationError = null;
         paint();
         if (closedRegionId && staleRegions.has(closedRegionId)) {
           staleRegions.delete(closedRegionId);
@@ -233,6 +279,15 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       onSubmit: (values) => {
         void submitDraft(values);
       },
+      onDeleteRegion: (regionId) => {
+        void deleteRegion(regionId);
+      },
+      onDeleteCandidate: (candidateId) => {
+        void deleteCandidate(candidateId);
+      },
+      onRestrictUser: (userId, kind) => {
+        void restrictUser(userId, kind);
+      },
     });
   };
 
@@ -259,6 +314,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     lockedCandidateIds = [];
     voteError = null;
     voteNotice = null;
+    moderationError = null;
     openRegionId = null;
     resetSubmitUi();
   };
@@ -453,7 +509,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     const response = await sendSubmit(payload);
     submitting = false;
     if (!response.ok) {
-      submitError = submitErrorMessage(response.error);
+      submitError = submitErrorMessage(response.error, response.until);
       paint();
       return;
     }
@@ -468,6 +524,67 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     await loadRegions(illustId);
     await loadTranslations(regionId);
     openRegionId = regionId;
+    paint();
+  };
+
+  const reloadRegion = async (regionId: string) => {
+    delete translations[regionId];
+    pendingTranslations.delete(regionId);
+    await loadTranslations(regionId);
+  };
+
+  const deleteRegion = async (regionId: string) => {
+    const illustId = currentIllustId;
+    if (!illustId) {
+      return;
+    }
+    moderationError = null;
+    paint();
+    const response = await sendDeleteRegion(illustId, regionId);
+    if (!response.ok) {
+      moderationError = moderationErrorMessage(response.error);
+      paint();
+      return;
+    }
+    openRegionId = null;
+    delete translations[regionId];
+    pendingTranslations.delete(regionId);
+    await loadRegions(illustId);
+    paint();
+  };
+
+  const deleteCandidate = async (candidateId: string) => {
+    const illustId = currentIllustId;
+    const regionId = openRegionId;
+    if (!illustId || !regionId) {
+      return;
+    }
+    moderationError = null;
+    paint();
+    const response = await sendDeleteCandidate(candidateId);
+    if (!response.ok) {
+      moderationError = moderationErrorMessage(response.error);
+      paint();
+      return;
+    }
+    await reloadRegion(regionId);
+    paint();
+  };
+
+  const restrictUser = async (userId: string, kind: RestrictionKind | null) => {
+    const regionId = openRegionId;
+    if (!regionId) {
+      return;
+    }
+    moderationError = null;
+    paint();
+    const response = await sendRestrictUser(userId, kind);
+    if (!response.ok) {
+      moderationError = moderationErrorMessage(response.error);
+      paint();
+      return;
+    }
+    await reloadRegion(regionId);
     paint();
   };
 
@@ -524,16 +641,24 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     paint();
   };
 
-  const [initialMode, initialDebug, initialLanguages, initialSession] =
-    await Promise.all([
-      getMode(),
-      getDebugOverlay(),
-      getLanguages(),
-      getSession(),
-    ]);
+  const [
+    initialMode,
+    initialDebug,
+    initialLanguages,
+    initialSession,
+    initialSource,
+  ] = await Promise.all([
+    getMode(),
+    getDebugOverlay(),
+    getLanguages(),
+    getSession(),
+    getProviderSource(),
+  ]);
   debug = initialDebug;
   languages = initialLanguages;
   sessionUserId = initialSession?.userId ?? null;
+  sessionRole = initialSession?.role ?? 'user';
+  providerSource = initialSource;
   currentMode = initialMode;
 
   if (initialMode !== 'disabled') {
@@ -556,6 +681,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
   const unwatchSession = sessionItem.watch(() => {
     void getSession().then((session) => {
       sessionUserId = session?.userId ?? null;
+      sessionRole = session?.role ?? 'user';
       lockedCandidateIds = Object.values(translations)
         .flatMap((candidates) => candidates ?? [])
         .filter(
@@ -567,9 +693,11 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       paint();
     });
   });
-  const unwatchProvider = providerSourceItem.watch(() => {
+  const unwatchProvider = providerSourceItem.watch((value) => {
+    providerSource = parseProviderSource(value);
     const illustId = currentIllustId;
     if (!illustId || currentMode === 'disabled') {
+      paint();
       return;
     }
     resetTranslationUi();

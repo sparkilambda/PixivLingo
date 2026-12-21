@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-19
+- Sign-in method superseded by [ADR 0009](0009-mail-provider.md) (2026-12-21).
 
 ## Context
 
@@ -38,7 +39,7 @@ These come from steps 09–12 and [docs/ARCHITECTURE.md](../ARCHITECTURE.md).
 ## Decision
 
 - Backend: Cloudflare Workers with D1. The worker exposes a small JSON API. The extension background worker calls it with `fetch`. No vendor SDK is required in the extension.
-- Sign-in: an email one-time code typed into the popup. No OAuth provider in the first backend steps. OAuth stays open as a later enhancement, and would need a new decision before the `identity` permission is added.
+- Sign-in: an email one-time code typed into the popup. No OAuth provider in the first backend steps. OAuth stays open as a later enhancement, and would need a new decision before the `identity` permission is added. The sign-in method is superseded by [ADR 0009](0009-mail-provider.md) (2026-12-21).
 - Signed-out users may fetch regions and translations, and may play Study. Study results are not recorded for a signed-out user. Writes require a signed-in user.
 - Data location: create each D1 database with the Asia-Pacific location hint (`apac`). That hint is not a jurisdiction guarantee. D1 does not offer a South America location. The step 13 privacy policy should say the primary database is placed in Asia-Pacific, and should not promise a country.
 - Environments: local Wrangler with local D1 for development; a separate Worker and D1 database for staging; a separate Worker and D1 database for production. Staging and production databases are both created with the `apac` hint.

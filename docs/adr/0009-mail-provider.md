@@ -1,35 +1,47 @@
-# ADR 0009: Mail provider for sign-in codes
+# ADR 0009: Mail provider and sign-in method
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-21
 
 ## Context
 
 [ADR 0004](0004-backend-and-sign-in.md) chose Cloudflare Workers with D1 and email one-time codes, and left the mail sender open. [ADR 0005](0005-remote-api-and-sessions.md) added the `MailSender` interface. Local Wrangler prints the code. Staging and production set `MAIL_SENDER = "none"` in [worker/wrangler.toml](../../worker/wrangler.toml), so a deployed `POST /v1/auth/code` returns `503 mail_unavailable`. [worker/src/mail.ts](../../worker/src/mail.ts) has only `consoleMailSender`.
 
-Step 13 of [docs/ROADMAP.md](../ROADMAP.md) is the comparison. It adds no application code, SDK, account, or permission. Step 14 sends the code through whichever provider is accepted. There is no owned domain today. The API stays on `workers.dev` and the landing page stays on `github.io` until a domain exists.
+Step 13 of [docs/ROADMAP.md](../ROADMAP.md) started as the mail-provider comparison. It adds no application code, SDK, account, or permission. There is no owned domain today. The API stays on `workers.dev` and the landing page stays on `github.io`.
 
-The roadmap requires Resend, Cloudflare Email Service, Amazon SES, and Postmark. The user also asked to include Brevo, and to compare registrars if a domain is required. Figures below were read from the linked vendor pages on 2026-12-21. Prices change; re-check the source before paying.
+The roadmap required Resend, Cloudflare Email Service, Amazon SES, and Postmark. The user also asked to include Brevo, and to compare registrars if a domain is required. Figures below were read from the linked vendor pages on 2026-12-21. Prices change; re-check the source before paying.
+
+On 2026-12-21, during the step 13 review, the user rejected every mail provider for now. A free app should not take on a mail vendor, a verified domain, and a monthly send cap just to sign in. Sign-in becomes a username and password. Sign-up still collects an email address, stored unverified, for a later confirmation and recovery step. A forgotten password is reset by an operator. Email sign-in, account confirmation, and self-service recovery stay a future enhancement. That choice is recorded in **Decision**. The comparison stays in this record so a later mail step can reuse it.
 
 ## Requirements
 
-**Mail.** One short plain-text message per sign-in request: the code and an expiry line. The Worker already throttles to one code per email per 60 seconds. The sender must reach any address the user types, not only a verified test inbox.
+**Mail, if it returns.** One short plain-text message per sign-in request: the code and an expiry line. The sender must reach any address the user types, not only a verified test inbox.
 
-**Runtime.** The Worker calls the sender. Local development keeps printing the code. Tests stub `fetch` or the binding and never send real mail. A deployed Worker with no sender still returns `503 mail_unavailable`. The API key, if any, is a Wrangler secret.
+**Runtime.** The Worker handles sign-in. Local development and tests never send real mail. A deployed Worker with no sender still returns `503 mail_unavailable` until step 14 removes that path.
 
 **Domain.** Gmail's sender guidelines, in force since February 2024, require SPF or DKIM for mail to personal Gmail accounts, and they forbid impersonating a Gmail `From` header. Yahoo asks for SPF or DKIM from every sender. A free-mail `From` address sent through a third party cannot publish those records. A reliable production sender therefore needs a domain whose DNS the project controls.
 
 **Price.** Weighted with the rest of the stack. Hobby should stay free or nearly free. Growing should not jump to a $15–$20 floor unless the free tier cannot send to real users.
 
-**Privacy.** Step 23's privacy policy has to name the mail processor, what it stores (recipient address and message content, including the code), and where that data lives.
+**Privacy.** Step 23's privacy policy has to name what sign-in stores. After this decision that is the username, the password hash, and the unverified email address. No mail processor is named until mail returns.
+
+**Account, after the 2026-12-21 choice.** Sign-up takes a username, a password, and an email address. The email is required, trimmed, and lowercased, and it is not verified. The username is the private sign-in name. Step 19's display name stays the public name. A forgotten password is reset by an operator with a documented command.
 
 ## Decision
 
-Undecided. Status stays **Proposed** until the user explicitly chooses a mail provider and, if required, a registrar. The agent does not mark this record **Accepted**. Step 14 does not start before that acceptance.
+The user chose this on 2026-12-21, in the step 13 review.
+
+- No mail provider is chosen now. Resend, Cloudflare Email Service, Amazon SES, Postmark, and Brevo are rejected for now. Buying a domain is rejected for now. The reason is cost and setup for a free app.
+- Sign-in becomes a username and password. This replaces the email one-time code from [ADR 0004](0004-backend-and-sign-in.md).
+- Sign-up requires an email address. It is stored, not verified, and no mail is sent. The address is kept for future account confirmation and recovery.
+- A forgotten password is reset by an operator. There is no self-service recovery in this decision.
+- The sign-in username stays private. The public name is the display name from step 19.
+- Email sign-in, account confirmation, and self-service password recovery stay a future enhancement. When that work starts, it reopens the provider comparison in this record.
+- Step 14 implements username and password sign-in and removes the mail path. It does not send mail.
 
 ## Workload
 
-The scales reuse [ADR 0004](0004-backend-and-sign-in.md). A month is 30 days. Each successful sign-in is one send. Retries and the 60-second throttle are ignored; they do not change which plan a scale needs.
+The scales reuse [ADR 0004](0004-backend-and-sign-in.md). A month is 30 days. Each successful sign-in is one send. Retries and the 60-second throttle are ignored; they do not change which plan a scale needs. These figures matter only if mail returns.
 
 | Scale   | Monthly users | Sends / month | Peak sends / day | Notes                                              |
 | ------- | ------------- | ------------- | ---------------- | -------------------------------------------------- |
@@ -49,7 +61,7 @@ The scales reuse [ADR 0004](0004-backend-and-sign-in.md). A month is 30 days. Ea
 
 ## Cost
 
-Estimated monthly mail cost, excluding tax and the domain. "About" means the figure follows from the workload above. Domain cost is separate and is about $8–$20 per year.
+Estimated monthly mail cost, excluding tax and the domain. "About" means the figure follows from the workload above. Domain cost is separate and is about $8–$20 per year. These costs are not incurred while mail stays rejected.
 
 | Option                   | Hobby (300 / month)                                                                                             | Growing (10,000 / month)                                                                                                                     | Popular (100,000 / month)                                                                                                                                              |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -69,11 +81,11 @@ Every option in this comparison can send a test message without a domain the pro
 - **Postmark.** A sender signature must be a mailbox on a private domain. Postmark's docs say Gmail and Yahoo addresses are treated as spoofing.
 - **Brevo.** An unauthenticated sender can be confirmed by email, including a free mailbox, but Brevo says free sender domains cannot be authenticated and that an owned domain is required for Gmail and Yahoo compliance.
 
-A free subdomain (`eu.org`, a dynamic-DNS name, `github.io`) is not a substitute. The project does not control the apex, mailbox providers treat those names as abuse-prone, and several mail hosts refuse them. Buying a domain is part of this decision.
+A free subdomain (`eu.org`, a dynamic-DNS name, `github.io`) is not a substitute. The project does not control the apex, mailbox providers treat those names as abuse-prone, and several mail hosts refuse them.
 
 ## Domain and registrar
 
-One domain is enough: a From address such as `noreply@`, plus SPF, DKIM, and DMARC records. The same domain can later host the API and the landing page. This step adds no host permission and does not move the API off `workers.dev`.
+One domain would be enough for mail: a From address such as `noreply@`, plus SPF, DKIM, and DMARC records. The same domain could later host the API and the landing page. This decision buys none of that. This step adds no host permission and does not move the API off `workers.dev`.
 
 | Registrar            | `.com` first year / renewal                | `.dev` first year / renewal        | `.app` first year / renewal        | WHOIS privacy                             | DNS                                         |
 | -------------------- | ------------------------------------------ | ---------------------------------- | ---------------------------------- | ----------------------------------------- | ------------------------------------------- |
@@ -83,59 +95,58 @@ One domain is enough: a From address such as `noreply@`, plus SPF, DKIM, and DMA
 
 Namecheap adds a $0.20 ICANN fee on some TLDs at checkout. Cloudflare Registrar is at-cost and locks DNS to Cloudflare, which Cloudflare Email Service already requires. Porkbun's renewal stays close to the first-year price and does not force a DNS host. Namecheap's `.com` renewal is the expensive one in this table.
 
-**Recommendation for the domain:** register a `.com` at Cloudflare Registrar if the mail provider is Cloudflare Email Service, because the zone must be on Cloudflare DNS anyway. Otherwise register a `.com` at Cloudflare Registrar or Porkbun. Prefer `.com` over a cheap first-year TLD whose renewal jumps.
+If mail returns, register a `.com` at Cloudflare Registrar when the provider is Cloudflare Email Service, because that zone must be on Cloudflare DNS. Otherwise register a `.com` at Cloudflare Registrar or Porkbun. Prefer `.com` over a cheap first-year TLD whose renewal jumps.
 
-## Recommendation
+## When mail returns
 
-The recommendation below is not a decision. **Decision** stays undecided until the user chooses.
+If a later step brings email sign-in, confirmation, or recovery back, start from **Resend** plus a `.com` at **Cloudflare Registrar** or **Porkbun**. That was the recommendation before the 2026-12-21 choice, and the comparison above is still the record.
 
-**Resend**, plus a domain registered at **Cloudflare Registrar** or **Porkbun**.
+- Hobby stayed on Resend Free: 300 sends a month and a peak of 30 a day sit under 3,000/month and 100/day.
+- The Worker already uses `fetch`. A mail step would add one HTTPS call and a Wrangler secret. No SDK and no request signing.
+- Growing was $20/month. Cloudflare Email Service was cheaper at that scale only after Workers Paid, and it was still beta. Postmark started at $15, and its free plan could not cover hobby. SES was cheaper still, and it added sandbox approval plus SigV4.
 
-Why this pick:
-
-- Hobby stays on Resend Free: 300 sends a month and a peak of 30 a day sit under 3,000/month and 100/day.
-- The Worker already uses `fetch`. Step 14 adds one HTTPS call and a Wrangler secret. No SDK and no request signing.
-- Growing is $20/month. Cloudflare Email Service is cheaper at that scale only after Workers Paid is on, and it is still beta. Postmark starts at $15 but the free plan cannot cover hobby. SES is cheaper still, and it adds sandbox approval plus SigV4.
-- `MailSender` is one function, so leaving Resend later is a new sender, not a rewrite.
-
-What this pick costs:
-
-- A domain, about $11–$12 per year for `.com`.
-- Message content, including the sign-in code, is stored by Resend in the United States for 30 days.
-- Free stops at 100 sends per UTC day. A launch day above that needs Pro.
-
-Choose **Cloudflare Email Service** instead if Workers Paid is acceptable, the beta label is acceptable, and keeping mail on the same vendor matters more than Resend's free tier. The runner-up is this option.
-
-Choose **Amazon SES** if the lowest per-email price matters more than sandbox approval and a signing dependency.
-
-Choose **Brevo** if EU data storage and 300 free sends per day matter more than a marketing-suite account and a "Sent with Brevo" sticker on the free plan.
-
-Choose **Postmark** if deliverability reputation matters more than the $15/month floor after 100 emails.
+Cloudflare Email Service remains the runner-up if Workers Paid and the beta label are acceptable. SES, Brevo, and Postmark stay in the Options table for that later choice.
 
 ## Consequences
 
-Step 14 implements the accepted sender. Until this record is accepted, staging and production keep returning `503 mail_unavailable`.
+Step 14 implements username and password sign-in. Until that step ships, the live Worker still speaks the email-code routes, and a deployed Worker still returns `503 mail_unavailable`.
 
-- Buy the domain and add the provider's DNS records before step 14 can send to a real inbox. The user buys the domain; the agent does not.
-- Add a `MailSender` for the accepted provider. Keep `consoleMailSender` for local Wrangler. Keep `503 mail_unavailable` when a deployed Worker has no sender.
-- Store the API key, if the provider uses one, with `wrangler secret`. Do not commit it. Cloudflare Email Service uses a binding instead of a key.
-- If SES is chosen, add the signing library in an ADR, because it is a new dependency category.
-- If Cloudflare Email Service is chosen, put the zone on Cloudflare DNS, add the `send_email` binding, and move the account to Workers Paid before sending to arbitrary recipients.
-- Step 14's email stays plain text: the code and an expiry line. Tests stub the send. No test sends real mail.
-- Step 23's privacy policy names the mail processor, the recipient address, the message content, the retention window, and the storage country.
-- A custom API domain and the landing-page domain stay follow-ups. This step does not add a host permission.
+- Step 14 adds `users.username` and `users.password_hash`, drops `login_codes`, and replaces `/v1/auth/code` and `/v1/auth/verify` with sign-up and sign-in.
+- Step 14 removes `MailSender`, `MAIL_SENDER`, and `mail_unavailable` from the Worker, the popup, and the tests.
+- No domain, mail account, or new host permission is required.
+- An operator resets a forgotten password with a documented `wrangler d1 execute` command. The popup does not offer recovery.
+- The stored email is required and unverified. It is not unique, so one person cannot block another person's address. Uniqueness waits for confirmation.
+- Step 23's privacy policy names the stored email address and the password hashes. It names no mail processor.
+- A custom API domain and the landing-page domain stay follow-ups. Neither is required for sign-in.
 
 ## Open questions
 
-1. Which mail provider: Resend, Cloudflare Email Service, Amazon SES, Postmark, or Brevo?
-2. Buy a domain now? If yes, which registrar and TLD? The recommendation is a `.com` at Cloudflare Registrar or Porkbun.
-3. Is Workers Paid acceptable if Cloudflare Email Service is chosen?
-4. Is a beta sending product acceptable for sign-in codes?
-5. Does US storage of the recipient address and the code (Resend, Postmark) rule those providers out, given that D1 is already on an Asia-Pacific hint rather than a residency guarantee?
+Answered on 2026-12-21:
+
+1. Mail provider: none for now. Every compared provider is rejected.
+2. Domain: do not buy one now.
+3. Sign-in: username and password, replacing the email one-time code.
+4. Email at sign-up: required, stored, and unverified.
+5. Forgotten password: an operator resets it.
+6. Public name: the step 19 display name. The username stays private.
+
+Step 14 still records these in its own ADR:
+
+1. Password hashing parameters: PBKDF2-SHA256 through Web Crypto, a per-user salt, and the iteration count stored with the hash.
+2. Email uniqueness: not unique until a later confirmation step.
+3. Username rules, password length, and the sign-in lockout.
 
 ## Alternatives rejected
 
-Filled in after a choice. Until then, the Options table records why each provider might not fit. Free subdomains are rejected now: the project does not control the apex, and mailbox providers treat those names as abuse-prone.
+- Resend was rejected for now because production sending needs a verified domain, Free stops at 100 sends per day, and a free app should not take on that vendor yet.
+- Cloudflare Email Service was rejected for now because sending to any recipient needs Workers Paid, Email Sending is still beta, and the zone must use Cloudflare DNS.
+- Amazon SES was rejected for now because a new account sits in a sandbox until production access is granted, and the Worker would need a SigV4 signing library.
+- Postmark was rejected for now because the free plan stops at 100 emails per month and the next plan starts at $15/month, after a manual account review.
+- Brevo was rejected for now because a reliable sender still needs an owned domain, new accounts can sit in review, and Free mail carries a Brevo sticker.
+- Buying a domain was rejected for now because sign-in no longer sends mail, and the API can stay on `workers.dev`.
+- A free subdomain was rejected because the project does not control the apex, and mailbox providers treat those names as abuse-prone.
+- Email one-time codes were rejected for now because they need a mail provider and a verified domain before a real user can sign in.
+- A one-time recovery code shown at sign-up was rejected because the user chose an operator reset instead.
 
 ## Sources
 

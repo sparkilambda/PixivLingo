@@ -112,35 +112,17 @@ describe('submissions API', () => {
     expect(await translations.json()).toEqual([]);
   });
 
-  it('creates a region and its first translation together', async () => {
-    const created = await postJson('/v1/illusts/333/regions', {
+  it('rejects a translation on the region create route', async () => {
+    const response = await postJson('/v1/illusts/333/regions', {
       pageIndex: 0,
       box: { x: 0.4, y: 0.4, width: 0.2, height: 0.1 },
       original: 'ありがとう',
       translation: { language: 'en', text: 'Thank you' },
       flags: [],
     });
-    const body = (await created.json()) as {
-      regionId: string;
-      candidateId: string;
-    };
 
-    expect(created.status).toBe(201);
-    expect(body.candidateId).toEqual(expect.any(String));
-
-    const translations = await fetchWorker(
-      `/v1/illusts/333/regions/${body.regionId}/translations`,
-    );
-    expect(await translations.json()).toEqual([
-      {
-        id: body.candidateId,
-        regionId: body.regionId,
-        language: 'en',
-        text: 'Thank you',
-        score: 0,
-        authorId: 'user-submit',
-      },
-    ]);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'invalid_submission' });
   });
 
   it('adds a translation to an existing region', async () => {

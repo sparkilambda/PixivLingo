@@ -12,7 +12,7 @@ This record covers the write routes, the flag set and how it is stored, and the 
 ## Decision
 
 - Add two authenticated JSON routes:
-  - `POST /v1/illusts/:illustId/regions` creates a region. The body is `{ pageIndex, box, original, translation?, flags }`. The original text is required. A translation is optional. The response is `201 { regionId, candidateId? }`.
+  - `POST /v1/illusts/:illustId/regions` creates a region. The body is `{ pageIndex, box, original, flags }`. The original text is required. A translation is not accepted on this route. The response is `201 { regionId }`.
   - `POST /v1/illusts/:illustId/regions/:regionId/translations` adds a candidate to an existing region. The body is `{ language, text, flags }`. The response is `201 { candidateId }`. A region that is not on that illust returns 404.
 - Both routes call `requireUser`. A missing or invalid session returns 401. Bad input returns `400 invalid_submission`.
 - Store `regions.author_id` (nullable for seeded rows), `regions.flags`, and `candidates.flags`. Flags are a JSON array of strings, default `[]`. GET routes do not return flags.

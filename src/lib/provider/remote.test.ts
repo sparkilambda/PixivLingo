@@ -25,7 +25,6 @@ const draft: TranslationDraft = {
   pageIndex: 0,
   box: { x: 0.1, y: 0.1, width: 0.2, height: 0.1 },
   original: 'こんにちは',
-  translation: { language: 'en', text: 'Hello' },
   flags: [],
 };
 
@@ -166,7 +165,7 @@ describe('RemoteProvider', () => {
       async (input: RequestInfo | URL, init?: RequestInit) => {
         void input;
         void init;
-        return jsonResponse({ regionId: 'r1', candidateId: 'c1' }, 201);
+        return jsonResponse({ regionId: 'r1' }, 201);
       },
     );
     const provider = new RemoteProvider(
@@ -177,7 +176,6 @@ describe('RemoteProvider', () => {
 
     await expect(provider.submit(draft)).resolves.toEqual({
       regionId: 'r1',
-      candidateId: 'c1',
     });
     expect(fetchImpl).toHaveBeenCalledWith(
       'http://localhost:8787/v1/illusts/111/regions',
@@ -187,7 +185,6 @@ describe('RemoteProvider', () => {
           pageIndex: 0,
           box: draft.box,
           original: 'こんにちは',
-          translation: { language: 'en', text: 'Hello' },
           flags: [],
         }),
       }),

@@ -146,29 +146,8 @@ export class MockProvider implements TranslationProvider {
         original,
       };
       stored.regions.push(region);
-
-      let candidateId: string | undefined;
-      if (draft.translation) {
-        const text = draft.translation.text.trim();
-        const language = draft.translation.language.trim();
-        if (!text || !language) {
-          throw new SubmitError('invalid');
-        }
-        candidateId = nextId('mock-c-');
-        stored.candidates.push({
-          id: candidateId,
-          regionId: region.id,
-          language,
-          text,
-          score: 0,
-          authorId: 'you',
-        });
-      }
-
       await this.store.save(stored);
-      return candidateId
-        ? { regionId: region.id, candidateId }
-        : { regionId: region.id };
+      return { regionId: region.id };
     }
 
     const regions = await this.getRegions(draft.illustId);

@@ -301,6 +301,8 @@ describe('Overlay', () => {
       />,
     );
 
+    expect(screen.queryByLabelText('Translation')).toBeNull();
+    expect(screen.queryByLabelText('Language')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
     expect(screen.getByText('Enter the original text.')).toBeTruthy();
     expect(onSubmit).not.toHaveBeenCalled();

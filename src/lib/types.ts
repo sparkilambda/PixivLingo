@@ -41,14 +41,13 @@ export const MODERATION_FLAGS = [
 
 export type ModerationFlag = (typeof MODERATION_FLAGS)[number];
 
-/** A new region. `original` is required. `translation` is optional. */
+/** A new region. `original` is required. Translations are submitted separately. */
 export type RegionDraft = {
   kind: 'region';
   illustId: string;
   pageIndex: number;
   box: NormalizedBox;
   original: string;
-  translation?: { language: string; text: string };
   flags: ModerationFlag[];
 };
 

@@ -291,9 +291,6 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
         original: values.original,
         flags: [],
       };
-      if (values.text.length > 0) {
-        payload.translation = { language: values.language, text: values.text };
-      }
       payload.flags = computeFlags(payload, {
         regions,
         candidates: [],

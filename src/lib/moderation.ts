@@ -28,11 +28,7 @@ function boxesOverlap(a: NormalizedBox, b: NormalizedBox): boolean {
 
 function submittedTexts(draft: TranslationDraft): string[] {
   if (draft.kind === 'region') {
-    const texts = [draft.original];
-    if (draft.translation) {
-      texts.push(draft.translation.text);
-    }
-    return texts;
+    return [draft.original];
   }
   return [draft.text];
 }
@@ -74,7 +70,7 @@ export function computeFlags(
     flags.push('long_text');
   }
 
-  if (draft.kind === 'region' && !draft.translation) {
+  if (draft.kind === 'region') {
     flags.push('no_translation');
   }
 

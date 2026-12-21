@@ -117,7 +117,7 @@ describe('MockProvider', () => {
     expect(await mock.getTranslations('missing', result.regionId)).toEqual([]);
   });
 
-  it('stores a region together with its first translation', async () => {
+  it('stores a region without creating a translation', async () => {
     const mock = new MockProvider();
     const result = await mock.submit({
       kind: 'region',
@@ -125,19 +125,11 @@ describe('MockProvider', () => {
       pageIndex: 0,
       box: { x: 0.5, y: 0.5, width: 0.2, height: 0.1 },
       original: 'ありがとう',
-      translation: { language: 'en', text: 'Thank you' },
       flags: [],
     });
 
-    expect(result.candidateId).toMatch(/^mock-c-/);
-    expect(await mock.getTranslations('111', result.regionId)).toEqual([
-      expect.objectContaining({
-        id: result.candidateId,
-        text: 'Thank you',
-        authorId: 'you',
-        score: 0,
-      }),
-    ]);
+    expect(result.candidateId).toBeUndefined();
+    expect(await mock.getTranslations('111', result.regionId)).toEqual([]);
   });
 
   it('adds a candidate to a fixture region', async () => {

@@ -42,6 +42,7 @@ test('draws a region and submits only the original text', async ({
   await drawOnArtwork(pixiv);
   const form = pixiv.getByRole('form', { name: 'Add region' });
   await expect(form).toBeVisible();
+  await expect(form.getByLabel('Translation')).toHaveCount(0);
   await form.getByLabel('Original text').fill('さようなら');
   await form.getByRole('button', { name: 'Submit' }).click();
 

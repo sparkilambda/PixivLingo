@@ -173,14 +173,7 @@ function isTranslationDraft(value: unknown): value is TranslationDraft {
     ) {
       return false;
     }
-    if (value.translation === undefined) {
-      return true;
-    }
-    return (
-      isRecord(value.translation) &&
-      typeof value.translation.language === 'string' &&
-      typeof value.translation.text === 'string'
-    );
+    return value.translation === undefined;
   }
 
   if (value.kind === 'translation') {

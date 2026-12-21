@@ -84,38 +84,36 @@ export function SubmitForm({
             }}
           />
         </label>
-      ) : null}
-      <label className="pixiv-lingo-field">
-        Language
-        <select
-          aria-label="Language"
-          value={language}
-          onChange={(event) => {
-            setLanguage(event.target.value as LanguageCode);
-          }}
-        >
-          {LANGUAGES.map((entry) => (
-            <option key={entry.code} value={entry.code}>
-              {entry.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="pixiv-lingo-field">
-        Translation
-        <textarea
-          aria-label="Translation"
-          value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-          }}
-        />
-      </label>
-      {kind === 'region' ? (
-        <p className="pixiv-lingo-submit-hint">
-          Translation is optional. You can submit only the original text.
-        </p>
-      ) : null}
+      ) : (
+        <>
+          <label className="pixiv-lingo-field">
+            Language
+            <select
+              aria-label="Language"
+              value={language}
+              onChange={(event) => {
+                setLanguage(event.target.value as LanguageCode);
+              }}
+            >
+              {LANGUAGES.map((entry) => (
+                <option key={entry.code} value={entry.code}>
+                  {entry.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="pixiv-lingo-field">
+            Translation
+            <textarea
+              aria-label="Translation"
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+              }}
+            />
+          </label>
+        </>
+      )}
       {shownError ? (
         <p className="pixiv-lingo-unavailable">{shownError}</p>
       ) : null}

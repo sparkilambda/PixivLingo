@@ -112,7 +112,6 @@ export class RemoteProvider implements TranslationProvider {
             pageIndex: draft.pageIndex,
             box: draft.box,
             original: draft.original,
-            ...(draft.translation ? { translation: draft.translation } : {}),
             flags: draft.flags,
           }
         : {

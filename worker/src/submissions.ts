@@ -106,23 +106,6 @@ function parseBox(value: unknown): Box | null {
   return { x, y, width, height };
 }
 
-function parseTranslation(
-  value: unknown,
-): { language: string; text: string } | null | undefined {
-  if (value === undefined) {
-    return undefined;
-  }
-  if (!isRecord(value)) {
-    return null;
-  }
-  const language = parseLanguage(value.language);
-  const text = parseText(value.text);
-  if (!language || !text) {
-    return null;
-  }
-  return { language, text };
-}
-
 function nowIso(): string {
   return new Date().toISOString();
 }
@@ -145,28 +128,24 @@ export async function createRegion(
   const pageIndex = parsePageIndex(body.pageIndex);
   const box = parseBox(body.box);
   const original = parseText(body.original);
-  const translation = parseTranslation(body.translation);
   const flags = parseFlags(body.flags);
   if (
     pageIndex === null ||
     !box ||
     !original ||
-    translation === null ||
-    flags === null
+    flags === null ||
+    body.translation !== undefined
   ) {
     return error('invalid_submission', 400);
   }
 
   const regionId = randomId();
-  const candidateId = translation ? randomId() : undefined;
-  const createdAt = nowIso();
-  const flagsJson = JSON.stringify(flags);
-  const statements = [
-    env.DB.prepare(
-      `INSERT INTO regions
-        (id, illust_id, page_index, x, y, width, height, original, created_at, author_id, flags)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).bind(
+  await env.DB.prepare(
+    `INSERT INTO regions
+      (id, illust_id, page_index, x, y, width, height, original, created_at, author_id, flags)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+    .bind(
       regionId,
       illustId,
       pageIndex,
@@ -175,34 +154,13 @@ export async function createRegion(
       box.width,
       box.height,
       original,
-      createdAt,
+      nowIso(),
       user.id,
-      flagsJson,
-    ),
-  ];
+      JSON.stringify(flags),
+    )
+    .run();
 
-  if (translation && candidateId) {
-    statements.push(
-      env.DB.prepare(
-        `INSERT INTO candidates
-          (id, region_id, language, text, score, author_id, created_at, flags)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(
-        candidateId,
-        regionId,
-        translation.language,
-        translation.text,
-        0,
-        user.id,
-        createdAt,
-        flagsJson,
-      ),
-    );
-  }
-
-  await env.DB.batch(statements);
-
-  return json(candidateId ? { regionId, candidateId } : { regionId }, 201);
+  return json({ regionId }, 201);
 }
 
 export async function createTranslation(

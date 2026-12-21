@@ -16,7 +16,6 @@ const regionDraft: RegionDraft = {
   pageIndex: 0,
   box: { x: 0.5, y: 0.5, width: 0.2, height: 0.1 },
   original: 'さようなら',
-  translation: { language: 'en', text: 'Goodbye' },
   flags: [],
 };
 
@@ -52,10 +51,10 @@ describe('computeFlags', () => {
   });
 
   it('flags a region submitted without a translation', () => {
-    const flags = computeFlags(
-      { ...regionDraft, translation: undefined },
-      { regions: [region], candidates: [] },
-    );
+    const flags = computeFlags(regionDraft, {
+      regions: [region],
+      candidates: [],
+    });
 
     expect(flags).toEqual(['no_translation']);
   });
@@ -88,7 +87,7 @@ describe('computeFlags', () => {
       { regions: [region], candidates: [] },
     );
 
-    expect(flags).toEqual(['duplicate']);
+    expect(flags).toEqual(['no_translation', 'duplicate']);
   });
 
   it('does not flag a region that shares text but not an overlapping box', () => {
@@ -101,6 +100,6 @@ describe('computeFlags', () => {
       { regions: [region], candidates: [] },
     );
 
-    expect(flags).toEqual([]);
+    expect(flags).toEqual(['no_translation']);
   });
 });

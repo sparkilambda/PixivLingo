@@ -62,7 +62,7 @@ On an artwork, Translation and Study mount one `<pixiv-lingo-overlay>` host with
 
 In Translation and Study, regions receive the pointer. In Translation, hover shows a tooltip and click opens a details panel. In Study, hover shows nothing and click opens the word-order game. Both panels close on Escape, the close button, or a click outside the panel. A vote writes `local:votes` and sends `rate` to the worker. Display order still follows the provider score.
 
-**Add region** arms draw mode. The overlay outlines existing regions, shows a crosshair, and captures a drag on one artwork image. Escape or **Cancel** leaves draw mode. A rectangle smaller than 8 px on a side is ignored. The drawn box is clamped to that image and stored as 0..1 coordinates. The new-region form requires the original Japanese text. A translation is optional. **Add translation** on an existing region asks only for language and text. The language list is `en`, `es`, and `pt`, defaulting to the first preferred language. The client computes `long_text`, `no_translation`, and `duplicate` flags before submit. Remote submit needs a signed-in session. Mock submit does not.
+**Add region** arms draw mode. The overlay outlines existing regions, shows a crosshair, and captures a drag on one artwork image. Escape or **Cancel** leaves draw mode. A rectangle smaller than 8 px on a side is ignored. The drawn box is clamped to that image and stored as 0..1 coordinates. The new-region form requires the original Japanese text and does not ask for a translation. After the region exists, **Add translation** on that region asks only for language and text. The language list is `en`, `es`, and `pt`, defaulting to the first preferred language. The client computes `long_text`, `no_translation`, and `duplicate` flags before submit. Remote submit needs a signed-in session. Mock submit does not.
 
 A region is drawn only when the image for its `pageIndex` has been collected. On a multi-page post, later pages appear after "Show all". Pixel position is `regionToPixels`: the normalized 0..1 box mapped onto the tracked image content box. Values outside 0..1 are clamped. A zero-size image yields an empty rectangle. `layoutRegions` skips a region whose page is not on the page yet.
 
@@ -106,7 +106,7 @@ The Worker in `worker/` serves:
 - `GET /v1/auth/session`
 - `POST /v1/auth/sign-out`
 
-The POST region and translation routes require a signed-in user. A new region needs `pageIndex`, a box inside 0..1, and `original`. `translation` is optional. Flags are stored as JSON. Unknown flags are dropped. GET routes do not return flags. Apply `pnpm api:migrate:local` again after pulling this step so D1 gains `author_id` and `flags`.
+The POST region and translation routes require a signed-in user. A new region needs `pageIndex`, a box inside 0..1, and `original`. A translation is submitted on the region translations route after the region exists. Flags are stored as JSON. Unknown flags are dropped. GET routes do not return flags. Apply `pnpm api:migrate:local` again after pulling this step so D1 gains `author_id` and `flags`.
 
 D1 stores `users`, `login_codes`, `sessions`, `regions`, and `candidates`. Login codes are HMAC-hashed. Session tokens are stored as SHA-256 hashes. Local development prints the sign-in code to the Wrangler console. A deployed Worker with no mail sender returns `503`. `pnpm api:migrate:local` and `pnpm api:seed:local` prepare local D1 from the same fixtures `MockProvider` uses. Staging and production D1 ids live in `worker/wrangler.toml` after those databases are created with the `apac` location hint. Those ids are resource identifiers and they are committed with the rest of the Wrangler config.
 
@@ -115,7 +115,7 @@ D1 stores `users`, `login_codes`, `sessions`, `regions`, and `candidates`. Login
 - `TextRegion`: id, illust id, page index, a box normalized to 0..1 (`x`, `y`, `width`, `height`), and `original` (the Japanese source text). Pixel position is computed when painting, so resize and zoom stay aligned. Translation mode shows `original` when no listed language has a candidate, and in the click panel.
 - `TranslationCandidate`: id, region id, BCP-47 language, text, score, author id.
 - `Token`: surface text plus whether it belongs to the answer (target) or is a distractor.
-- `TranslationDraft`: either a new region (`kind: 'region'`, illust id, page index, normalized box, original text, optional translation, flags) or a translation for an existing region (`kind: 'translation'`, illust id, region id, language, text, flags).
+- `TranslationDraft`: either a new region (`kind: 'region'`, illust id, page index, normalized box, original text, flags) or a translation for an existing region (`kind: 'translation'`, illust id, region id, language, text, flags).
 - `SubmitResult`: `regionId` and an optional `candidateId`.
 - `UserKnowledge`: `{ entries: [{ text, seen, correct }] }` until step 12 defines tracking.
 

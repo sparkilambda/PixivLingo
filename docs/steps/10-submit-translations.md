@@ -25,7 +25,7 @@
 4. Click **Add region**, drag a rectangle on the image, and submit original text that includes a line break. The form should ask only for the original. The new region should appear. Hover it: the translation is unavailable and the original is shown on two lines.
 5. Scroll the page while the new-region form is open. The form and the pending box should move with the artwork. Click into the original-text field and press the arrow keys. The cursor should move. Pixiv should not change artwork or page.
 6. Click the new region, choose **Add translation**, and submit an English sentence with a line break. Open the panel again and confirm the new candidate is listed on two lines. Also add a translation to a fixture region the same way.
-7. Switch to **Study**. Click a region, choose **Add translation**, and submit. The Study panel should not list other translations while you add one.
+7. Switch to **Study**. Click a region, choose **Add translation**, and submit. The Study panel should not list other translations while you add one. On a region whose picked translation has a line break, **Show answer** should keep that break.
 8. Press Escape while drawing. Draw mode should cancel.
 9. Switch **Data source** to **Remote** with the local API running. Sign out if you are signed in, draw a region, and submit. The form should ask you to sign in from the popup. Sign in, submit again, and confirm the region appears after the refetch.
 10. Switch the popup to **Disabled**. The overlay and **Add region** should disappear.
@@ -50,7 +50,7 @@
 ## Expected results
 
 - A new region is submitted with its original text only. A translation is a later submit on that region.
-- Original and translation text can span more than one line, and the overlay keeps those line breaks.
+- Original and translation text can span more than one line, and the overlay keeps those line breaks, including Study **Show answer**.
 - An existing region can receive another translation in Translation and in Study.
 - The new-region form follows the artwork when the page scrolls.
 - After submit, the overlay refetches and shows the new region or candidate without a full browser restart.

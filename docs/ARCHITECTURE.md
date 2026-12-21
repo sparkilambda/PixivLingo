@@ -131,7 +131,7 @@ The game sits behind interfaces in `src/lib/study/`:
 - `DistractorPicker` chooses extra words. `wordListDistractors` draws from a small common-word list for `en`, `es`, and `pt`. A distractor is similar when it is the same language, is not a copy of an answer word (case-insensitive), is unique, and has a length close to the nearest answer word. Ties follow the injected random source. An unknown language yields no distractors.
 - `Minigame` creates a puzzle and checks an attempt. `wordOrderGame` builds a bank of target tokens plus `clamp(answerLength, 2, 4)` distractors, shuffled. The attempt is the list of bank indexes the user placed. The sentence is right only when those surfaces match the answer words in order. An empty or punctuation-only translation yields no puzzle.
 
-Bank tiles show words only. The answer line attaches the original punctuation to each placed target word. A correct check, and **Show answer**, display the original translation with its symbols.
+Bank tiles show words only. The answer line attaches the original punctuation to each placed target word. A correct check, and **Show answer**, display the original translation with its symbols and line breaks.
 
 If no listed language has a translation, or the picked text has no words, the dialog says there is nothing to practice and shows only the original.
 

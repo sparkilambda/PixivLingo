@@ -209,6 +209,7 @@
 .pixiv-lingo-study-answer {
   margin: 6px 0 0;
   color: #cbd5e1;
+  white-space: pre-wrap;
 }
 
 .pixiv-lingo-add-region {

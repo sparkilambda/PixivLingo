@@ -274,4 +274,32 @@ describe('handleMessage', () => {
   it('ignores an unknown message', async () => {
     expect(await handleMessage(provider, { type: 'ping' })).toBeUndefined();
   });
+
+  it('deletes a mock candidate through the provider', async () => {
+    const mock = new MockProvider();
+    const submitted = await mock.submit({
+      kind: 'translation',
+      illustId: '111',
+      regionId: '111-r1',
+      language: 'en',
+      text: 'Hi',
+      flags: [],
+    });
+
+    expect(
+      await handleMessage(mock, {
+        type: 'deleteCandidate',
+        candidateId: submitted.candidateId,
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it('returns a moderation error for a fixture delete', async () => {
+    expect(
+      await handleMessage(provider, {
+        type: 'deleteCandidate',
+        candidateId: '111-c-en',
+      }),
+    ).toEqual({ ok: false, error: 'forbidden' });
+  });
 });

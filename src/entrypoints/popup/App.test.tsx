@@ -181,6 +181,7 @@ describe('App', () => {
             userId: 'user-1',
             email: 'reader@example.com',
             expiresAt: '2027-01-19T00:00:00.000Z',
+            role: 'user',
           },
         };
       }

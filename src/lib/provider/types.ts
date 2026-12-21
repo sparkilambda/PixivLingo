@@ -1,5 +1,6 @@
 import type {
   RateResult,
+  RestrictionKind,
   SubmitResult,
   TextRegion,
   TranslationCandidate,
@@ -19,5 +20,8 @@ export interface TranslationProvider {
   ): Promise<TranslationCandidate[]>;
   submit(draft: TranslationDraft): Promise<SubmitResult>;
   rate(candidateId: string, value: 1 | -1 | null): Promise<RateResult>;
+  deleteRegion(illustId: string, regionId: string): Promise<void>;
+  deleteCandidate(candidateId: string): Promise<void>;
+  restrictUser(userId: string, kind: RestrictionKind | null): Promise<void>;
   getKnowledge(): Promise<UserKnowledge>;
 }

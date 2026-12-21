@@ -290,6 +290,52 @@ describe('MockProvider', () => {
     ]);
   });
 
+  it('deletes a mock translation and an empty mock region', async () => {
+    const mock = new MockProvider();
+    const region = await mock.submit({
+      kind: 'region',
+      illustId: '111',
+      pageIndex: 0,
+      box: { x: 0.5, y: 0.5, width: 0.2, height: 0.1 },
+      original: '自分',
+      flags: [],
+    });
+    const translation = await mock.submit({
+      kind: 'translation',
+      illustId: '111',
+      regionId: region.regionId,
+      language: 'en',
+      text: 'Mine',
+      flags: [],
+    });
+
+    await expect(
+      mock.deleteRegion('111', region.regionId),
+    ).rejects.toMatchObject({ code: 'has_translations' });
+    await mock.deleteCandidate(translation.candidateId ?? '');
+    expect(await mock.getTranslations('111', region.regionId)).toEqual([]);
+    await mock.deleteRegion('111', region.regionId);
+    expect(
+      (await mock.getRegions('111')).some(
+        (entry) => entry.id === region.regionId,
+      ),
+    ).toBe(false);
+  });
+
+  it('refuses to delete fixture items or restrict a user', async () => {
+    const mock = new MockProvider();
+
+    await expect(mock.deleteCandidate('111-c-en')).rejects.toMatchObject({
+      code: 'forbidden',
+    });
+    await expect(mock.deleteRegion('111', '111-r1')).rejects.toMatchObject({
+      code: 'forbidden',
+    });
+    await expect(mock.restrictUser('user-1', 'ban')).rejects.toMatchObject({
+      code: 'unsupported',
+    });
+  });
+
   it('returns empty knowledge', async () => {
     expect(await provider.getKnowledge()).toEqual({ entries: [] });
   });

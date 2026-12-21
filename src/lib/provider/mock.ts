@@ -9,9 +9,11 @@ import {
   type Votes,
 } from '../storage';
 import {
+  ModerationError,
   RateError,
   SubmitError,
   type RateResult,
+  type RestrictionKind,
   type SubmitResult,
   type TextRegion,
   type TranslationCandidate,
@@ -193,6 +195,7 @@ export class MockProvider implements TranslationProvider {
         pageIndex: draft.pageIndex,
         box: { ...draft.box },
         original,
+        authorId: 'you',
       };
       stored.regions.push(region);
       await this.store.save(stored);
@@ -261,6 +264,71 @@ export class MockProvider implements TranslationProvider {
       stored.candidates.find((candidate) => candidate.id === candidateId) ??
       null
     );
+  }
+
+  async deleteRegion(illustId: string, regionId: string): Promise<void> {
+    const stored = await this.store.load();
+    const storedRegion = stored.regions.find(
+      (region) => region.id === regionId && region.illustId === illustId,
+    );
+    if (storedRegion) {
+      if (storedRegion.authorId !== 'you') {
+        throw new ModerationError('forbidden');
+      }
+      const remaining = await this.getTranslations(illustId, regionId);
+      if (remaining.length > 0) {
+        throw new ModerationError('has_translations');
+      }
+      stored.regions = stored.regions.filter(
+        (region) => region.id !== regionId,
+      );
+      stored.candidates = stored.candidates.filter(
+        (candidate) => candidate.regionId !== regionId,
+      );
+      await this.store.save(stored);
+      return;
+    }
+
+    const fixture = this.posts
+      .get(illustId)
+      ?.regions.find((region) => region.id === regionId);
+    if (!fixture) {
+      throw new ModerationError('not_found');
+    }
+    throw new ModerationError('forbidden');
+  }
+
+  async deleteCandidate(candidateId: string): Promise<void> {
+    const stored = await this.store.load();
+    const storedCandidate = stored.candidates.find(
+      (candidate) => candidate.id === candidateId,
+    );
+    if (storedCandidate) {
+      if (storedCandidate.authorId !== 'you') {
+        throw new ModerationError('forbidden');
+      }
+      stored.candidates = stored.candidates.filter(
+        (candidate) => candidate.id !== candidateId,
+      );
+      await this.store.save(stored);
+      return;
+    }
+
+    for (const post of this.posts.values()) {
+      if (post.candidates.some((candidate) => candidate.id === candidateId)) {
+        throw new ModerationError('forbidden');
+      }
+    }
+    throw new ModerationError('not_found');
+  }
+
+  async restrictUser(
+    userId: string,
+    kind: RestrictionKind | null,
+  ): Promise<void> {
+    void userId;
+    void kind;
+    throw new ModerationError('unsupported');
   }
 
   async getKnowledge(): Promise<UserKnowledge> {

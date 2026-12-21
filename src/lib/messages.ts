@@ -3,12 +3,18 @@ import type { AuthClient, AuthErrorCode, AuthResult } from './auth';
 import type { TranslationProvider } from './provider/types';
 import type { Session, VoteValue } from './storage';
 import {
+  isModerationError,
   isRateError,
   isSubmitError,
   MODERATION_FLAGS,
+  RESTRICTION_KINDS,
+  ROLES,
+  type ModerationErrorCode,
   type ModerationFlag,
   type RateErrorCode,
   type RateResult,
+  type RestrictionKind,
+  type Role,
   type SubmitErrorCode,
   type SubmitResult,
   type TextRegion,
@@ -42,7 +48,28 @@ export type SubmitRequest = {
 };
 
 export type SubmitResponse =
-  { ok: true; value: SubmitResult } | { ok: false; error: SubmitErrorCode };
+  | { ok: true; value: SubmitResult }
+  | { ok: false; error: SubmitErrorCode; until?: string };
+
+export type DeleteRegionRequest = {
+  type: 'deleteRegion';
+  illustId: string;
+  regionId: string;
+};
+
+export type DeleteCandidateRequest = {
+  type: 'deleteCandidate';
+  candidateId: string;
+};
+
+export type RestrictUserRequest = {
+  type: 'restrictUser';
+  userId: string;
+  kind: RestrictionKind | null;
+};
+
+export type ModerationResponse =
+  { ok: true } | { ok: false; error: ModerationErrorCode };
 
 export type AuthRequestCodeRequest = {
   type: 'authRequestCode';
@@ -64,7 +91,13 @@ export type AuthGetSessionRequest = {
 };
 
 export type ProviderRequest =
-  GetRegionsRequest | GetTranslationsRequest | RateRequest | SubmitRequest;
+  | GetRegionsRequest
+  | GetTranslationsRequest
+  | RateRequest
+  | SubmitRequest
+  | DeleteRegionRequest
+  | DeleteCandidateRequest
+  | RestrictUserRequest;
 
 export type AuthRequest =
   | AuthRequestCodeRequest
@@ -77,6 +110,7 @@ export type ProviderResponse =
   | TranslationCandidate[]
   | SubmitResponse
   | RateResponse
+  | ModerationResponse
   | undefined;
 
 export type AuthResponse =
@@ -211,7 +245,8 @@ function isSubmitErrorCode(value: unknown): value is SubmitErrorCode {
     value === 'unauthorized' ||
     value === 'invalid' ||
     value === 'not_found' ||
-    value === 'unavailable'
+    value === 'unavailable' ||
+    value === 'restricted'
   );
 }
 
@@ -220,10 +255,11 @@ function parseSubmitResponse(value: unknown): SubmitResponse {
     return { ok: false, error: 'unavailable' };
   }
   if (!value.ok) {
-    return {
-      ok: false,
-      error: isSubmitErrorCode(value.error) ? value.error : 'unavailable',
-    };
+    const error = isSubmitErrorCode(value.error) ? value.error : 'unavailable';
+    if (error === 'restricted' && typeof value.until === 'string') {
+      return { ok: false, error, until: value.until };
+    }
+    return { ok: false, error };
   }
   if (
     !isRecord(value.value) ||
@@ -283,6 +319,79 @@ function parseRateResponse(value: unknown): RateResponse {
   return { ok: true, value: { counted: value.value.counted } };
 }
 
+function isRestrictionKind(value: unknown): value is RestrictionKind {
+  return RESTRICTION_KINDS.includes(value as RestrictionKind);
+}
+
+export function isDeleteRegionRequest(
+  message: unknown,
+): message is DeleteRegionRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return (
+    message.type === 'deleteRegion' &&
+    typeof message.illustId === 'string' &&
+    typeof message.regionId === 'string'
+  );
+}
+
+export function isDeleteCandidateRequest(
+  message: unknown,
+): message is DeleteCandidateRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return (
+    message.type === 'deleteCandidate' &&
+    typeof message.candidateId === 'string'
+  );
+}
+
+export function isRestrictUserRequest(
+  message: unknown,
+): message is RestrictUserRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return (
+    message.type === 'restrictUser' &&
+    typeof message.userId === 'string' &&
+    (message.kind === null || isRestrictionKind(message.kind))
+  );
+}
+
+function isModerationErrorCode(value: unknown): value is ModerationErrorCode {
+  return (
+    value === 'unauthorized' ||
+    value === 'forbidden' ||
+    value === 'has_translations' ||
+    value === 'not_found' ||
+    value === 'unsupported' ||
+    value === 'unavailable'
+  );
+}
+
+function parseModerationResponse(value: unknown): ModerationResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return {
+      ok: false,
+      error: isModerationErrorCode(value.error) ? value.error : 'unavailable',
+    };
+  }
+  return { ok: true };
+}
+
+function parseRole(value: unknown): Role {
+  return ROLES.includes(value as Role) ? (value as Role) : 'user';
+}
+
 /** Handle a popup auth message. Unknown messages are ignored. */
 export async function handleAuthMessage(
   auth: AuthClient,
@@ -338,9 +447,48 @@ export async function handleMessage(
       const value = await provider.submit(message.draft);
       return { ok: true, value };
     } catch (error) {
+      if (isSubmitError(error) && error.code === 'restricted' && error.until) {
+        return { ok: false, error: error.code, until: error.until };
+      }
       return {
         ok: false,
         error: isSubmitError(error) ? error.code : 'unavailable',
+      };
+    }
+  }
+
+  if (isDeleteRegionRequest(message)) {
+    try {
+      await provider.deleteRegion(message.illustId, message.regionId);
+      return { ok: true };
+    } catch (error) {
+      return {
+        ok: false,
+        error: isModerationError(error) ? error.code : 'unavailable',
+      };
+    }
+  }
+
+  if (isDeleteCandidateRequest(message)) {
+    try {
+      await provider.deleteCandidate(message.candidateId);
+      return { ok: true };
+    } catch (error) {
+      return {
+        ok: false,
+        error: isModerationError(error) ? error.code : 'unavailable',
+      };
+    }
+  }
+
+  if (isRestrictUserRequest(message)) {
+    try {
+      await provider.restrictUser(message.userId, message.kind);
+      return { ok: true };
+    } catch (error) {
+      return {
+        ok: false,
+        error: isModerationError(error) ? error.code : 'unavailable',
       };
     }
   }
@@ -385,6 +533,52 @@ export async function sendSubmit(
       draft,
     } satisfies SubmitRequest);
     return parseSubmitResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function sendDeleteRegion(
+  illustId: string,
+  regionId: string,
+): Promise<ModerationResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'deleteRegion',
+      illustId,
+      regionId,
+    } satisfies DeleteRegionRequest);
+    return parseModerationResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function sendDeleteCandidate(
+  candidateId: string,
+): Promise<ModerationResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'deleteCandidate',
+      candidateId,
+    } satisfies DeleteCandidateRequest);
+    return parseModerationResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function sendRestrictUser(
+  userId: string,
+  kind: RestrictionKind | null,
+): Promise<ModerationResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'restrictUser',
+      userId,
+      kind,
+    } satisfies RestrictUserRequest);
+    return parseModerationResponse(response);
   } catch {
     return { ok: false, error: 'unavailable' };
   }
@@ -477,6 +671,7 @@ export async function verifyAuthCode(
         userId: entry.userId,
         email: entry.email,
         expiresAt: entry.expiresAt,
+        role: parseRole(entry.role),
       };
     });
   } catch {
@@ -513,6 +708,7 @@ export async function requestAuthSession(): Promise<Session | null> {
       userId: response.userId,
       email: response.email,
       expiresAt: response.expiresAt,
+      role: parseRole(response.role),
     };
   } catch {
     return null;

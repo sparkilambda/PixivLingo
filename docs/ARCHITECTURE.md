@@ -1,6 +1,6 @@
 # Architecture
 
-Living overview of PixivLingo. Update this file when a step changes the shape of the extension. The backend choice is [ADR 0004](adr/0004-backend-and-sign-in.md): Cloudflare Workers with D1, email one-time codes, and an Asia-Pacific D1 location hint. The step 09 API, session, and mock/remote setting are [ADR 0005](adr/0005-remote-api-and-sessions.md). Submissions and moderation flags are [ADR 0006](adr/0006-submissions-and-moderation-flags.md). Votes and ranking are [ADR 0007](adr/0007-votes-and-ranking.md).
+Living overview of PixivLingo. Update this file when a step changes the shape of the extension. The backend choice is [ADR 0004](adr/0004-backend-and-sign-in.md): Cloudflare Workers with D1 and an Asia-Pacific D1 location hint. Email-code sign-in is still live until step 14 replaces it with username and password, per [ADR 0009](adr/0009-mail-provider.md). The step 09 API, session, and mock/remote setting are [ADR 0005](adr/0005-remote-api-and-sessions.md). Submissions and moderation flags are [ADR 0006](adr/0006-submissions-and-moderation-flags.md). Votes and ranking are [ADR 0007](adr/0007-votes-and-ranking.md).
 
 ## Modes
 
@@ -110,7 +110,7 @@ The Worker in `worker/` serves:
 
 The POST region and translation routes and the vote routes require a signed-in user. A new region needs `pageIndex`, a box inside 0..1, and `original`. A translation is submitted on the region translations route after the region exists. Flags are stored as JSON. Unknown flags are dropped. GET routes do not return flags. Translation reads compute `upvotes`, `downvotes`, and the Wilson `score` from eligible votes. A signed-in read also returns `myVote`. Apply `pnpm api:migrate:local` again after pulling this step so D1 gains the `votes` table.
 
-D1 stores `users`, `login_codes`, `sessions`, `regions`, `candidates`, and `votes`. Login codes are HMAC-hashed. Session tokens are stored as SHA-256 hashes. Local development prints the sign-in code to the Wrangler console. A deployed Worker with no mail sender returns `503`. `pnpm api:migrate:local` and `pnpm api:seed:local` prepare local D1 from the same fixtures `MockProvider` uses. Staging and production D1 ids live in `worker/wrangler.toml` after those databases are created with the `apac` location hint. Those ids are resource identifiers and they are committed with the rest of the Wrangler config.
+D1 stores `users`, `login_codes`, `sessions`, `regions`, `candidates`, and `votes`. Login codes are HMAC-hashed. Session tokens are stored as SHA-256 hashes. Local development prints the sign-in code to the Wrangler console. A deployed Worker with no mail sender returns `503`. Email-code sign-in is still live until step 14 replaces it with username and password, per [ADR 0009](adr/0009-mail-provider.md). `pnpm api:migrate:local` and `pnpm api:seed:local` prepare local D1 from the same fixtures `MockProvider` uses. Staging and production D1 ids live in `worker/wrangler.toml` after those databases are created with the `apac` location hint. Those ids are resource identifiers and they are committed with the rest of the Wrangler config.
 
 ## Data the overlay needs
 

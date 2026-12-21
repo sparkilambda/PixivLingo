@@ -4,32 +4,32 @@ One branch per step (`step/NN-slug`), cut from `main`. Status words are defined 
 
 The agent writes the validation guide, marks the row **Ready for review**, and stops. You review and may ask for changes while the row stays **Ready for review**. When you ask for the pull request, the agent sets the row to **Done**, then opens the pull request. A further review happens on GitHub, and any changes there are committed while the row stays **Done**. You merge the pull request on GitHub.
 
-| Step                                                                | Branch                        | Status  |
-| ------------------------------------------------------------------- | ----------------------------- | ------- |
-| [00 Bootstrap](#00-bootstrap)                                       | committed on `main`           | Done    |
-| [01 Extension scaffold](#01-extension-scaffold)                     | `step/01-extension-scaffold`  | Done    |
-| [02 Settings and modes](#02-settings-and-modes)                     | `step/02-settings-modes`      | Done    |
-| [03 Pixiv page detection](#03-pixiv-page-detection)                 | `step/03-page-detection`      | Done    |
-| [04 Data model and mock provider](#04-data-model-and-mock-provider) | `step/04-mock-provider`       | Done    |
-| [05 Overlay rendering](#05-overlay-rendering)                       | `step/05-overlay`             | Done    |
-| [06 Translation mode](#06-translation-mode)                         | `step/06-translation-mode`    | Done    |
-| [07 Study mode](#07-study-mode)                                     | `step/07-study-mode`          | Done    |
-| [08 Backend decision](#08-backend-decision)                         | `step/08-backend-decision`    | Done    |
-| [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)     | `step/09-remote-provider`     | Done    |
-| [10 Submit translations](#10-submit-translations)                   | `step/10-submit-translations` | Done    |
-| [11 Ratings and ranking](#11-ratings-and-ranking)                   | `step/11-ratings`             | Done    |
-| [12 Moderation](#12-moderation)                                     | `step/12-moderation`          | Done    |
-| [13 Mail provider decision](#13-mail-provider-decision)             | `step/13-mail-decision`       | Planned |
-| [14 Mail delivery](#14-mail-delivery)                               | `step/14-mail-delivery`       | Planned |
-| [15 Remote-only builds](#15-remote-only-builds)                     | `step/15-remote-only`         | Planned |
-| [16 Popup redesign](#16-popup-redesign)                             | `step/16-popup-redesign`      | Planned |
-| [17 Region panel polish](#17-region-panel-polish)                   | `step/17-region-panel`        | Planned |
-| [18 Region tags](#18-region-tags)                                   | `step/18-region-tags`         | Planned |
-| [19 Display names](#19-display-names)                               | `step/19-display-names`       | Planned |
-| [20 User profiles](#20-user-profiles)                               | `step/20-user-profiles`       | Planned |
-| [21 Extension icon](#21-extension-icon)                             | `step/21-icon`                | Planned |
-| [22 Landing page](#22-landing-page)                                 | `step/22-landing-page`        | Planned |
-| [23 Release prep](#23-release-prep)                                 | `step/23-release`             | Planned |
+| Step                                                                            | Branch                        | Status  |
+| ------------------------------------------------------------------------------- | ----------------------------- | ------- |
+| [00 Bootstrap](#00-bootstrap)                                                   | committed on `main`           | Done    |
+| [01 Extension scaffold](#01-extension-scaffold)                                 | `step/01-extension-scaffold`  | Done    |
+| [02 Settings and modes](#02-settings-and-modes)                                 | `step/02-settings-modes`      | Done    |
+| [03 Pixiv page detection](#03-pixiv-page-detection)                             | `step/03-page-detection`      | Done    |
+| [04 Data model and mock provider](#04-data-model-and-mock-provider)             | `step/04-mock-provider`       | Done    |
+| [05 Overlay rendering](#05-overlay-rendering)                                   | `step/05-overlay`             | Done    |
+| [06 Translation mode](#06-translation-mode)                                     | `step/06-translation-mode`    | Done    |
+| [07 Study mode](#07-study-mode)                                                 | `step/07-study-mode`          | Done    |
+| [08 Backend decision](#08-backend-decision)                                     | `step/08-backend-decision`    | Done    |
+| [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)                 | `step/09-remote-provider`     | Done    |
+| [10 Submit translations](#10-submit-translations)                               | `step/10-submit-translations` | Done    |
+| [11 Ratings and ranking](#11-ratings-and-ranking)                               | `step/11-ratings`             | Done    |
+| [12 Moderation](#12-moderation)                                                 | `step/12-moderation`          | Done    |
+| [13 Mail provider and sign-in decision](#13-mail-provider-and-sign-in-decision) | `step/13-mail-decision`       | Done    |
+| [14 Username and password sign-in](#14-username-and-password-sign-in)           | `step/14-password-sign-in`    | Planned |
+| [15 Remote-only builds](#15-remote-only-builds)                                 | `step/15-remote-only`         | Planned |
+| [16 Popup redesign](#16-popup-redesign)                                         | `step/16-popup-redesign`      | Planned |
+| [17 Region panel polish](#17-region-panel-polish)                               | `step/17-region-panel`        | Planned |
+| [18 Region tags](#18-region-tags)                                               | `step/18-region-tags`         | Planned |
+| [19 Display names](#19-display-names)                                           | `step/19-display-names`       | Planned |
+| [20 User profiles](#20-user-profiles)                                           | `step/20-user-profiles`       | Planned |
+| [21 Extension icon](#21-extension-icon)                                         | `step/21-icon`                | Planned |
+| [22 Landing page](#22-landing-page)                                             | `step/22-landing-page`        | Planned |
+| [23 Release prep](#23-release-prep)                                             | `step/23-release`             | Planned |
 
 ## 00 Bootstrap
 
@@ -188,9 +188,11 @@ Authors can remove their own submissions. Moderators can remove any region or tr
 - Worker tests cover: an author deleting their own candidate, an author blocked from deleting a region that has a candidate, a non-moderator blocked from moderator routes, a timed-out user rejected on submit and accepted once the timeout ends, and deleted rows missing from reads.
 - Disabled mode still does nothing.
 
-## 13 Mail provider decision
+## 13 Mail provider and sign-in decision
 
-An ADR only, like step 08. No application code, no SDK, no account. Sign-in codes cannot reach a real inbox until a provider is chosen. There is no owned domain today.
+An ADR only, like step 08. No application code, no SDK, no account. Sign-in codes cannot reach a real inbox until a provider is chosen. There is no owned domain today. The comparison is [ADR 0009](adr/0009-mail-provider.md).
+
+On 2026-12-21, in the step 13 review, every mail provider and buying a domain were rejected for now. [ADR 0009](adr/0009-mail-provider.md) is **Accepted**: sign-in becomes a username and password, sign-up still requires an unverified email, and an operator resets a forgotten password. Email sign-in stays a future enhancement. Step 14 implements that choice.
 
 **Acceptance**
 
@@ -199,16 +201,24 @@ An ADR only, like step 08. No application code, no SDK, no account. Sign-in code
 - Status stays **Proposed** until you explicitly choose. The agent does not mark it **Accepted**.
 - Step 14 does not start before that acceptance.
 
-## 14 Mail delivery
+## 14 Username and password sign-in
 
-Send the sign-in code through the provider accepted in step 13. Local Wrangler still prints the code to the console.
+Replace email one-time codes with username and password sign-in, as chosen in [ADR 0009](adr/0009-mail-provider.md). Sign-up still collects an email address. No mail is sent. Branch: `step/14-password-sign-in`.
 
 **Acceptance**
 
-- `worker/src/mail.ts` gains a `MailSender` for the accepted provider. The API key is a `wrangler secret`, never committed.
-- Staging and production stop using `MAIL_SENDER = "none"`. A deployed Worker with no sender still returns `503 mail_unavailable`.
-- The plain-text email has the code and an expiry line.
-- Worker tests stub `fetch` (or the binding). No test sends real mail.
+- A migration adds `users.username`: unique, case-insensitive, 3 to 32 characters of `[a-z0-9_]`. It adds `users.password_hash`. It drops the `login_codes` table.
+- Email stays required, trimmed, lowercased, and unverified. It is not unique, so nobody can block someone else's address. Uniqueness waits for confirmation.
+- Password hashing is PBKDF2-SHA256 through Web Crypto, with a per-user salt. The iteration count is stored with the hash. No new dependency. A password is 10 to 128 characters.
+- `POST /v1/auth/sign-up` takes `{ username, email, password }` and returns a session. `POST /v1/auth/sign-in` takes `{ username, password }`. Both replace `/v1/auth/code` and `/v1/auth/verify`.
+- Wrong credentials return a generic `invalid_credentials`. After 5 failed sign-ins, the username is locked for 15 minutes.
+- Sessions are unchanged. The session payload gains `username`.
+- Remove `MailSender`, `MAIL_SENDER`, and the `mail_unavailable` error from the Worker, the popup, and the tests.
+- The popup Account section has sign-in and sign-up forms. `local:pendingSignIn` is removed. The session stores `username` and keeps `email`.
+- A script prints the SQL for a new password hash. The step guide gives the `wrangler d1 execute` command that applies it.
+- Rows without a username cannot sign in. The step guide says so; deployed environments never had working sign-in.
+- An ADR records the API contract and the hashing parameters, and supersedes the auth parts of [ADR 0005](adr/0005-remote-api-and-sessions.md).
+- Worker tests cover sign-up, a duplicate username, a wrong password, lockout and expiry, sign-in, session, and sign-out.
 
 ## 15 Remote-only builds
 
@@ -259,13 +269,14 @@ A region can be labelled by the kind of text it holds.
 
 ## 19 Display names
 
-A signed-in user picks a public display name. Translations show that name instead of the raw user id.
+A signed-in user can pick a public display name. Until they do, translations show the username.
 
 **Acceptance**
 
 - A migration adds a unique `display_name` to `users`, with length and character-set rules.
-- After the first sign-in, the user picks a name in the popup Account section. Submitting is blocked until a name is set.
-- Reads return the author's display name instead of the raw `authorId`. The panel shows that name.
+- The username is the default display name until the user chooses another.
+- The popup Account section lets the user set that name. Submitting is allowed before they do.
+- Reads return the author's display name, or the username when none is set, instead of the raw `authorId`. The panel shows that name.
 - Changing a name is rate limited, or added as a follow-up. The step decides which.
 
 ## 20 User profiles
@@ -306,7 +317,7 @@ Store packaging. No new product behavior. Icons come from step 21. The privacy p
 
 **Acceptance**
 
-- A short store description, and a privacy policy that matches what the extension actually stores and sends, including the mail provider and display names.
+- A short store description, and a privacy policy that matches what the extension actually stores and sends, including the stored email address, password hashes, and display names.
 - Chrome and Firefox packages build with a version number.
 - The step guide lists the store fields you still have to paste in by hand.
 
@@ -321,13 +332,16 @@ Not scheduled. Do not open a branch for these.
 - Game sessions built from posts the user selects, leveled to their knowledge, with progression.
 - Shareable tracks: a named list of posts someone else can play.
 - More minigames behind the `Minigame` interface.
+- Email sign-in, account confirmation, and self-service password recovery. Needs a mail provider and a domain; [ADR 0009](adr/0009-mail-provider.md) keeps the comparison.
 
 ## Follow-ups
 
 - Building the Japanese sentence in Study (needs a Japanese tokenizer).
 - Distractors drawn from other regions or from the user's level (Future: user knowledge tracking).
-- A custom API domain. Step 13 may make a domain necessary for sending sign-in codes.
-- IP rate limiting on the Worker, beyond the per-email code throttle.
+- A custom API domain. Sign-in no longer needs a domain; [ADR 0009](adr/0009-mail-provider.md) rejected buying one for now.
+- IP rate limiting on the Worker.
+- IP rate limiting on sign-up.
+- Changing username, email, or password from the popup.
 - OAuth sign-in, if a later step adds it. ADR 0004 leaves that option open and does not add the `identity` permission.
 - Editing a user's own submissions.
 - Server-side duplicate detection, beyond the client `duplicate` flag.
@@ -351,5 +365,5 @@ Not scheduled. Do not open a branch for these.
 ## Open items
 
 - The GitHub remote is `origin`. `.github/workflows/ci.yml` runs after the branch is pushed. Local checks still run.
-- [ADR 0004](adr/0004-backend-and-sign-in.md) is **Accepted**: Cloudflare Workers with D1, email one-time codes, signed-out reads, and an Asia-Pacific D1 location hint. Step 09 implements that choice.
-- There is no owned domain today. The landing page stays on `github.io` and the API stays on `workers.dev` until a domain exists. Step 13 may require buying one for mail.
+- [ADR 0004](adr/0004-backend-and-sign-in.md) is **Accepted**: Cloudflare Workers with D1, signed-out reads, and an Asia-Pacific D1 location hint. Step 09 implements that choice. The email one-time code in that record is superseded by [ADR 0009](adr/0009-mail-provider.md).
+- There is no owned domain today. No domain is needed for sign-in. The landing page stays on `github.io` and the API stays on `workers.dev` until a domain exists. Mail and email sign-in are future work; [ADR 0009](adr/0009-mail-provider.md) keeps the comparison.

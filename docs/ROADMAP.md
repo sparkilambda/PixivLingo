@@ -18,8 +18,9 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 | [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)     | `step/09-remote-provider`     | Done    |
 | [10 Submit translations](#10-submit-translations)                   | `step/10-submit-translations` | Done    |
 | [11 Ratings and ranking](#11-ratings-and-ranking)                   | `step/11-ratings`             | Planned |
-| [12 User knowledge tracking](#12-user-knowledge-tracking)           | `step/12-knowledge`           | Planned |
-| [13 Release prep](#13-release-prep)                                 | `step/13-release`             | Planned |
+| [12 Moderation](#12-moderation)                                     | `step/12-moderation`          | Planned |
+| [13 User knowledge tracking](#13-user-knowledge-tracking)           | `step/13-knowledge`           | Planned |
+| [14 Release prep](#14-release-prep)                                 | `step/14-release`             | Planned |
 
 ## 00 Bootstrap
 
@@ -149,7 +150,7 @@ A user can draw a new region and submit its original text, then add a translatio
 - Submission goes through `TranslationProvider.submit`. On success the content script refetches from the provider, and the new region or candidate appears without a page reload.
 - Mock stores submissions in `local:mockSubmissions` and merges them into mock reads. Mock does not require sign-in.
 - Remote submit requires a signed-in user. A signed-out user is told to sign in from the popup.
-- The client computes moderation flags (`long_text`, `no_translation`, `duplicate`). The server validates the list, drops unknown values, and stores it. Flags are not returned on reads. Full moderation is a follow-up.
+- The client computes moderation flags (`long_text`, `no_translation`, `duplicate`). The server validates the list, drops unknown values, and stores it. Flags are not returned on reads. Moderation is step 12.
 - Disabled mode still does nothing.
 
 ## 11 Ratings and ranking
@@ -162,7 +163,23 @@ Votes stick and change order.
 - Score is a documented function of votes (record it in the step guide). The click panel orders by that score.
 - A unit test covers a tie and a changed vote.
 
-## 12 User knowledge tracking
+## 12 Moderation
+
+Authors can remove their own submissions. Moderators can remove any region or translation and can stop a user from submitting. Record roles, deletion, and restrictions in ADR 0007.
+
+**Acceptance**
+
+- `users` gets a `role` column (`user` by default, or `moderator`). There is no UI for promoting anyone. The step guide gives the `wrangler d1 execute` command that makes a user a moderator. The session response includes the user's id and role.
+- Deletion is a soft delete: `deleted_at` and `deleted_by` on regions and candidates. Reads, ranking, and votes ignore deleted rows. A `moderation_actions` table records who did what, to which target, and when.
+- An author can delete their own translation candidate. An author can delete their own region only while it has no undeleted candidates from anyone. The Worker enforces both rules, and the UI only shows **Delete** when it's allowed.
+- A moderator can delete any candidate, and can delete any region. Deleting a region hides all of its candidates.
+- A moderator can time out a user (1 day or 7 days) or ban them, and can lift either one. A timed-out or banned user can still read and vote, but region and translation submissions get a 403 with the end time (or "permanent"). The submit form shows that message.
+- The Translation click panel shows **Delete** on candidates and on the region when allowed. For moderators it also shows **Time out** and **Ban** next to each candidate's author. The Study panel shows only the author's own **Delete** actions, and it never reveals other translations.
+- `TranslationProvider` gains `deleteRegion`, `deleteCandidate`, and `restrictUser`. Mock can delete items in `local:mockSubmissions`, which it treats as the local user's own. Moderator actions are remote only.
+- Worker tests cover: an author deleting their own candidate, an author blocked from deleting a region that has a candidate, a non-moderator blocked from moderator routes, a timed-out user rejected on submit and accepted once the timeout ends, and deleted rows missing from reads.
+- Disabled mode still does nothing.
+
+## 13 User knowledge tracking
 
 Study results become a local-or-remote picture of what the user knows.
 
@@ -172,7 +189,7 @@ Study results become a local-or-remote picture of what the user knows.
 - A small spaced-repetition rule schedules the next time a phrase is a good prompt. Document the rule in the step guide.
 - Distractor difficulty uses that level. A unit test shows an easier user gets easier distractors.
 
-## 13 Release prep
+## 14 Release prep
 
 Store packaging. No new product behavior.
 
@@ -193,16 +210,20 @@ Not scheduled. Do not open a branch for these.
 ## Follow-ups
 
 - Building the Japanese sentence in Study (needs a Japanese tokenizer).
-- Distractors drawn from other regions or from the user's level (step 12).
+- Distractors drawn from other regions or from the user's level (step 13).
 - A custom API domain, and the transactional mail provider for email sign-in codes.
 - IP rate limiting on the Worker, beyond the per-email code throttle.
 - Making Remote the default data source at release, once a production API URL is part of the store build.
 - OAuth sign-in, if a later step adds it. ADR 0004 leaves that option open and does not add the `identity` permission.
-- Editing or deleting a user's own submissions.
+- Editing a user's own submissions.
 - Server-side duplicate detection, beyond the client `duplicate` flag.
 - A moderation queue or review UI for flagged submissions.
 - Submission rate limiting on the Worker.
 - Resizing or moving a drawn box after it is submitted.
+- A UI for promoting moderators.
+- Restricting voting as well as submitting.
+- Appeals or notifying restricted users.
+- Hard-deleting or purging soft-deleted rows.
 
 ## Open items
 

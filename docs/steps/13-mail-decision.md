@@ -1,7 +1,7 @@
 # Step 13: Mail provider and sign-in decision
 
 - Branch: `step/13-mail-decision`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 
@@ -22,7 +22,7 @@
 1. Read [ADR 0009](../adr/0009-mail-provider.md). Confirm **Status** is **Accepted**, and that **Decision** rejects every provider and buying a domain, chooses username and password, requires an unverified email, and leaves forgotten-password reset to an operator.
 2. Confirm the options still include Resend, Cloudflare Email Service, Amazon SES, Postmark, and Brevo, and that the registrar table is still there for a later mail step.
 3. Read [ADR 0004](../adr/0004-backend-and-sign-in.md). Confirm the Status block and the sign-in bullet both say the sign-in method is superseded by ADR 0009 (2026-12-21).
-4. Read [ROADMAP.md](../ROADMAP.md). Confirm step 13 is **Ready for review**, and that step 14 is **Username and password sign-in** on `step/14-password-sign-in`.
+4. Read [ROADMAP.md](../ROADMAP.md). Confirm step 13 is **Done**, and that step 14 is **Username and password sign-in** on `step/14-password-sign-in`.
 5. Optional: `pnpm build`, load `.output/chrome-mv3` unpacked, and confirm the popup and artwork overlay still behave as in step 12. The manifest should still request only `storage` plus the Worker host when `WXT_API_BASE_URL` is set.
 6. Optional: with the popup on Remote against a deployed Worker, request a sign-in code. The popup should still say that sign-in mail is not configured. Step 14 replaces that path.
 
@@ -40,7 +40,7 @@ Not applicable. This step does not touch Pixiv.
 
 - ADR 0009 is **Accepted**. Every provider is rejected. Sign-in is username and password.
 - ADR 0004 carries the supersede note.
-- The roadmap row for step 13 is **Ready for review**. Step 14 is the password step and stays **Planned**.
+- The roadmap row for step 13 is **Done**. Step 14 is the password step and stays **Planned**.
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm build:firefox` exit 0.
 - The built extension is unchanged from step 12.
 - A deployed Worker still returns mail unavailable for `POST /v1/auth/code` until step 14.

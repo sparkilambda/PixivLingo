@@ -1,7 +1,7 @@
 # Step 11: Ratings and ranking
 
 - Branch: `step/11-ratings`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

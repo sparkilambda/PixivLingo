@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LANGUAGES, type LanguageCode } from '../../lib/storage';
 import type { Rect } from '../geometry';
+import { bindOverlayKeyboardIsolation } from './keyboard';
 
 export type SubmitFormKind = 'region' | 'translation';
 
@@ -33,6 +34,7 @@ export function SubmitForm({
   const [language, setLanguage] = useState<LanguageCode>(defaultLanguage);
   const [text, setText] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const width = 280;
   const left = Math.max(
@@ -42,8 +44,17 @@ export function SubmitForm({
   const top = Math.max(8, box.y + box.height);
   const shownError = localError ?? error;
 
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form) {
+      return;
+    }
+    return bindOverlayKeyboardIsolation(form);
+  }, []);
+
   return (
     <form
+      ref={formRef}
       className="pixiv-lingo-panel pixiv-lingo-submit"
       aria-label={kind === 'region' ? 'Add region' : 'Add translation'}
       style={{ left, top, width }}

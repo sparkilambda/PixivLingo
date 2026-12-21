@@ -319,6 +319,37 @@ describe('Overlay', () => {
     });
   });
 
+  it('keeps arrow keys inside the new region editor', () => {
+    const onPageKey = vi.fn();
+    document.addEventListener('keydown', onPageKey);
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="translation"
+        languages={['en']}
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        draft={{
+          kind: 'region',
+          pageIndex: 0,
+          box: { x: 0.05, y: 0.05, width: 0.2, height: 0.1 },
+        }}
+        onSubmit={() => undefined}
+        onCancelSubmit={() => undefined}
+      />,
+    );
+
+    fireEvent.keyDown(screen.getByLabelText('Original text'), {
+      key: 'ArrowLeft',
+    });
+    fireEvent.keyDown(screen.getByLabelText('Original text'), {
+      key: 'ArrowDown',
+    });
+
+    expect(onPageKey).not.toHaveBeenCalled();
+    document.removeEventListener('keydown', onPageKey);
+  });
+
   it('moves the new region form when the page box changes', () => {
     const { rerender } = render(
       <Overlay

@@ -23,7 +23,7 @@
 2. Open the popup and set **Translation**. Leave **Data source** on **Mock**.
 3. Open `https://www.pixiv.net/en/artworks/127177883`. Confirm **Add region** is visible.
 4. Click **Add region**, drag a rectangle on the image, and submit the original text. The form should ask only for the original. The new region should appear. Hover it: the translation is unavailable and the original is shown.
-5. Scroll the page while the new-region form is open. The form and the pending box should move with the artwork.
+5. Scroll the page while the new-region form is open. The form and the pending box should move with the artwork. Click into the original-text field and press the arrow keys. The cursor should move. Pixiv should not change artwork or page.
 6. Click the new region, choose **Add translation**, and submit an English sentence. Open the panel again and confirm the new candidate is listed. Also add a translation to a fixture region the same way.
 7. Switch to **Study**. Click a region, choose **Add translation**, and submit. The Study panel should not list other translations while you add one.
 8. Press Escape while drawing. Draw mode should cancel.
@@ -36,7 +36,7 @@
 1. `pnpm build:firefox`.
 2. Open `about:debugging#/runtime/this-firefox`.
 3. Choose **Load Temporary Add-on** and select `.output/firefox-mv2/manifest.json`.
-4. Repeat the Chrome checks: draw a region with only the original, scroll while the form is open, add a translation after the region exists, Study **Add translation**, Escape cancels drawing, Remote asks for sign-in, and Disabled draws nothing.
+4. Repeat the Chrome checks: draw a region with only the original, scroll while the form is open, arrow keys stay in the text field, add a translation after the region exists, Study **Add translation**, Escape cancels drawing, Remote asks for sign-in, and Disabled draws nothing.
 5. Firefox may warn that the add-on has no extension id, and the production build logs a data-collection warning. Temporary loading should still succeed.
 
 ## Pixiv URLs

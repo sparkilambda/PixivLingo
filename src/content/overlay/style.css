@@ -69,6 +69,7 @@
 .pixiv-lingo-original {
   margin: 0;
   color: #cbd5e1;
+  white-space: pre-wrap;
 }
 
 .pixiv-lingo-panel-header {
@@ -112,9 +113,11 @@
   gap: 2px;
 }
 
+.pixiv-lingo-tooltip-text,
 .pixiv-lingo-candidate-text {
   margin: 0;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .pixiv-lingo-shown .pixiv-lingo-candidate-text {

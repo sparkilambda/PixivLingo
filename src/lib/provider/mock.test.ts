@@ -132,6 +132,38 @@ describe('MockProvider', () => {
     expect(await mock.getTranslations('111', result.regionId)).toEqual([]);
   });
 
+  it('stores line breaks in the original and translation', async () => {
+    const mock = new MockProvider();
+    const region = await mock.submit({
+      kind: 'region',
+      illustId: '111',
+      pageIndex: 0,
+      box: { x: 0.5, y: 0.5, width: 0.2, height: 0.1 },
+      original: 'こん\nにちは',
+      flags: [],
+    });
+    await mock.submit({
+      kind: 'translation',
+      illustId: '111',
+      regionId: region.regionId,
+      language: 'en',
+      text: 'Hello\nthere',
+      flags: [],
+    });
+
+    expect(await mock.getRegions('111')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: region.regionId,
+          original: 'こん\nにちは',
+        }),
+      ]),
+    );
+    expect(await mock.getTranslations('111', region.regionId)).toEqual([
+      expect.objectContaining({ text: 'Hello\nthere' }),
+    ]);
+  });
+
   it('adds a candidate to a fixture region', async () => {
     const mock = new MockProvider();
     const result = await mock.submit({

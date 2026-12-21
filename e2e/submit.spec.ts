@@ -79,14 +79,20 @@ test('draws a region and submits only the original text', async ({
   await expect(pixiv.locator('body')).not.toHaveAttribute(
     'data-pixiv-shortcut',
   );
-  await original.fill('さようなら');
+  await original.fill('こん');
+  await pixiv.keyboard.press('Enter');
+  await pixiv.keyboard.type('にちは');
+  await expect(original).toHaveValue('こん\nにちは');
   await form.getByRole('button', { name: 'Submit' }).click();
 
   await expect(pixiv.locator('[data-region-id^="mock-r-"]')).toHaveCount(1);
   await pixiv.locator('[data-region-id^="mock-r-"]').click();
-  await expect(
-    pixiv.getByRole('dialog', { name: 'Translation details' }),
-  ).toContainText('さようなら');
+  const details = pixiv.getByRole('dialog', { name: 'Translation details' });
+  const shownOriginal = details.locator('.pixiv-lingo-original');
+  await expect(shownOriginal).toHaveCSS('white-space', 'pre-wrap');
+  expect(await shownOriginal.evaluate((node) => node.textContent)).toBe(
+    'こん\nにちは',
+  );
 });
 
 test('adds a translation to an existing region in Translation mode', async ({
@@ -119,11 +125,20 @@ test('adds a translation to an existing region in Translation mode', async ({
   await expect(pixiv.locator('body')).not.toHaveAttribute(
     'data-pixiv-shortcut',
   );
-  await translation.fill('Hi there');
+  await translation.fill('Hi');
+  await pixiv.keyboard.press('Enter');
+  await pixiv.keyboard.type('there');
+  await expect(translation).toHaveValue('Hi\nthere');
   await form.getByRole('button', { name: 'Submit' }).click();
 
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText('Hi there');
+  const shownTranslation = dialog.locator(
+    '[data-candidate-id^="mock-c-"] .pixiv-lingo-candidate-text',
+  );
+  await expect(shownTranslation).toHaveCSS('white-space', 'pre-wrap');
+  expect(await shownTranslation.evaluate((node) => node.textContent)).toBe(
+    'Hi\nthere',
+  );
 });
 
 test('adds a translation to an existing region in Study mode', async ({

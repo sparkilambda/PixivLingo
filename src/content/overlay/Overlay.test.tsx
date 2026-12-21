@@ -319,6 +319,61 @@ describe('Overlay', () => {
     });
   });
 
+  it('submits a multiline original for a new region', () => {
+    const onSubmit = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="translation"
+        languages={['en']}
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        draft={{
+          kind: 'region',
+          pageIndex: 0,
+          box: { x: 0.05, y: 0.05, width: 0.2, height: 0.1 },
+        }}
+        onSubmit={onSubmit}
+        onCancelSubmit={() => undefined}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText('Original text'), {
+      target: { value: 'こんにちは\n世界' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(onSubmit).toHaveBeenCalledWith({
+      original: 'こんにちは\n世界',
+      language: 'en',
+      text: '',
+    });
+  });
+
+  it('shows line breaks in the original and translation', () => {
+    render(
+      <Overlay
+        regions={[{ ...regions[0]!, original: 'こん\nにちは' }]}
+        debug={false}
+        ui="translation"
+        languages={['en']}
+        translations={{
+          '111-r1': [{ ...candidates[0]!, text: 'Hello\nthere' }],
+        }}
+        openRegionId="111-r1"
+        onClose={() => undefined}
+        onVote={() => undefined}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Translation details' });
+    expect(dialog.querySelector('.pixiv-lingo-original')?.textContent).toBe(
+      'こん\nにちは',
+    );
+    expect(
+      dialog.querySelector('.pixiv-lingo-candidate-text')?.textContent,
+    ).toBe('Hello\nthere');
+  });
+
   it('keeps arrow keys inside the new region editor', () => {
     const onPageKey = vi.fn();
     document.addEventListener('keydown', onPageKey);

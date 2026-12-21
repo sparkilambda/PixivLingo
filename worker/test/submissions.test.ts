@@ -112,6 +112,39 @@ describe('submissions API', () => {
     expect(await translations.json()).toEqual([]);
   });
 
+  it('stores line breaks in the original and translation', async () => {
+    const created = await postJson('/v1/illusts/333/regions', {
+      pageIndex: 0,
+      box: { x: 0.2, y: 0.3, width: 0.25, height: 0.1 },
+      original: 'こん\nにちは',
+      flags: ['no_translation'],
+    });
+    const body = (await created.json()) as { regionId: string };
+    expect(created.status).toBe(201);
+
+    const translated = await postJson(
+      `/v1/illusts/333/regions/${body.regionId}/translations`,
+      { language: 'en', text: 'Hello\nthere', flags: [] },
+    );
+    expect(translated.status).toBe(201);
+
+    const regions = await fetchWorker('/v1/illusts/333/regions');
+    const list = (await regions.json()) as Array<{
+      id: string;
+      original: string;
+    }>;
+    expect(list.find((region) => region.id === body.regionId)?.original).toBe(
+      'こん\nにちは',
+    );
+
+    const translations = await fetchWorker(
+      `/v1/illusts/333/regions/${body.regionId}/translations`,
+    );
+    expect(await translations.json()).toEqual([
+      expect.objectContaining({ text: 'Hello\nthere' }),
+    ]);
+  });
+
   it('rejects a translation on the region create route', async () => {
     const response = await postJson('/v1/illusts/333/regions', {
       pageIndex: 0,

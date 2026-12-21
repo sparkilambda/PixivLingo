@@ -89,6 +89,7 @@ export function SubmitForm({
           Original text
           <textarea
             aria-label="Original text"
+            rows={3}
             value={original}
             onChange={(event) => {
               setOriginal(event.target.value);
@@ -117,6 +118,7 @@ export function SubmitForm({
             Translation
             <textarea
               aria-label="Translation"
+              rows={3}
               value={text}
               onChange={(event) => {
                 setText(event.target.value);

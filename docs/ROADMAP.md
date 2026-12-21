@@ -19,8 +19,17 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 | [10 Submit translations](#10-submit-translations)                   | `step/10-submit-translations` | Done    |
 | [11 Ratings and ranking](#11-ratings-and-ranking)                   | `step/11-ratings`             | Done    |
 | [12 Moderation](#12-moderation)                                     | `step/12-moderation`          | Done    |
-| [13 User knowledge tracking](#13-user-knowledge-tracking)           | `step/13-knowledge`           | Planned |
-| [14 Release prep](#14-release-prep)                                 | `step/14-release`             | Planned |
+| [13 Mail provider decision](#13-mail-provider-decision)             | `step/13-mail-decision`       | Planned |
+| [14 Mail delivery](#14-mail-delivery)                               | `step/14-mail-delivery`       | Planned |
+| [15 Remote-only builds](#15-remote-only-builds)                     | `step/15-remote-only`         | Planned |
+| [16 Popup redesign](#16-popup-redesign)                             | `step/16-popup-redesign`      | Planned |
+| [17 Region panel polish](#17-region-panel-polish)                   | `step/17-region-panel`        | Planned |
+| [18 Region tags](#18-region-tags)                                   | `step/18-region-tags`         | Planned |
+| [19 Display names](#19-display-names)                               | `step/19-display-names`       | Planned |
+| [20 User profiles](#20-user-profiles)                               | `step/20-user-profiles`       | Planned |
+| [21 Extension icon](#21-extension-icon)                             | `step/21-icon`                | Planned |
+| [22 Landing page](#22-landing-page)                                 | `step/22-landing-page`        | Planned |
+| [23 Release prep](#23-release-prep)                                 | `step/23-release`             | Planned |
 
 ## 00 Bootstrap
 
@@ -179,23 +188,125 @@ Authors can remove their own submissions. Moderators can remove any region or tr
 - Worker tests cover: an author deleting their own candidate, an author blocked from deleting a region that has a candidate, a non-moderator blocked from moderator routes, a timed-out user rejected on submit and accepted once the timeout ends, and deleted rows missing from reads.
 - Disabled mode still does nothing.
 
-## 13 User knowledge tracking
+## 13 Mail provider decision
 
-Study results become a local-or-remote picture of what the user knows.
-
-**Acceptance**
-
-- Word-order results update per-word and per-phrase stats through `getKnowledge` and a write method added in this step.
-- A small spaced-repetition rule schedules the next time a phrase is a good prompt. Document the rule in the step guide.
-- Distractor difficulty uses that level. A unit test shows an easier user gets easier distractors.
-
-## 14 Release prep
-
-Store packaging. No new product behavior.
+An ADR only, like step 08. No application code, no SDK, no account. Sign-in codes cannot reach a real inbox until a provider is chosen. There is no owned domain today.
 
 **Acceptance**
 
-- Icons, a short store description, and a privacy policy that matches what the extension actually stores and sends.
+- `docs/adr/` compares Resend, Cloudflare Email Service, Amazon SES, and Postmark. For each one, cover the free tier, how a Worker calls it (HTTP or a binding), and what it needs without an owned domain.
+- If every reliable option needs a verified domain, the ADR says so, and buying one becomes part of the decision.
+- Status stays **Proposed** until you explicitly choose. The agent does not mark it **Accepted**.
+- Step 14 does not start before that acceptance.
+
+## 14 Mail delivery
+
+Send the sign-in code through the provider accepted in step 13. Local Wrangler still prints the code to the console.
+
+**Acceptance**
+
+- `worker/src/mail.ts` gains a `MailSender` for the accepted provider. The API key is a `wrangler secret`, never committed.
+- Staging and production stop using `MAIL_SENDER = "none"`. A deployed Worker with no sender still returns `503 mail_unavailable`.
+- The plain-text email has the code and an expiry line.
+- Worker tests stub `fetch` (or the binding). No test sends real mail.
+
+## 15 Remote-only builds
+
+Production builds always talk to the Worker. Mock stays available for unit tests, e2e, and local review through a compile-time flag. A new ADR supersedes the mock/remote setting in [ADR 0005](adr/0005-remote-api-and-sessions.md).
+
+**Acceptance**
+
+- `pnpm build` and `pnpm build:firefox` fail when `WXT_API_BASE_URL` is unset.
+- `src/lib/provider/select.ts` picks `MockProvider` only when a compile-time flag (for example `WXT_USE_MOCK`) is on, so `MockProvider` and the fixtures are left out of production bundles.
+- Unit tests and e2e, including `e2e/submit.spec.ts`, keep using mock through that flag.
+- The `providerSource` storage item and the popup **Data source** fieldset are gone.
+- A check confirms that `.output/chrome-mv3` and `.output/firefox-mv2` contain no fixture marker.
+- The stack note in `AGENTS.md` matches the new default.
+
+## 16 Popup redesign
+
+The popup is easier to scan. Languages are an ordered list the user can search, add, reorder, and remove. Region boxes stay visible without a debug toggle.
+
+**Acceptance**
+
+- The popup has clear sections: Mode, Languages, and Account.
+- Languages is an ordered list. A search box adds a language from a shared catalogue, using names from `Intl.DisplayNames`. Each row can move up or down (drag plus keyboard buttons) and has a remove button. At least one language stays. The default is English.
+- The same catalogue replaces the fixed `en` / `es` / `pt` list in `src/lib/storage.ts`, feeds the submit-form picker, and drives Worker language validation.
+- The Debug overlay toggle and the `debugOverlay` storage item are gone.
+- In Translation and Study, every region draws a faint thin outline that gets stronger on hover or focus, with no ids. Disabled mode still draws nothing.
+
+## 17 Region panel polish
+
+The Translation click panel stays readable when a region has many candidates. Errors sit next to the action that caused them.
+
+**Acceptance**
+
+- Each candidate in `TranslationPanel.tsx` is a separated card showing the language tag, author, and score.
+- Pagination shows a fixed page size (for example 3 candidates) with previous and next buttons and "page x of y". The shown translation is always first on page 1. The step 06 ordering is kept.
+- Vote, delete, and sign-in errors appear inside the card that triggered them, not at the top of the panel.
+- Study mode still never reveals other translations.
+
+## 18 Region tags
+
+A region can be labelled by the kind of text it holds.
+
+**Acceptance**
+
+- A migration adds a nullable `tag` column to regions. The fixed set is `speech`, `thought`, `narration`, `onomatopoeia`, `sound_effect`, `sign`, and `other`. Existing rows are untagged.
+- The new-region form picks a tag. The panel shows the tag as a chip.
+- The Worker validates the tag. Mock supports it.
+- Disabled mode still does nothing.
+
+## 19 Display names
+
+A signed-in user picks a public display name. Translations show that name instead of the raw user id.
+
+**Acceptance**
+
+- A migration adds a unique `display_name` to `users`, with length and character-set rules.
+- After the first sign-in, the user picks a name in the popup Account section. Submitting is blocked until a name is set.
+- Reads return the author's display name instead of the raw `authorId`. The panel shows that name.
+- Changing a name is rate limited, or added as a follow-up. The step decides which.
+
+## 20 User profiles
+
+A profile page is visible only to that user and to moderators. Moderator timeout, ban, and lift move off the Translation panel.
+
+**Acceptance**
+
+- A new unlisted extension page, `profile.html`, opens in a tab.
+- `GET /users/:id/profile` returns 403 unless the caller is that user or a moderator. The response has the name, join date, counts of regions and translations, and a recent-activity list that links to artworks.
+- The popup links to **My profile**. For moderators, the author name in the panel opens that user's profile.
+- The time out, ban, and lift actions move from the panel to the profile, which also shows the current restriction.
+- [ADR 0008](adr/0008-roles-deletion-and-restrictions.md) gets an addendum for the new placement of those actions.
+- Study still has no delete or moderator actions.
+
+## 21 Extension icon
+
+The extension has an icon in the toolbar, the store listing, and the popup.
+
+**Acceptance**
+
+- An SVG source and PNG sizes 16, 32, 48, and 128, wired through WXT.
+- The popup header uses the same icon.
+
+## 22 Landing page
+
+A public site on GitHub Pages introduces the extension and hosts the privacy policy the stores will link to.
+
+**Acceptance**
+
+- A static `site/` (plain HTML and CSS, no new framework) deploys with a GitHub Actions Pages workflow on `*.github.io`.
+- The site has the pitch, screenshots without Pixiv images, install links (placeholders until the store listing exists), and a **privacy policy** page.
+- Screenshots do not re-host Pixiv images.
+
+## 23 Release prep
+
+Store packaging. No new product behavior. Icons come from step 21. The privacy policy comes from step 22.
+
+**Acceptance**
+
+- A short store description, and a privacy policy that matches what the extension actually stores and sends, including the mail provider and display names.
 - Chrome and Firefox packages build with a version number.
 - The step guide lists the store fields you still have to paste in by hand.
 
@@ -203,6 +314,10 @@ Store packaging. No new product behavior.
 
 Not scheduled. Do not open a branch for these.
 
+- User knowledge tracking. Study results become a local-or-remote picture of what the user knows.
+  - Word-order results update per-word and per-phrase stats through `getKnowledge` and a write method.
+  - A small spaced-repetition rule schedules the next time a phrase is a good prompt.
+  - Distractor difficulty uses that level. A unit test shows an easier user gets easier distractors.
 - Game sessions built from posts the user selects, leveled to their knowledge, with progression.
 - Shareable tracks: a named list of posts someone else can play.
 - More minigames behind the `Minigame` interface.
@@ -210,10 +325,9 @@ Not scheduled. Do not open a branch for these.
 ## Follow-ups
 
 - Building the Japanese sentence in Study (needs a Japanese tokenizer).
-- Distractors drawn from other regions or from the user's level (step 13).
-- A custom API domain, and the transactional mail provider for email sign-in codes.
+- Distractors drawn from other regions or from the user's level (Future: user knowledge tracking).
+- A custom API domain. Step 13 may make a domain necessary for sending sign-in codes.
 - IP rate limiting on the Worker, beyond the per-email code throttle.
-- Making Remote the default data source at release, once a production API URL is part of the store build.
 - OAuth sign-in, if a later step adds it. ADR 0004 leaves that option open and does not add the `identity` permission.
 - Editing a user's own submissions.
 - Server-side duplicate detection, beyond the client `duplicate` flag.
@@ -231,8 +345,11 @@ Not scheduled. Do not open a branch for these.
 - Restoring (undeleting) soft-deleted items.
 - A viewer for the `moderation_actions` log.
 - Refreshing the session role without reopening the popup.
+- Changing a region tag after the region is created.
+- Moderators re-tagging regions.
 
 ## Open items
 
 - The GitHub remote is `origin`. `.github/workflows/ci.yml` runs after the branch is pushed. Local checks still run.
 - [ADR 0004](adr/0004-backend-and-sign-in.md) is **Accepted**: Cloudflare Workers with D1, email one-time codes, signed-out reads, and an Asia-Pacific D1 location hint. Step 09 implements that choice.
+- There is no owned domain today. The landing page stays on `github.io` and the API stays on `workers.dev` until a domain exists. Step 13 may require buying one for mail.

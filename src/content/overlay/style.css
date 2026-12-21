@@ -79,6 +79,33 @@
   gap: 8px;
 }
 
+.pixiv-lingo-panel-header-actions,
+.pixiv-lingo-moderation {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.pixiv-lingo-restriction {
+  color: #fda4af;
+  font-size: 12px;
+}
+
+.pixiv-lingo-own-candidates {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pixiv-lingo-own-candidates li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+
 .pixiv-lingo-panel button {
   border: 1px solid #334155;
   background: #1e293b;

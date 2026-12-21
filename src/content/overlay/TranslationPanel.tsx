@@ -4,26 +4,60 @@ import {
   type VoteValue,
   type Votes,
 } from '../../lib/storage';
+import {
+  canDeleteCandidate,
+  canDeleteRegion,
+  canModerate,
+  type Viewer,
+} from '../../lib/permissions';
 import { orderOthers, pickCandidate } from '../../lib/translation';
-import type { TranslationCandidate } from '../../lib/types';
+import type {
+  RestrictionKind,
+  TextRegion,
+  TranslationCandidate,
+} from '../../lib/types';
 import type { Rect } from '../geometry';
+import { ConfirmDelete } from './ConfirmDelete';
 
 export type TranslationPanelProps = {
   box: Rect;
   original: string;
+  region?: Pick<TextRegion, 'id' | 'authorId'>;
   languages: readonly LanguageCode[];
   candidates: readonly TranslationCandidate[];
   votes: Votes;
+  viewer?: Viewer;
   lockedCandidateIds?: readonly string[];
   voteError?: string | null;
   voteNotice?: string | null;
+  moderationError?: string | null;
   onClose: () => void;
   onVote: (candidateId: string, value: VoteValue | null) => void;
   onAddTranslation?: () => void;
+  onDeleteRegion?: () => void;
+  onDeleteCandidate?: (candidateId: string) => void;
+  onRestrictUser?: (userId: string, kind: RestrictionKind | null) => void;
+};
+
+const DEFAULT_VIEWER: Viewer = {
+  userId: null,
+  role: 'user',
+  source: 'mock',
 };
 
 function languageLabel(code: string): string {
   return LANGUAGES.find((language) => language.code === code)?.label ?? code;
+}
+
+function restrictionLabel(until: string): string {
+  if (until === 'permanent') {
+    return 'Banned';
+  }
+  const date = new Date(until);
+  if (Number.isNaN(date.getTime())) {
+    return `Timed out until ${until}`;
+  }
+  return `Timed out until ${date.toLocaleString()}`;
 }
 
 function VoteButtons({
@@ -65,19 +99,85 @@ function VoteButtons({
   );
 }
 
+function ModeratorActions({
+  candidate,
+  onRestrictUser,
+}: {
+  candidate: TranslationCandidate;
+  onRestrictUser: (userId: string, kind: RestrictionKind | null) => void;
+}) {
+  const restriction = candidate.authorRestriction;
+  if (restriction) {
+    return (
+      <span className="pixiv-lingo-moderation">
+        <span className="pixiv-lingo-restriction">
+          {restrictionLabel(restriction.until)}
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            onRestrictUser(candidate.authorId, null);
+          }}
+        >
+          Lift
+        </button>
+      </span>
+    );
+  }
+
+  return (
+    <span className="pixiv-lingo-moderation">
+      <button
+        type="button"
+        onClick={() => {
+          onRestrictUser(candidate.authorId, 'timeout_1d');
+        }}
+      >
+        Time out 1 day
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          onRestrictUser(candidate.authorId, 'timeout_7d');
+        }}
+      >
+        Time out 7 days
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          onRestrictUser(candidate.authorId, 'ban');
+        }}
+      >
+        Ban
+      </button>
+    </span>
+  );
+}
+
 function CandidateCard({
   candidate,
   vote,
   locked,
   featured,
+  viewer,
   onVote,
+  onDeleteCandidate,
+  onRestrictUser,
 }: {
   candidate: TranslationCandidate;
   vote: VoteValue | undefined;
   locked: boolean;
   featured: boolean;
+  viewer: Viewer;
   onVote: (candidateId: string, value: VoteValue | null) => void;
+  onDeleteCandidate?: (candidateId: string) => void;
+  onRestrictUser?: (userId: string, kind: RestrictionKind | null) => void;
 }) {
+  const showDelete =
+    Boolean(onDeleteCandidate) && canDeleteCandidate(candidate, viewer);
+  const showModerate = Boolean(onRestrictUser) && canModerate(viewer);
+
   return (
     <div
       className={
@@ -95,6 +195,19 @@ function CandidateCard({
         <p className="pixiv-lingo-candidate-meta">
           {candidate.authorId} · +{candidate.upvotes} −{candidate.downvotes}
         </p>
+        {showModerate && onRestrictUser ? (
+          <ModeratorActions
+            candidate={candidate}
+            onRestrictUser={onRestrictUser}
+          />
+        ) : null}
+        {showDelete && onDeleteCandidate ? (
+          <ConfirmDelete
+            onConfirm={() => {
+              onDeleteCandidate(candidate.id);
+            }}
+          />
+        ) : null}
       </div>
       <VoteButtons
         candidateId={candidate.id}
@@ -109,15 +222,21 @@ function CandidateCard({
 export function TranslationPanel({
   box,
   original,
+  region,
   languages,
   candidates,
   votes,
+  viewer = DEFAULT_VIEWER,
   lockedCandidateIds = [],
   voteError = null,
   voteNotice = null,
+  moderationError = null,
   onClose,
   onVote,
   onAddTranslation,
+  onDeleteRegion,
+  onDeleteCandidate,
+  onRestrictUser,
 }: TranslationPanelProps) {
   const shown = pickCandidate(candidates, languages);
   const others = orderOthers(candidates, languages, shown?.id ?? null);
@@ -128,6 +247,10 @@ export function TranslationPanel({
     Math.min(box.x, (globalThis.innerWidth || width) - width - 8),
   );
   const top = Math.max(8, box.y + box.height);
+  const showRegionDelete =
+    Boolean(onDeleteRegion) &&
+    Boolean(region) &&
+    canDeleteRegion(region ?? {}, candidates, viewer);
 
   return (
     <div
@@ -138,9 +261,14 @@ export function TranslationPanel({
     >
       <div className="pixiv-lingo-panel-header">
         <p className="pixiv-lingo-original">{original}</p>
-        <button type="button" aria-label="Close" onClick={onClose}>
-          Close
-        </button>
+        <span className="pixiv-lingo-panel-header-actions">
+          {showRegionDelete && onDeleteRegion ? (
+            <ConfirmDelete onConfirm={onDeleteRegion} />
+          ) : null}
+          <button type="button" aria-label="Close" onClick={onClose}>
+            Close
+          </button>
+        </span>
       </div>
       {shown ? (
         <CandidateCard
@@ -148,7 +276,10 @@ export function TranslationPanel({
           vote={votes[shown.id]}
           locked={locked.has(shown.id)}
           featured
+          viewer={viewer}
           onVote={onVote}
+          onDeleteCandidate={onDeleteCandidate}
+          onRestrictUser={onRestrictUser}
         />
       ) : (
         <p className="pixiv-lingo-unavailable">Translation unavailable</p>
@@ -162,7 +293,10 @@ export function TranslationPanel({
                 vote={votes[candidate.id]}
                 locked={locked.has(candidate.id)}
                 featured={false}
+                viewer={viewer}
                 onVote={onVote}
+                onDeleteCandidate={onDeleteCandidate}
+                onRestrictUser={onRestrictUser}
               />
             </li>
           ))}
@@ -171,6 +305,9 @@ export function TranslationPanel({
       {voteError ? <p className="pixiv-lingo-vote-error">{voteError}</p> : null}
       {voteNotice ? (
         <p className="pixiv-lingo-vote-notice">{voteNotice}</p>
+      ) : null}
+      {moderationError ? (
+        <p className="pixiv-lingo-vote-error">{moderationError}</p>
       ) : null}
       {onAddTranslation ? (
         <div className="pixiv-lingo-submit-actions">

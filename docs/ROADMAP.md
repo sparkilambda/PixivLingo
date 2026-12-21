@@ -165,7 +165,7 @@ Votes stick and change order. See [ADR 0007](adr/0007-votes-and-ranking.md).
 
 ## 12 Moderation
 
-Authors can remove their own submissions. Moderators can remove any region or translation and can stop a user from submitting. Record roles, deletion, and restrictions in ADR 0008.
+Authors can remove their own submissions. Moderators can remove any region or translation and can stop a user from submitting. Record roles, deletion, and restrictions in [ADR 0008](adr/0008-roles-deletion-and-restrictions.md).
 
 **Acceptance**
 

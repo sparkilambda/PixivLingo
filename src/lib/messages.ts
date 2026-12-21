@@ -71,15 +71,17 @@ export type RestrictUserRequest = {
 export type ModerationResponse =
   { ok: true } | { ok: false; error: ModerationErrorCode };
 
-export type AuthRequestCodeRequest = {
-  type: 'authRequestCode';
-  email: string;
+export type AuthSignInRequest = {
+  type: 'authSignIn';
+  username: string;
+  password: string;
 };
 
-export type AuthVerifyCodeRequest = {
-  type: 'authVerifyCode';
+export type AuthSignUpRequest = {
+  type: 'authSignUp';
+  username: string;
   email: string;
-  code: string;
+  password: string;
 };
 
 export type AuthSignOutRequest = {
@@ -100,8 +102,8 @@ export type ProviderRequest =
   | RestrictUserRequest;
 
 export type AuthRequest =
-  | AuthRequestCodeRequest
-  | AuthVerifyCodeRequest
+  | AuthSignInRequest
+  | AuthSignUpRequest
   | AuthSignOutRequest
   | AuthGetSessionRequest;
 
@@ -144,29 +146,32 @@ export function isGetTranslationsRequest(
   );
 }
 
-export function isAuthRequestCodeRequest(
+export function isAuthSignInRequest(
   message: unknown,
-): message is AuthRequestCodeRequest {
+): message is AuthSignInRequest {
   if (!isRecord(message)) {
     return false;
   }
 
   return (
-    message.type === 'authRequestCode' && typeof message.email === 'string'
+    message.type === 'authSignIn' &&
+    typeof message.username === 'string' &&
+    typeof message.password === 'string'
   );
 }
 
-export function isAuthVerifyCodeRequest(
+export function isAuthSignUpRequest(
   message: unknown,
-): message is AuthVerifyCodeRequest {
+): message is AuthSignUpRequest {
   if (!isRecord(message)) {
     return false;
   }
 
   return (
-    message.type === 'authVerifyCode' &&
+    message.type === 'authSignUp' &&
+    typeof message.username === 'string' &&
     typeof message.email === 'string' &&
-    typeof message.code === 'string'
+    typeof message.password === 'string'
   );
 }
 
@@ -397,12 +402,12 @@ export async function handleAuthMessage(
   auth: AuthClient,
   message: unknown,
 ): Promise<AuthResponse> {
-  if (isAuthRequestCodeRequest(message)) {
-    return auth.requestCode(message.email);
+  if (isAuthSignInRequest(message)) {
+    return auth.signIn(message.username, message.password);
   }
 
-  if (isAuthVerifyCodeRequest(message)) {
-    return auth.verifyCode(message.email, message.code);
+  if (isAuthSignUpRequest(message)) {
+    return auth.signUp(message.username, message.email, message.password);
   }
 
   if (isAuthSignOutRequest(message)) {
@@ -602,13 +607,37 @@ export async function sendRate(
 
 function isAuthErrorCode(value: unknown): value is AuthErrorCode {
   return (
+    value === 'invalid_username' ||
     value === 'invalid_email' ||
-    value === 'invalid_code' ||
-    value === 'throttled' ||
-    value === 'mail_unavailable' ||
+    value === 'invalid_password' ||
+    value === 'username_taken' ||
+    value === 'email_taken' ||
+    value === 'invalid_credentials' ||
+    value === 'locked' ||
     value === 'unauthorized' ||
     value === 'unavailable'
   );
+}
+
+function parseMessageSession(entry: unknown): Session | undefined {
+  if (
+    !isRecord(entry) ||
+    typeof entry.token !== 'string' ||
+    typeof entry.userId !== 'string' ||
+    typeof entry.username !== 'string' ||
+    typeof entry.email !== 'string' ||
+    typeof entry.expiresAt !== 'string'
+  ) {
+    return undefined;
+  }
+  return {
+    token: entry.token,
+    userId: entry.userId,
+    username: entry.username,
+    email: entry.email,
+    expiresAt: entry.expiresAt,
+    role: parseRole(entry.role),
+  };
 }
 
 function parseAuthResult<T>(
@@ -632,48 +661,35 @@ function parseAuthResult<T>(
   return { ok: true, value: parsed as T };
 }
 
-export async function requestAuthCode(
-  email: string,
-): Promise<AuthResult<undefined>> {
+export async function signInAuth(
+  username: string,
+  password: string,
+): Promise<AuthResult<Session>> {
   try {
     const response: unknown = await browser.runtime.sendMessage({
-      type: 'authRequestCode',
-      email,
-    } satisfies AuthRequestCodeRequest);
-    return parseAuthResult(response, () => undefined);
+      type: 'authSignIn',
+      username,
+      password,
+    } satisfies AuthSignInRequest);
+    return parseAuthResult(response, parseMessageSession);
   } catch {
     return { ok: false, error: 'unavailable' };
   }
 }
 
-export async function verifyAuthCode(
+export async function signUpAuth(
+  username: string,
   email: string,
-  code: string,
+  password: string,
 ): Promise<AuthResult<Session>> {
   try {
     const response: unknown = await browser.runtime.sendMessage({
-      type: 'authVerifyCode',
+      type: 'authSignUp',
+      username,
       email,
-      code,
-    } satisfies AuthVerifyCodeRequest);
-    return parseAuthResult(response, (entry) => {
-      if (
-        !isRecord(entry) ||
-        typeof entry.token !== 'string' ||
-        typeof entry.userId !== 'string' ||
-        typeof entry.email !== 'string' ||
-        typeof entry.expiresAt !== 'string'
-      ) {
-        return undefined;
-      }
-      return {
-        token: entry.token,
-        userId: entry.userId,
-        email: entry.email,
-        expiresAt: entry.expiresAt,
-        role: parseRole(entry.role),
-      };
-    });
+      password,
+    } satisfies AuthSignUpRequest);
+    return parseAuthResult(response, parseMessageSession);
   } catch {
     return { ok: false, error: 'unavailable' };
   }
@@ -694,22 +710,7 @@ export async function requestAuthSession(): Promise<Session | null> {
     const response: unknown = await browser.runtime.sendMessage({
       type: 'authGetSession',
     } satisfies AuthGetSessionRequest);
-    if (
-      !isRecord(response) ||
-      typeof response.token !== 'string' ||
-      typeof response.userId !== 'string' ||
-      typeof response.email !== 'string' ||
-      typeof response.expiresAt !== 'string'
-    ) {
-      return null;
-    }
-    return {
-      token: response.token,
-      userId: response.userId,
-      email: response.email,
-      expiresAt: response.expiresAt,
-      role: parseRole(response.role),
-    };
+    return parseMessageSession(response) ?? null;
   } catch {
     return null;
   }

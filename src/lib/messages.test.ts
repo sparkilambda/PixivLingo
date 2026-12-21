@@ -3,9 +3,9 @@ import {
   handleAuthMessage,
   handleMessage,
   isAuthGetSessionRequest,
-  isAuthRequestCodeRequest,
+  isAuthSignInRequest,
   isAuthSignOutRequest,
-  isAuthVerifyCodeRequest,
+  isAuthSignUpRequest,
   isGetRegionsRequest,
   isGetTranslationsRequest,
   isRateRequest,
@@ -84,16 +84,18 @@ describe('isRateRequest', () => {
 describe('auth message guards', () => {
   it('accepts well-formed auth messages', () => {
     expect(
-      isAuthRequestCodeRequest({
-        type: 'authRequestCode',
-        email: 'reader@example.com',
+      isAuthSignInRequest({
+        type: 'authSignIn',
+        username: 'reader',
+        password: 'correct horse',
       }),
     ).toBe(true);
     expect(
-      isAuthVerifyCodeRequest({
-        type: 'authVerifyCode',
+      isAuthSignUpRequest({
+        type: 'authSignUp',
+        username: 'reader',
         email: 'reader@example.com',
-        code: '123456',
+        password: 'correct horse',
       }),
     ).toBe(true);
     expect(isAuthSignOutRequest({ type: 'authSignOut' })).toBe(true);
@@ -101,10 +103,13 @@ describe('auth message guards', () => {
   });
 
   it('rejects incomplete auth messages', () => {
-    expect(isAuthRequestCodeRequest({ type: 'authRequestCode' })).toBe(false);
     expect(
-      isAuthVerifyCodeRequest({
-        type: 'authVerifyCode',
+      isAuthSignInRequest({ type: 'authSignIn', username: 'reader' }),
+    ).toBe(false);
+    expect(
+      isAuthSignUpRequest({
+        type: 'authSignUp',
+        username: 'reader',
         email: 'reader@example.com',
       }),
     ).toBe(false);
@@ -114,24 +119,27 @@ describe('auth message guards', () => {
 });
 
 describe('handleAuthMessage', () => {
-  it('forwards a code request to the auth client', async () => {
+  it('forwards a sign-in to the auth client', async () => {
     const auth = {
-      requestCode: async (email: string) => ({
+      signIn: async (username: string, password: string) => ({
         ok: true as const,
         value: undefined,
-        email,
+        username,
+        password,
       }),
     } as unknown as AuthClient;
 
     expect(
       await handleAuthMessage(auth, {
-        type: 'authRequestCode',
-        email: 'reader@example.com',
+        type: 'authSignIn',
+        username: 'reader',
+        password: 'correct horse',
       }),
     ).toEqual({
       ok: true,
       value: undefined,
-      email: 'reader@example.com',
+      username: 'reader',
+      password: 'correct horse',
     });
   });
 

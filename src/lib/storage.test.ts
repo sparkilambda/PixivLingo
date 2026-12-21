@@ -8,7 +8,6 @@ import {
   getLanguages,
   getMode,
   getMockSubmissions,
-  getPendingSignIn,
   getProviderSource,
   getSession,
   getVotes,
@@ -16,7 +15,6 @@ import {
   languagesItem,
   modeItem,
   mockSubmissionsItem,
-  pendingSignInItem,
   providerSourceItem,
   sessionItem,
   votesItem,
@@ -35,7 +33,6 @@ describe('settings storage', () => {
     expect(votesItem.key).toBe('local:votes');
     expect(providerSourceItem.key).toBe('local:providerSource');
     expect(sessionItem.key).toBe('local:session');
-    expect(pendingSignInItem.key).toBe('local:pendingSignIn');
     expect(mockSubmissionsItem.key).toBe('local:mockSubmissions');
   });
 
@@ -47,7 +44,6 @@ describe('settings storage', () => {
     expect(await getVotes()).toEqual({});
     expect(await getProviderSource()).toBe('mock');
     expect(await getSession()).toBeNull();
-    expect(await getPendingSignIn()).toBeNull();
     expect(await getMockSubmissions()).toEqual({
       regions: [],
       candidates: [],
@@ -145,6 +141,7 @@ describe('settings storage', () => {
     await sessionItem.setValue({
       token: 'abc',
       userId: 'user-1',
+      username: 'reader',
       email: 'reader@example.com',
       expiresAt: '2026-12-20T00:00:00.000Z',
       role: 'user',
@@ -153,6 +150,23 @@ describe('settings storage', () => {
     expect(await getSession()).toEqual({
       token: 'abc',
       userId: 'user-1',
+      username: 'reader',
+      email: 'reader@example.com',
+      expiresAt: '2026-12-20T00:00:00.000Z',
+      role: 'user',
+    });
+
+    await storage.setItem('local:session', {
+      token: 'abc',
+      userId: 'user-1',
+      username: 'reader',
+      email: 'reader@example.com',
+      expiresAt: '2026-12-20T00:00:00.000Z',
+    });
+    expect(await getSession()).toEqual({
+      token: 'abc',
+      userId: 'user-1',
+      username: 'reader',
       email: 'reader@example.com',
       expiresAt: '2026-12-20T00:00:00.000Z',
       role: 'user',
@@ -163,26 +177,9 @@ describe('settings storage', () => {
       userId: 'user-1',
       email: 'reader@example.com',
       expiresAt: '2026-12-20T00:00:00.000Z',
-    });
-    expect(await getSession()).toEqual({
-      token: 'abc',
-      userId: 'user-1',
-      email: 'reader@example.com',
-      expiresAt: '2026-12-20T00:00:00.000Z',
       role: 'user',
     });
-
-    await storage.setItem('local:session', { token: 'abc' });
     expect(await getSession()).toBeNull();
-  });
-
-  it('round-trips a pending sign-in email and drops a malformed one', async () => {
-    await pendingSignInItem.setValue({ email: ' reader@example.com ' });
-
-    expect(await getPendingSignIn()).toEqual({ email: 'reader@example.com' });
-
-    await storage.setItem('local:pendingSignIn', { email: '' });
-    expect(await getPendingSignIn()).toBeNull();
   });
 
   it('drops malformed mock submissions', async () => {

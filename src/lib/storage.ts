@@ -26,13 +26,10 @@ export type ProviderSource = (typeof PROVIDER_SOURCES)[number];
 export type Session = {
   token: string;
   userId: string;
+  username: string;
   email: string;
   expiresAt: string;
   role: Role;
-};
-
-export type PendingSignIn = {
-  email: string;
 };
 
 export type MockSubmissions = {
@@ -47,7 +44,6 @@ export const DEFAULT_DEBUG_OVERLAY = false;
 export const DEFAULT_VOTES: Votes = {};
 export const DEFAULT_PROVIDER_SOURCE: ProviderSource = 'mock';
 export const DEFAULT_SESSION: Session | null = null;
-export const DEFAULT_PENDING_SIGN_IN: PendingSignIn | null = null;
 export const DEFAULT_MOCK_SUBMISSIONS: MockSubmissions = {
   regions: [],
   candidates: [],
@@ -93,19 +89,6 @@ export function parseProviderSource(value: unknown): ProviderSource {
     : DEFAULT_PROVIDER_SOURCE;
 }
 
-export function parsePendingSignIn(value: unknown): PendingSignIn | null {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return null;
-  }
-
-  const record = value as Record<string, unknown>;
-  if (typeof record.email !== 'string' || record.email.trim().length === 0) {
-    return null;
-  }
-
-  return { email: record.email.trim() };
-}
-
 export function parseSession(value: unknown): Session | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return null;
@@ -117,6 +100,8 @@ export function parseSession(value: unknown): Session | null {
     record.token.length === 0 ||
     typeof record.userId !== 'string' ||
     record.userId.length === 0 ||
+    typeof record.username !== 'string' ||
+    record.username.length === 0 ||
     typeof record.email !== 'string' ||
     record.email.length === 0 ||
     typeof record.expiresAt !== 'string' ||
@@ -128,6 +113,7 @@ export function parseSession(value: unknown): Session | null {
   return {
     token: record.token,
     userId: record.userId,
+    username: record.username,
     email: record.email,
     expiresAt: record.expiresAt,
     role: ROLES.includes(record.role as Role) ? (record.role as Role) : 'user',
@@ -286,13 +272,6 @@ export const sessionItem = storage.defineItem<Session | null>('local:session', {
   fallback: DEFAULT_SESSION,
 });
 
-export const pendingSignInItem = storage.defineItem<PendingSignIn | null>(
-  'local:pendingSignIn',
-  {
-    fallback: DEFAULT_PENDING_SIGN_IN,
-  },
-);
-
 export const mockSubmissionsItem = storage.defineItem<MockSubmissions>(
   'local:mockSubmissions',
   {
@@ -340,10 +319,6 @@ export async function getProviderSource(): Promise<ProviderSource> {
 
 export async function getSession(): Promise<Session | null> {
   return parseSession(await sessionItem.getValue());
-}
-
-export async function getPendingSignIn(): Promise<PendingSignIn | null> {
-  return parsePendingSignIn(await pendingSignInItem.getValue());
 }
 
 export async function getSessionToken(): Promise<string | null> {

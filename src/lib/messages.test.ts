@@ -9,6 +9,7 @@ import {
   isGetRegionsRequest,
   isGetTranslationsRequest,
   isRateRequest,
+  isSubmitRequest,
 } from './messages';
 import type { AuthClient } from './auth';
 import { MockProvider } from './provider/mock';
@@ -137,6 +138,51 @@ describe('handleAuthMessage', () => {
   });
 });
 
+const regionDraft = {
+  kind: 'region' as const,
+  illustId: '111',
+  pageIndex: 0,
+  box: { x: 0.1, y: 0.1, width: 0.2, height: 0.1 },
+  original: 'テスト',
+  flags: [] as const,
+};
+
+describe('isSubmitRequest', () => {
+  it('accepts a region draft and a translation draft', () => {
+    expect(isSubmitRequest({ type: 'submit', draft: regionDraft })).toBe(true);
+    expect(
+      isSubmitRequest({
+        type: 'submit',
+        draft: {
+          kind: 'translation',
+          illustId: '111',
+          regionId: '111-r1',
+          language: 'en',
+          text: 'Hello',
+          flags: ['duplicate'],
+        },
+      }),
+    ).toBe(true);
+  });
+
+  it('rejects unknown or incomplete submit messages', () => {
+    expect(isSubmitRequest(null)).toBe(false);
+    expect(isSubmitRequest({ type: 'submit' })).toBe(false);
+    expect(
+      isSubmitRequest({
+        type: 'submit',
+        draft: { ...regionDraft, flags: ['spam'] },
+      }),
+    ).toBe(false);
+    expect(
+      isSubmitRequest({
+        type: 'submit',
+        draft: { kind: 'region', illustId: '111' },
+      }),
+    ).toBe(false);
+  });
+});
+
 describe('handleMessage', () => {
   const provider = new MockProvider();
 
@@ -190,6 +236,36 @@ describe('handleMessage', () => {
         value: 1,
       }),
     ).toBeUndefined();
+  });
+
+  it('stores a submitted region and returns its id', async () => {
+    const mock = new MockProvider();
+    const response = await handleMessage(mock, {
+      type: 'submit',
+      draft: regionDraft,
+    });
+
+    expect(response).toEqual({
+      ok: true,
+      value: { regionId: expect.stringMatching(/^mock-r-/) },
+    });
+  });
+
+  it('returns a submit error for an unknown region', async () => {
+    const mock = new MockProvider();
+    expect(
+      await handleMessage(mock, {
+        type: 'submit',
+        draft: {
+          kind: 'translation',
+          illustId: '111',
+          regionId: 'missing',
+          language: 'en',
+          text: 'Nope',
+          flags: [],
+        },
+      }),
+    ).toEqual({ ok: false, error: 'not_found' });
   });
 
   it('ignores an unknown message', async () => {

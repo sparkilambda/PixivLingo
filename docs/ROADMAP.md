@@ -16,7 +16,7 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 | [07 Study mode](#07-study-mode)                                     | `step/07-study-mode`          | Done    |
 | [08 Backend decision](#08-backend-decision)                         | `step/08-backend-decision`    | Done    |
 | [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)     | `step/09-remote-provider`     | Done    |
-| [10 Submit translations](#10-submit-translations)                   | `step/10-submit-translations` | Planned |
+| [10 Submit translations](#10-submit-translations)                   | `step/10-submit-translations` | Done    |
 | [11 Ratings and ranking](#11-ratings-and-ranking)                   | `step/11-ratings`             | Planned |
 | [12 User knowledge tracking](#12-user-knowledge-tracking)           | `step/12-knowledge`           | Planned |
 | [13 Release prep](#13-release-prep)                                 | `step/13-release`             | Planned |
@@ -136,13 +136,21 @@ Read path only, after step 08 is **Accepted**. [ADR 0004](adr/0004-backend-and-s
 
 ## 10 Submit translations
 
-A user can add a translation for a rectangle they draw.
+A user can draw a new region and submit its original text, then add a translation to that region or to an existing one. See [ADR 0006](adr/0006-submissions-and-moderation-flags.md).
 
 **Acceptance**
 
-- On an artwork, the user draws a rectangle, enters text and a language, and submits through `TranslationProvider.submit`.
-- The new region appears after a refresh from the provider.
-- The client sends a simple flag the server can use for moderation (length, empty text, or duplicate). The server stores it. Full moderation is a follow-up.
+- On an artwork in Translation or Study, an **Add region** button arms draw mode. The user drags a rectangle inside one artwork image. Escape cancels. A rectangle smaller than 8 px on a side is ignored. The box is clamped to that image and stored as 0..1 coordinates for that page.
+- A new region requires the original Japanese text. The new-region form does not ask for a translation. After the region is added, the user can submit a translation for it.
+- Original and translation text may contain line breaks. The submit fields accept them, and the overlay shows them.
+- The Translation click panel and the Study panel each offer **Add translation** for an existing region. That form never edits the original. In Study it does not reveal other translations.
+- The new-region form stays attached to the drawn box while the page scrolls or the artwork image moves.
+- The language picker offers `en`, `es`, and `pt` and defaults to the first preferred language.
+- Submission goes through `TranslationProvider.submit`. On success the content script refetches from the provider, and the new region or candidate appears without a page reload.
+- Mock stores submissions in `local:mockSubmissions` and merges them into mock reads. Mock does not require sign-in.
+- Remote submit requires a signed-in user. A signed-out user is told to sign in from the popup.
+- The client computes moderation flags (`long_text`, `no_translation`, `duplicate`). The server validates the list, drops unknown values, and stores it. Flags are not returned on reads. Full moderation is a follow-up.
+- Disabled mode still does nothing.
 
 ## 11 Ratings and ranking
 
@@ -190,6 +198,11 @@ Not scheduled. Do not open a branch for these.
 - IP rate limiting on the Worker, beyond the per-email code throttle.
 - Making Remote the default data source at release, once a production API URL is part of the store build.
 - OAuth sign-in, if a later step adds it. ADR 0004 leaves that option open and does not add the `identity` permission.
+- Editing or deleting a user's own submissions.
+- Server-side duplicate detection, beyond the client `duplicate` flag.
+- A moderation queue or review UI for flagged submissions.
+- Submission rate limiting on the Worker.
+- Resizing or moving a drawn box after it is submitted.
 
 ## Open items
 

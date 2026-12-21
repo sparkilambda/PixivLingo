@@ -106,7 +106,7 @@ describe('regions API', () => {
     expect(await response.json()).toEqual([]);
   });
 
-  it('returns 405 for a write on the read routes', async () => {
+  it('returns 401 for an unsigned write and 405 for another method', async () => {
     const regions = await fetchWorker('/v1/illusts/333/regions', {
       method: 'POST',
     });
@@ -114,8 +114,12 @@ describe('regions API', () => {
       '/v1/illusts/333/regions/333-r1/translations',
       { method: 'POST' },
     );
+    const putRegions = await fetchWorker('/v1/illusts/333/regions', {
+      method: 'PUT',
+    });
 
-    expect(regions.status).toBe(405);
-    expect(translations.status).toBe(405);
+    expect(regions.status).toBe(401);
+    expect(translations.status).toBe(401);
+    expect(putRegions.status).toBe(405);
   });
 });

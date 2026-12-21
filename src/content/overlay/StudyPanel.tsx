@@ -11,6 +11,7 @@ export type StudyPanelProps = {
   languages: readonly LanguageCode[];
   candidates: readonly TranslationCandidate[];
   onClose: () => void;
+  onAddTranslation?: () => void;
 };
 
 function languageLabel(code: string): string {
@@ -23,6 +24,7 @@ export function StudyPanel({
   languages,
   candidates,
   onClose,
+  onAddTranslation,
 }: StudyPanelProps) {
   const translation = pickCandidate(candidates, languages);
   const [puzzle] = useState(() =>
@@ -143,6 +145,13 @@ export function StudyPanel({
           No translation to practice in your languages
         </p>
       )}
+      {onAddTranslation ? (
+        <div className="pixiv-lingo-submit-actions">
+          <button type="button" onClick={onAddTranslation}>
+            Add translation
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

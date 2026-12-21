@@ -2,7 +2,16 @@ import { browser } from 'wxt/browser';
 import type { AuthClient, AuthErrorCode, AuthResult } from './auth';
 import type { TranslationProvider } from './provider/types';
 import type { Session, VoteValue } from './storage';
-import type { TextRegion, TranslationCandidate } from './types';
+import {
+  isSubmitError,
+  MODERATION_FLAGS,
+  type ModerationFlag,
+  type SubmitErrorCode,
+  type SubmitResult,
+  type TextRegion,
+  type TranslationCandidate,
+  type TranslationDraft,
+} from './types';
 
 export type GetRegionsRequest = {
   type: 'getRegions';
@@ -20,6 +29,14 @@ export type RateRequest = {
   candidateId: string;
   value: VoteValue;
 };
+
+export type SubmitRequest = {
+  type: 'submit';
+  draft: TranslationDraft;
+};
+
+export type SubmitResponse =
+  { ok: true; value: SubmitResult } | { ok: false; error: SubmitErrorCode };
 
 export type AuthRequestCodeRequest = {
   type: 'authRequestCode';
@@ -41,7 +58,7 @@ export type AuthGetSessionRequest = {
 };
 
 export type ProviderRequest =
-  GetRegionsRequest | GetTranslationsRequest | RateRequest;
+  GetRegionsRequest | GetTranslationsRequest | RateRequest | SubmitRequest;
 
 export type AuthRequest =
   | AuthRequestCodeRequest
@@ -50,7 +67,7 @@ export type AuthRequest =
   | AuthGetSessionRequest;
 
 export type ProviderResponse =
-  TextRegion[] | TranslationCandidate[] | undefined;
+  TextRegion[] | TranslationCandidate[] | SubmitResponse | undefined;
 
 export type AuthResponse =
   AuthResult<undefined> | AuthResult<Session> | Session | null | undefined;
@@ -121,6 +138,103 @@ export function isAuthGetSessionRequest(
   return isRecord(message) && message.type === 'authGetSession';
 }
 
+function isModerationFlag(value: unknown): value is ModerationFlag {
+  return MODERATION_FLAGS.includes(value as ModerationFlag);
+}
+
+function isNormalizedBox(value: unknown): boolean {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.x === 'number' &&
+    typeof value.y === 'number' &&
+    typeof value.width === 'number' &&
+    typeof value.height === 'number'
+  );
+}
+
+function isFlags(value: unknown): value is ModerationFlag[] {
+  return Array.isArray(value) && value.every(isModerationFlag);
+}
+
+function isTranslationDraft(value: unknown): value is TranslationDraft {
+  if (!isRecord(value) || !isFlags(value.flags)) {
+    return false;
+  }
+
+  if (value.kind === 'region') {
+    if (
+      typeof value.illustId !== 'string' ||
+      typeof value.pageIndex !== 'number' ||
+      !isNormalizedBox(value.box) ||
+      typeof value.original !== 'string'
+    ) {
+      return false;
+    }
+    return value.translation === undefined;
+  }
+
+  if (value.kind === 'translation') {
+    return (
+      typeof value.illustId === 'string' &&
+      typeof value.regionId === 'string' &&
+      typeof value.language === 'string' &&
+      typeof value.text === 'string'
+    );
+  }
+
+  return false;
+}
+
+export function isSubmitRequest(message: unknown): message is SubmitRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return message.type === 'submit' && isTranslationDraft(message.draft);
+}
+
+function isSubmitErrorCode(value: unknown): value is SubmitErrorCode {
+  return (
+    value === 'unauthorized' ||
+    value === 'invalid' ||
+    value === 'not_found' ||
+    value === 'unavailable'
+  );
+}
+
+function parseSubmitResponse(value: unknown): SubmitResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return {
+      ok: false,
+      error: isSubmitErrorCode(value.error) ? value.error : 'unavailable',
+    };
+  }
+  if (
+    !isRecord(value.value) ||
+    typeof value.value.regionId !== 'string' ||
+    (value.value.candidateId !== undefined &&
+      typeof value.value.candidateId !== 'string')
+  ) {
+    return { ok: false, error: 'unavailable' };
+  }
+
+  return {
+    ok: true,
+    value: value.value.candidateId
+      ? {
+          regionId: value.value.regionId,
+          candidateId: value.value.candidateId,
+        }
+      : { regionId: value.value.regionId },
+  };
+}
+
 export function isRateRequest(message: unknown): message is RateRequest {
   if (!isRecord(message)) {
     return false;
@@ -176,6 +290,18 @@ export async function handleMessage(
     return undefined;
   }
 
+  if (isSubmitRequest(message)) {
+    try {
+      const value = await provider.submit(message.draft);
+      return { ok: true, value };
+    } catch (error) {
+      return {
+        ok: false,
+        error: isSubmitError(error) ? error.code : 'unavailable',
+      };
+    }
+  }
+
   return undefined;
 }
 
@@ -204,6 +330,20 @@ export async function requestTranslations(
     return Array.isArray(response) ? (response as TranslationCandidate[]) : [];
   } catch {
     return [];
+  }
+}
+
+export async function sendSubmit(
+  draft: TranslationDraft,
+): Promise<SubmitResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'submit',
+      draft,
+    } satisfies SubmitRequest);
+    return parseSubmitResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
   }
 }
 

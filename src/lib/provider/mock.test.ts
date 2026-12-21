@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { FixturePost } from '../../fixtures/posts';
 import type { TranslationDraft } from '../types';
-import { MockProvider } from './mock';
+import { createMemorySubmissionStore, MockProvider } from './mock';
 
 const missingDraft: TranslationDraft = {
+  kind: 'region',
   illustId: 'missing',
   pageIndex: 0,
   box: { x: 0.1, y: 0.1, width: 0.2, height: 0.1 },
-  language: 'en',
-  text: 'Nope',
+  original: 'なし',
+  flags: [],
 };
 
 const customPost: FixturePost = {
@@ -94,10 +95,119 @@ describe('MockProvider', () => {
     expect(translationsAgain[0]?.text).toBe('Hello');
   });
 
-  it('resolves submit and rate for unknown ids without throwing', async () => {
-    await expect(provider.submit(missingDraft)).resolves.toBeUndefined();
+  it('resolves rate for unknown ids without throwing', async () => {
     await expect(provider.rate('missing', 1)).resolves.toBeUndefined();
     await expect(provider.rate('missing', -1)).resolves.toBeUndefined();
+  });
+
+  it('stores a region submitted with only the original text', async () => {
+    const mock = new MockProvider();
+    const result = await mock.submit(missingDraft);
+    const regions = await mock.getRegions('missing');
+
+    expect(result.regionId).toMatch(/^mock-r-/);
+    expect(result.candidateId).toBeUndefined();
+    expect(regions).toEqual([
+      expect.objectContaining({
+        id: result.regionId,
+        original: 'なし',
+        illustId: 'missing',
+      }),
+    ]);
+    expect(await mock.getTranslations('missing', result.regionId)).toEqual([]);
+  });
+
+  it('stores a region without creating a translation', async () => {
+    const mock = new MockProvider();
+    const result = await mock.submit({
+      kind: 'region',
+      illustId: '111',
+      pageIndex: 0,
+      box: { x: 0.5, y: 0.5, width: 0.2, height: 0.1 },
+      original: 'ありがとう',
+      flags: [],
+    });
+
+    expect(result.candidateId).toBeUndefined();
+    expect(await mock.getTranslations('111', result.regionId)).toEqual([]);
+  });
+
+  it('stores line breaks in the original and translation', async () => {
+    const mock = new MockProvider();
+    const region = await mock.submit({
+      kind: 'region',
+      illustId: '111',
+      pageIndex: 0,
+      box: { x: 0.5, y: 0.5, width: 0.2, height: 0.1 },
+      original: 'こん\nにちは',
+      flags: [],
+    });
+    await mock.submit({
+      kind: 'translation',
+      illustId: '111',
+      regionId: region.regionId,
+      language: 'en',
+      text: 'Hello\nthere',
+      flags: [],
+    });
+
+    expect(await mock.getRegions('111')).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: region.regionId,
+          original: 'こん\nにちは',
+        }),
+      ]),
+    );
+    expect(await mock.getTranslations('111', region.regionId)).toEqual([
+      expect.objectContaining({ text: 'Hello\nthere' }),
+    ]);
+  });
+
+  it('adds a candidate to a fixture region', async () => {
+    const mock = new MockProvider();
+    const result = await mock.submit({
+      kind: 'translation',
+      illustId: '111',
+      regionId: '111-r1',
+      language: 'en',
+      text: 'Hi',
+      flags: [],
+    });
+    const translations = await mock.getTranslations('111', '111-r1');
+
+    expect(result).toEqual({
+      regionId: '111-r1',
+      candidateId: expect.stringMatching(/^mock-c-/),
+    });
+    expect(translations.some((candidate) => candidate.text === 'Hi')).toBe(
+      true,
+    );
+  });
+
+  it('rejects a candidate for an unknown region', async () => {
+    const mock = new MockProvider();
+    await expect(
+      mock.submit({
+        kind: 'translation',
+        illustId: '111',
+        regionId: 'missing',
+        language: 'en',
+        text: 'Nope',
+        flags: [],
+      }),
+    ).rejects.toMatchObject({ code: 'not_found' });
+  });
+
+  it('reads submissions back from the injected store', async () => {
+    const store = createMemorySubmissionStore();
+    const first = new MockProvider(undefined, store);
+    const result = await first.submit(missingDraft);
+    const second = new MockProvider(undefined, store);
+
+    expect(await second.getRegions('missing')).toEqual([
+      expect.objectContaining({ id: result.regionId }),
+    ]);
   });
 
   it('returns empty knowledge', async () => {

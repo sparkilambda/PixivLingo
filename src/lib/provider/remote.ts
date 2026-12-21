@@ -1,8 +1,10 @@
-import type {
-  TextRegion,
-  TranslationCandidate,
-  TranslationDraft,
-  UserKnowledge,
+import {
+  SubmitError,
+  type SubmitResult,
+  type TextRegion,
+  type TranslationCandidate,
+  type TranslationDraft,
+  type UserKnowledge,
 } from '../types';
 import { apiFetch } from '../api';
 import type { TranslationProvider } from './types';
@@ -94,9 +96,85 @@ export class RemoteProvider implements TranslationProvider {
     return body;
   }
 
-  async submit(draft: TranslationDraft): Promise<void> {
-    void draft;
-    throw new Error('submit is not available until step 10');
+  async submit(draft: TranslationDraft): Promise<SubmitResult> {
+    const token = await this.getToken();
+    if (!token) {
+      throw new SubmitError('unauthorized');
+    }
+
+    const path =
+      draft.kind === 'region'
+        ? `/v1/illusts/${encodeURIComponent(draft.illustId)}/regions`
+        : `/v1/illusts/${encodeURIComponent(draft.illustId)}/regions/${encodeURIComponent(draft.regionId)}/translations`;
+    const body =
+      draft.kind === 'region'
+        ? {
+            pageIndex: draft.pageIndex,
+            box: draft.box,
+            original: draft.original,
+            flags: draft.flags,
+          }
+        : {
+            language: draft.language,
+            text: draft.text,
+            flags: draft.flags,
+          };
+
+    let response: Response;
+    try {
+      response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      });
+    } catch {
+      throw new SubmitError('unavailable');
+    }
+
+    if (response.status === 401) {
+      throw new SubmitError('unauthorized');
+    }
+    if (response.status === 400) {
+      throw new SubmitError('invalid');
+    }
+    if (response.status === 404) {
+      throw new SubmitError('not_found');
+    }
+    if (!response.ok) {
+      throw new SubmitError('unavailable');
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = await response.json();
+    } catch {
+      throw new SubmitError('unavailable');
+    }
+
+    if (!isRecord(parsed) || typeof parsed.regionId !== 'string') {
+      if (
+        draft.kind === 'translation' &&
+        isRecord(parsed) &&
+        typeof parsed.candidateId === 'string'
+      ) {
+        return { regionId: draft.regionId, candidateId: parsed.candidateId };
+      }
+      throw new SubmitError('unavailable');
+    }
+
+    if (
+      parsed.candidateId !== undefined &&
+      typeof parsed.candidateId !== 'string'
+    ) {
+      throw new SubmitError('unavailable');
+    }
+
+    return parsed.candidateId
+      ? { regionId: parsed.regionId, candidateId: parsed.candidateId }
+      : { regionId: parsed.regionId };
   }
 
   async rate(candidateId: string, value: 1 | -1): Promise<void> {

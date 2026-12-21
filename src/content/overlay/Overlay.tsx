@@ -6,9 +6,12 @@ import {
   type Votes,
 } from '../../lib/storage';
 import { pickCandidate } from '../../lib/translation';
-import type { TranslationCandidate } from '../../lib/types';
-import type { Rect } from '../geometry';
+import type { NormalizedBox, TranslationCandidate } from '../../lib/types';
+import { regionToPixels, type PageBox, type Rect } from '../geometry';
+import { AddRegionButton } from './AddRegionButton';
+import { DrawLayer, type DrawnRegion } from './DrawLayer';
 import { StudyPanel } from './StudyPanel';
+import { SubmitForm, type SubmitFormValues } from './SubmitForm';
 import { Tooltip } from './Tooltip';
 import { TranslationPanel } from './TranslationPanel';
 
@@ -20,6 +23,17 @@ export type OverlayRegion = {
   original?: string;
 };
 
+export type OverlayDraft =
+  | {
+      kind: 'region';
+      pageIndex: number;
+      box: NormalizedBox;
+    }
+  | {
+      kind: 'translation';
+      regionId: string;
+    };
+
 export type OverlayProps = {
   regions: OverlayRegion[];
   debug: boolean;
@@ -28,10 +42,21 @@ export type OverlayProps = {
   translations?: Record<string, TranslationCandidate[] | undefined>;
   votes?: Votes;
   openRegionId?: string | null;
+  pages?: readonly PageBox[];
+  drawing?: boolean;
+  draft?: OverlayDraft | null;
+  submitError?: string | null;
+  submitting?: boolean;
   onHover?: (regionId: string | null) => void;
   onOpen?: (regionId: string) => void;
   onClose?: () => void;
   onVote?: (candidateId: string, value: VoteValue | null) => void;
+  onStartDraw?: () => void;
+  onDrawn?: (drawn: DrawnRegion) => void;
+  onCancelDraw?: () => void;
+  onAddTranslation?: (regionId: string) => void;
+  onCancelSubmit?: () => void;
+  onSubmit?: (values: SubmitFormValues) => void;
 };
 
 export function Overlay({
@@ -42,16 +67,28 @@ export function Overlay({
   translations = {},
   votes = {},
   openRegionId = null,
+  pages = [],
+  drawing = false,
+  draft = null,
+  submitError = null,
+  submitting = false,
   onHover,
   onOpen,
   onClose,
   onVote,
+  onStartDraw,
+  onDrawn,
+  onCancelDraw,
+  onAddTranslation,
+  onCancelSubmit,
+  onSubmit,
 }: OverlayProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const translationUi = ui === 'translation';
   const studyUi = ui === 'study';
   const interactive = translationUi || studyUi;
+  const defaultLanguage = languages[0] ?? 'en';
 
   const hovered = regions.find((region) => region.id === hoveredId);
   const opened = regions.find((region) => region.id === openRegionId);
@@ -59,27 +96,56 @@ export function Overlay({
   const openedCandidates = openRegionId
     ? translations[openRegionId]
     : undefined;
+  const addingTranslation = draft?.kind === 'translation';
+  const addingRegion = draft?.kind === 'region';
+  const pendingPage =
+    draft?.kind === 'region'
+      ? pages.find((page) => page.pageIndex === draft.pageIndex)
+      : undefined;
+  const pendingBox =
+    draft?.kind === 'region' && pendingPage
+      ? regionToPixels(draft.box, pendingPage.box)
+      : null;
 
   useEffect(() => {
-    if (!openRegionId || !onClose) {
+    if (
+      (!openRegionId && !draft && !drawing) ||
+      (!onClose && !onCancelDraw && !onCancelSubmit)
+    ) {
       return;
     }
 
-    const close = onClose;
-
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        close();
+      if (event.key !== 'Escape') {
+        return;
       }
+      if (drawing) {
+        onCancelDraw?.();
+        return;
+      }
+      if (draft) {
+        onCancelSubmit?.();
+        return;
+      }
+      onClose?.();
     };
 
     const onPointerDown = (event: PointerEvent) => {
+      if (drawing) {
+        return;
+      }
       const path = event.composedPath();
       const panel = layerRef.current?.querySelector('.pixiv-lingo-panel');
       if (panel && path.includes(panel)) {
         return;
       }
-      close();
+      if (draft) {
+        onCancelSubmit?.();
+        return;
+      }
+      if (openRegionId) {
+        onClose?.();
+      }
     };
 
     document.addEventListener('keydown', onKeyDown);
@@ -88,10 +154,10 @@ export function Overlay({
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [openRegionId, onClose]);
+  }, [openRegionId, draft, drawing, onClose, onCancelDraw, onCancelSubmit]);
 
   const hoverRegion = (regionId: string | null) => {
-    if (!translationUi) {
+    if (!translationUi || drawing) {
       return;
     }
     setHoveredId(regionId);
@@ -103,14 +169,15 @@ export function Overlay({
       ref={layerRef}
       className="pixiv-lingo-layer"
       data-debug={debug ? 'true' : 'false'}
+      data-drawing={drawing ? 'true' : 'false'}
     >
       {regions.map((region) => (
         <div
           key={region.id}
           className={[
             'pixiv-lingo-region',
-            debug ? 'is-debug' : '',
-            interactive ? 'is-interactive' : '',
+            debug || drawing ? 'is-debug' : '',
+            interactive && !drawing ? 'is-interactive' : '',
           ]
             .filter(Boolean)
             .join(' ')}
@@ -128,7 +195,7 @@ export function Overlay({
             hoverRegion(null);
           }}
           onClick={() => {
-            if (!interactive) {
+            if (!interactive || drawing) {
               return;
             }
             onOpen?.(region.id);
@@ -142,14 +209,21 @@ export function Overlay({
       {translationUi &&
       hovered &&
       hoveredCandidates &&
-      openRegionId !== hovered.id ? (
+      openRegionId !== hovered.id &&
+      !drawing &&
+      !draft ? (
         <Tooltip
           box={hovered.box}
           original={hovered.original ?? ''}
           text={pickCandidate(hoveredCandidates, languages)?.text ?? null}
         />
       ) : null}
-      {translationUi && opened && openedCandidates && onClose && onVote ? (
+      {translationUi &&
+      opened &&
+      openedCandidates &&
+      onClose &&
+      onVote &&
+      !addingTranslation ? (
         <TranslationPanel
           box={opened.box}
           original={opened.original ?? ''}
@@ -158,9 +232,20 @@ export function Overlay({
           votes={votes}
           onClose={onClose}
           onVote={onVote}
+          onAddTranslation={
+            onAddTranslation
+              ? () => {
+                  onAddTranslation(opened.id);
+                }
+              : undefined
+          }
         />
       ) : null}
-      {studyUi && opened && openedCandidates && onClose ? (
+      {studyUi &&
+      opened &&
+      openedCandidates &&
+      onClose &&
+      !addingTranslation ? (
         <StudyPanel
           key={opened.id}
           box={opened.box}
@@ -168,7 +253,58 @@ export function Overlay({
           languages={languages}
           candidates={openedCandidates}
           onClose={onClose}
+          onAddTranslation={
+            onAddTranslation
+              ? () => {
+                  onAddTranslation(opened.id);
+                }
+              : undefined
+          }
         />
+      ) : null}
+      {pendingBox ? (
+        <div
+          className="pixiv-lingo-region is-debug pixiv-lingo-pending-region"
+          data-pending-region="true"
+          style={{
+            left: pendingBox.x,
+            top: pendingBox.y,
+            width: pendingBox.width,
+            height: pendingBox.height,
+          }}
+        />
+      ) : null}
+      {addingRegion && pendingBox && onSubmit && onCancelSubmit ? (
+        <SubmitForm
+          kind="region"
+          box={pendingBox}
+          defaultLanguage={defaultLanguage}
+          error={submitError}
+          submitting={submitting}
+          onSubmit={onSubmit}
+          onCancel={onCancelSubmit}
+        />
+      ) : null}
+      {addingTranslation && opened && onSubmit && onCancelSubmit ? (
+        <SubmitForm
+          kind="translation"
+          box={opened.box}
+          defaultLanguage={defaultLanguage}
+          error={submitError}
+          submitting={submitting}
+          onSubmit={onSubmit}
+          onCancel={onCancelSubmit}
+        />
+      ) : null}
+      {interactive && pages.length > 0 && onStartDraw && onCancelDraw ? (
+        <AddRegionButton
+          drawing={drawing}
+          onStart={onStartDraw}
+          onCancel={onCancelDraw}
+        />
+      ) : null}
+      {drawing && onDrawn ? (
+        <DrawLayer pages={pages} onDrawn={onDrawn} />
       ) : null}
     </div>
   );

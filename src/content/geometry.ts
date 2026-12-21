@@ -73,6 +73,10 @@ function clamp01(value: number): number {
   return value;
 }
 
+function roundCoord(value: number): number {
+  return Math.round(value * 1e6) / 1e6;
+}
+
 /** Convert a 0..1 box into viewport pixels on the image content box. */
 export function regionToPixels(box: NormalizedBox, image: Rect): Rect {
   if (image.width <= 0 || image.height <= 0) {
@@ -90,6 +94,48 @@ export function regionToPixels(box: NormalizedBox, image: Rect): Rect {
     width: width * image.width,
     height: height * image.height,
   };
+}
+
+/** Convert a viewport rectangle into a 0..1 box on the image content box. */
+export function pixelsToRegion(rect: Rect, image: Rect): NormalizedBox {
+  if (image.width <= 0 || image.height <= 0) {
+    return { x: 0, y: 0, width: 0, height: 0 };
+  }
+
+  const left = clamp01(
+    (Math.min(rect.x, rect.x + rect.width) - image.x) / image.width,
+  );
+  const top = clamp01(
+    (Math.min(rect.y, rect.y + rect.height) - image.y) / image.height,
+  );
+  const right = clamp01(
+    (Math.max(rect.x, rect.x + rect.width) - image.x) / image.width,
+  );
+  const bottom = clamp01(
+    (Math.max(rect.y, rect.y + rect.height) - image.y) / image.height,
+  );
+
+  return {
+    x: roundCoord(left),
+    y: roundCoord(top),
+    width: roundCoord(Math.max(0, right - left)),
+    height: roundCoord(Math.max(0, bottom - top)),
+  };
+}
+
+/** The tracked page whose content box contains the point, if any. */
+export function pageAtPoint(
+  tracked: readonly PageBox[],
+  x: number,
+  y: number,
+): PageBox | undefined {
+  return tracked.find(
+    (page) =>
+      x >= page.box.x &&
+      x <= page.box.x + page.box.width &&
+      y >= page.box.y &&
+      y <= page.box.y + page.box.height,
+  );
 }
 
 /** Pair each region with the tracked image for its page. Missing pages are skipped. */

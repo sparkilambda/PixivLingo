@@ -4,6 +4,8 @@ import {
   boxesDiffer,
   contentBox,
   layoutRegions,
+  pageAtPoint,
+  pixelsToRegion,
   regionToPixels,
   type Rect,
 } from './geometry';
@@ -86,6 +88,48 @@ const regionOnPage = (
   pageIndex,
   box,
   original: 'テスト',
+});
+
+describe('pixelsToRegion', () => {
+  it('round-trips a normalized box through regionToPixels', () => {
+    const normalized = { x: 0.1, y: 0.2, width: 0.4, height: 0.5 };
+    expect(pixelsToRegion(regionToPixels(normalized, rect), rect)).toEqual(
+      normalized,
+    );
+  });
+
+  it('clamps a rectangle that leaves the image', () => {
+    expect(pixelsToRegion({ x: 0, y: 0, width: 40, height: 40 }, rect)).toEqual(
+      {
+        x: 0,
+        y: 0,
+        width: 0.15,
+        height: 0.2,
+      },
+    );
+  });
+
+  it('returns an empty box when the image has no size', () => {
+    expect(
+      pixelsToRegion(rect, { x: 10, y: 20, width: 0, height: 100 }),
+    ).toEqual({ x: 0, y: 0, width: 0, height: 0 });
+  });
+});
+
+describe('pageAtPoint', () => {
+  const pages = [
+    { pageIndex: 0, box: rect },
+    { pageIndex: 1, box: { x: 10, y: 200, width: 200, height: 100 } },
+  ];
+
+  it('returns the page whose box contains the point', () => {
+    expect(pageAtPoint(pages, 20, 30)?.pageIndex).toBe(0);
+    expect(pageAtPoint(pages, 20, 210)?.pageIndex).toBe(1);
+  });
+
+  it('returns undefined when the point is outside every page', () => {
+    expect(pageAtPoint(pages, 0, 0)).toBeUndefined();
+  });
 });
 
 describe('layoutRegions', () => {

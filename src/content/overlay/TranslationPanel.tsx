@@ -16,6 +16,7 @@ export type TranslationPanelProps = {
   votes: Votes;
   onClose: () => void;
   onVote: (candidateId: string, value: VoteValue | null) => void;
+  onAddTranslation?: () => void;
 };
 
 function languageLabel(code: string): string {
@@ -99,6 +100,7 @@ export function TranslationPanel({
   votes,
   onClose,
   onVote,
+  onAddTranslation,
 }: TranslationPanelProps) {
   const shown = pickCandidate(candidates, languages);
   const others = orderOthers(candidates, languages, shown?.id ?? null);
@@ -145,6 +147,13 @@ export function TranslationPanel({
             </li>
           ))}
         </ul>
+      ) : null}
+      {onAddTranslation ? (
+        <div className="pixiv-lingo-submit-actions">
+          <button type="button" onClick={onAddTranslation}>
+            Add translation
+          </button>
+        </div>
       ) : null}
     </div>
   );

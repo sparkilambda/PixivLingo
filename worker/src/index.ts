@@ -4,6 +4,7 @@ import type { Env } from './env';
 import { error, isNumericId } from './http';
 import { mailSenderFromEnv, type MailSender } from './mail';
 import { getRegions, getTranslations, methodNotAllowed } from './regions';
+import { createRegion, createTranslation } from './submissions';
 
 const REGIONS_PATH = /^\/v1\/illusts\/([^/]+)\/regions$/;
 const TRANSLATIONS_PATH =
@@ -38,27 +39,33 @@ async function routeRequest(
 
   const regionsMatch = REGIONS_PATH.exec(pathname);
   if (regionsMatch) {
-    if (request.method !== 'GET') {
-      return methodNotAllowed();
-    }
     const illustId = decodeURIComponent(regionsMatch[1] ?? '');
     if (!isNumericId(illustId)) {
       return error('invalid_illust_id', 400);
     }
-    return getRegions(env, illustId);
+    if (request.method === 'GET') {
+      return getRegions(env, illustId);
+    }
+    if (request.method === 'POST') {
+      return createRegion(request, env, illustId);
+    }
+    return methodNotAllowed();
   }
 
   const translationsMatch = TRANSLATIONS_PATH.exec(pathname);
   if (translationsMatch) {
-    if (request.method !== 'GET') {
-      return methodNotAllowed();
-    }
     const illustId = decodeURIComponent(translationsMatch[1] ?? '');
     const regionId = decodeURIComponent(translationsMatch[2] ?? '');
     if (!isNumericId(illustId)) {
       return error('invalid_illust_id', 400);
     }
-    return getTranslations(env, illustId, regionId);
+    if (request.method === 'GET') {
+      return getTranslations(env, illustId, regionId);
+    }
+    if (request.method === 'POST') {
+      return createTranslation(request, env, illustId, regionId);
+    }
+    return methodNotAllowed();
   }
 
   if (pathname === '/v1/auth/code') {

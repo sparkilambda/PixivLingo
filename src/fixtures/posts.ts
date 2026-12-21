@@ -1,5 +1,5 @@
-import { wilsonLowerBound } from '../lib/ranking';
-import type { TextRegion, TranslationCandidate } from '../lib/types';
+import { wilsonLowerBound } from '../lib/ranking.ts';
+import type { TextRegion, TranslationCandidate } from '../lib/types.ts';
 
 /** One mock artwork: normalized regions plus every translation candidate. */
 export type FixturePost = {

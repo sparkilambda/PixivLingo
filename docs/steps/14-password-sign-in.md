@@ -10,7 +10,7 @@
 - Passwords are hashed with PBKDF2-SHA256 through Web Crypto: 100,000 iterations, a per-user salt, and the iteration count stored with the hash. That count is the highest the runtime accepts. It is below the usual recommendation. [ADR 0010](../adr/0010-password-sign-in.md) records that as technical debt, paid down when a mail provider is added.
 - A wrong username or password returns the same message. After 5 failed sign-ins, that username is locked for 15 minutes.
 - The session stores the username and still stores the email. A stored session without a username is ignored. `local:pendingSignIn` is removed.
-- The migration drops `login_codes`, deletes existing sessions, and adds `username`, `password_hash`, and `sign_in_failures`. `MAIL_SENDER` and `AUTH_SECRET` are removed.
+- The migration deletes every existing account, session, vote, and moderation action. It rebuilds `users` so `username` and `password_hash` are required, adds `sign_in_failures`, and drops `login_codes`. Regions and translations stay. `MAIL_SENDER` and `AUTH_SECRET` are removed.
 - `pnpm api:hash-password` prints the SQL an operator runs to set a new password. The password is read from stdin, not from the command line.
 
 ## Prerequisites
@@ -19,7 +19,7 @@
 - Current Chrome or Chromium, and Firefox.
 - Production builds: `pnpm build` (`.output/chrome-mv3`) and `pnpm build:firefox` (`.output/firefox-mv2`).
 - Remote review: copy `.env.example` to `.env` so `WXT_API_BASE_URL` is `http://localhost:8787`. A `worker/.dev.vars` file is not required. Run `pnpm api:migrate:local` and `pnpm api:dev`. Rebuild the extension after creating `.env`.
-- Applying the migration signs everyone out. It also drops login codes. Any account created by the old email-code flow has no username and cannot sign in. Create a new account. Deployed staging and production never had working sign-in, for the same reason: mail was not configured.
+- Applying the migration deletes every account. Deployed staging and production never had working sign-in, so those rows were not real accounts. Create a new one after migrating. If `pnpm api:migrate:local` reports that `0005_password_sign_in.sql` was already applied with different contents, delete the local D1 state under `.wrangler` and `worker/.wrangler`, then migrate and seed again.
 - A Pixiv account is not required. Public artwork pages are enough.
 
 ## Validate in Chrome
@@ -81,7 +81,7 @@
 - Wrong credentials, a taken username, a taken email, and a mismatched confirmation each show their own message.
 - The sixth attempt after five failures is locked, including the correct password, until the 15 minutes pass.
 - No email is sent. There is no code field.
-- An account with no username cannot sign in. Deployed environments never had working sign-in, so those rows are not usable accounts.
+- Every account has a username and a password hash. Accounts from before this step are gone. Deployed environments never had working sign-in.
 - Disabled still draws nothing and does not fetch.
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm build:firefox` exit 0.
 
@@ -90,6 +90,6 @@
 - There is no self-service password reset and no email confirmation. An operator runs the SQL above. Changing the username, email, or password from the popup is a follow-up.
 - Sign-up tells you when a username or email is already used. The first person to sign up with an address claims it, because the address is not confirmed.
 - 100,000 PBKDF2 iterations is below the OWASP recommendation of 600,000. The runtime refuses a higher count, and Workers Free may not have the CPU time for more. When a mail provider is added, hashing should get stronger, sign-in should rehash, and email recovery should let people who never sign in again replace an old hash. [ADR 0010](../adr/0010-password-sign-in.md) records that debt.
-- Rows left from email-code sign-up have no username. The migration does not invent one. Those rows cannot sign in.
+- Accounts from the email-code flow are deleted rather than given a username. There is no real user to preserve.
 - IP rate limiting on sign-up stays a follow-up.
 - Fixture boxes for `127177883` are placeholders and will not line up with the real artwork.

@@ -65,10 +65,10 @@ async function seed(): Promise<void> {
     workerEnv.DB.prepare('DELETE FROM sessions'),
     workerEnv.DB.prepare('DELETE FROM users'),
     workerEnv.DB.prepare(
-      `INSERT INTO users (id, email, created_at) VALUES
-        ('user-vote', 'vote@example.com', '2026-01-01T00:00:00.000Z'),
-        ('user-young', 'young@example.com', ?),
-        ('user-author', 'author@example.com', '2026-01-01T00:00:00.000Z')`,
+      `INSERT INTO users (id, username, email, password_hash, created_at) VALUES
+        ('user-vote', 'user_vote', 'vote@example.com', 'test-hash', '2026-01-01T00:00:00.000Z'),
+        ('user-young', 'user_young', 'young@example.com', 'test-hash', ?),
+        ('user-author', 'user_author', 'author@example.com', 'test-hash', '2026-01-01T00:00:00.000Z')`,
     ).bind(now),
     workerEnv.DB.prepare(
       `INSERT INTO sessions (token_hash, user_id, created_at, expires_at)

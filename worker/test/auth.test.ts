@@ -2,7 +2,6 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { handleRequest } from '../src/index';
 import type { Env } from '../src/env';
-import { hashPassword } from '../src/password';
 import worker from '../src/index';
 
 const workerEnv = env as Env;
@@ -195,21 +194,13 @@ describe('auth API', () => {
     expect(row).toEqual({ failures: 1, locked_until: null });
   });
 
-  it('does not sign in a row that has no username', async () => {
-    const passwordHash = await hashPassword(PASSWORD);
-    await workerEnv.DB.prepare(
-      `INSERT INTO users (id, email, password_hash, created_at)
-       VALUES ('legacy-user', 'legacy@example.com', ?, '2026-12-20T00:00:00.000Z')`,
-    )
-      .bind(passwordHash)
-      .run();
-
-    const signedIn = await postJson('/v1/auth/sign-in', {
-      username: 'legacy',
-      password: PASSWORD,
-    });
-    expect(signedIn.status).toBe(401);
-    expect(await signedIn.json()).toEqual({ error: 'invalid_credentials' });
+  it('rejects an account row without a username and password hash', async () => {
+    await expect(
+      workerEnv.DB.prepare(
+        `INSERT INTO users (id, email, created_at)
+         VALUES ('bare', 'bare@example.com', '2026-12-21T00:00:00.000Z')`,
+      ).run(),
+    ).rejects.toThrow(/NOT NULL/);
   });
 
   it('returns the moderator role on the session after promotion', async () => {

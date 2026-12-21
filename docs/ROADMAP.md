@@ -207,7 +207,7 @@ Replace email one-time codes with username and password sign-in, as chosen in [A
 
 **Acceptance**
 
-- A migration adds `users.username`: unique, case-insensitive, 3 to 32 characters of `[a-z0-9_]`. It adds `users.password_hash`. It drops the `login_codes` table.
+- A migration adds `users.username`: unique, case-insensitive, required, 3 to 32 characters of `[a-z0-9_]`. It adds a required `users.password_hash`. It deletes every existing account, because none of them can sign in, and it drops the `login_codes` table.
 - Email stays required, trimmed, lowercased, and unverified. It is unique. Sign-up returns `email_taken` when the address is already used. An unconfirmed address can be claimed by the first person who signs up with it. Confirmation stays a future enhancement. See [ADR 0010](adr/0010-password-sign-in.md).
 - Password hashing is PBKDF2-SHA256 through Web Crypto, with a per-user salt. The iteration count is stored with the hash. No new dependency. A password is 10 to 128 characters.
 - `POST /v1/auth/sign-up` takes `{ username, email, password }` and returns a session. `POST /v1/auth/sign-in` takes `{ username, password }`. Both replace `/v1/auth/code` and `/v1/auth/verify`.
@@ -216,7 +216,7 @@ Replace email one-time codes with username and password sign-in, as chosen in [A
 - Remove `MailSender`, `MAIL_SENDER`, and the `mail_unavailable` error from the Worker, the popup, and the tests.
 - The popup Account section has sign-in and sign-up forms. `local:pendingSignIn` is removed. The session stores `username` and keeps `email`.
 - A script prints the SQL for a new password hash. The step guide gives the `wrangler d1 execute` command that applies it.
-- Rows without a username cannot sign in. The step guide says so; deployed environments never had working sign-in.
+- Existing accounts are deleted. Deployed environments never had working sign-in. Seed voters are recreated with a username and a password hash that is not a sign-in password.
 - [ADR 0010](adr/0010-password-sign-in.md) records the API contract and the hashing parameters, and supersedes the auth parts of [ADR 0005](adr/0005-remote-api-and-sessions.md).
 - Worker tests cover sign-up, a duplicate username, a wrong password, lockout and expiry, sign-in, session, and sign-out.
 

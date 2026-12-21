@@ -9,6 +9,8 @@ describe('seedSql', () => {
     expect(sql.startsWith('DELETE FROM votes;')).toBe(true);
     expect(sql).toContain('DELETE FROM candidates;');
     expect(sql).toContain('seed-voter-up-1');
+    expect(sql).toContain('seed_voter_up_1');
+    expect(sql).toContain('password_hash');
     for (const post of fixturePosts) {
       for (const region of post.regions) {
         expect(sql).toContain(region.id);

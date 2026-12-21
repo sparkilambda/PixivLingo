@@ -45,7 +45,7 @@ async function seed(): Promise<void> {
     workerEnv.DB.prepare('DELETE FROM sessions'),
     workerEnv.DB.prepare('DELETE FROM users'),
     workerEnv.DB.prepare(
-      `INSERT INTO users (id, email, created_at) VALUES ('user-submit', 'submit@example.com', '2026-12-20T00:00:00.000Z')`,
+      `INSERT INTO users (id, username, email, password_hash, created_at) VALUES ('user-submit', 'user_submit', 'submit@example.com', 'test-hash', '2026-12-20T00:00:00.000Z')`,
     ),
     workerEnv.DB.prepare(
       `INSERT INTO sessions (token_hash, user_id, created_at, expires_at)

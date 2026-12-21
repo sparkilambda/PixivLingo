@@ -287,11 +287,8 @@ export function Overlay({
           key={opened.id}
           box={opened.box}
           original={opened.original ?? ''}
-          region={{ id: opened.id, authorId: opened.authorId }}
           languages={languages}
           candidates={openedCandidates}
-          viewer={viewer}
-          moderationError={moderationError}
           onClose={onClose}
           onAddTranslation={
             onAddTranslation
@@ -300,14 +297,6 @@ export function Overlay({
                 }
               : undefined
           }
-          onDeleteRegion={
-            onDeleteRegion
-              ? () => {
-                  onDeleteRegion(opened.id);
-                }
-              : undefined
-          }
-          onDeleteCandidate={onDeleteCandidate}
         />
       ) : null}
       {pendingBox ? (

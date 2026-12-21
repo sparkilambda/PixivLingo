@@ -663,11 +663,10 @@ describe('Overlay', () => {
     expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
   });
 
-  it('lists only the author delete actions in Study', () => {
-    const onDeleteCandidate = vi.fn();
+  it('does not offer delete or moderator actions in Study', () => {
     render(
       <Overlay
-        regions={regions}
+        regions={[{ ...regions[0]!, authorId: 'you' }]}
         debug={false}
         ui="study"
         languages={['en']}
@@ -689,7 +688,7 @@ describe('Overlay', () => {
         openRegionId="111-r1"
         viewer={{ userId: null, role: 'moderator', source: 'remote' }}
         onClose={() => undefined}
-        onDeleteCandidate={onDeleteCandidate}
+        onDeleteCandidate={() => undefined}
         onDeleteRegion={() => undefined}
         onRestrictUser={() => undefined}
       />,
@@ -698,9 +697,8 @@ describe('Overlay', () => {
     const dialog = screen.getByRole('dialog', { name: 'Word order game' });
     expect(dialog.textContent).not.toContain('Mine');
     expect(dialog.textContent).not.toContain('Olá');
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
-    expect(onDeleteCandidate).toHaveBeenCalledWith('mock-c-own');
+    expect(screen.queryByRole('button', { name: 'Time out 1 day' })).toBeNull();
   });
 });

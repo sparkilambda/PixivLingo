@@ -174,7 +174,7 @@ Authors can remove their own submissions. Moderators can remove any region or tr
 - An author can delete their own translation candidate. An author can delete their own region only while it has no undeleted candidates from anyone. The Worker enforces both rules, and the UI only shows **Delete** when it's allowed.
 - A moderator can delete any candidate, and can delete any region. Deleting a region hides all of its candidates.
 - A moderator can time out a user (1 day or 7 days) or ban them, and can lift either one. A timed-out or banned user can still read and vote, but region and translation submissions get a 403 with the end time (or "permanent"). The submit form shows that message.
-- The Translation click panel shows **Delete** on candidates and on the region when allowed. For moderators it also shows **Time out** and **Ban** next to each candidate's author. The Study panel shows only the author's own **Delete** actions, and it never reveals other translations.
+- The Translation click panel shows **Delete** on candidates and on the region when allowed. For moderators it also shows **Time out** and **Ban** next to each candidate's author. Study has no delete or moderator actions, and it never reveals other translations.
 - `TranslationProvider` gains `deleteRegion`, `deleteCandidate`, and `restrictUser`. Mock can delete items in `local:mockSubmissions`, which it treats as the local user's own. Moderator actions are remote only.
 - Worker tests cover: an author deleting their own candidate, an author blocked from deleting a region that has a candidate, a non-moderator blocked from moderator routes, a timed-out user rejected on submit and accepted once the timeout ends, and deleted rows missing from reads.
 - Disabled mode still does nothing.

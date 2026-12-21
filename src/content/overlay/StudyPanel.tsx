@@ -1,34 +1,17 @@
 import { useState } from 'react';
 import { LANGUAGES, type LanguageCode } from '../../lib/storage';
-import {
-  canDeleteCandidate,
-  isOwnAuthor,
-  type Viewer,
-} from '../../lib/permissions';
 import { bankDisplays, wordOrderGame } from '../../lib/study/wordOrder';
 import { pickCandidate } from '../../lib/translation';
-import type { TextRegion, TranslationCandidate } from '../../lib/types';
+import type { TranslationCandidate } from '../../lib/types';
 import type { Rect } from '../geometry';
-import { ConfirmDelete } from './ConfirmDelete';
 
 export type StudyPanelProps = {
   box: Rect;
   original: string;
-  region?: Pick<TextRegion, 'id' | 'authorId'>;
   languages: readonly LanguageCode[];
   candidates: readonly TranslationCandidate[];
-  viewer?: Viewer;
-  moderationError?: string | null;
   onClose: () => void;
   onAddTranslation?: () => void;
-  onDeleteRegion?: () => void;
-  onDeleteCandidate?: (candidateId: string) => void;
-};
-
-const DEFAULT_VIEWER: Viewer = {
-  userId: null,
-  role: 'user',
-  source: 'mock',
 };
 
 function languageLabel(code: string): string {
@@ -38,22 +21,12 @@ function languageLabel(code: string): string {
 export function StudyPanel({
   box,
   original,
-  region,
   languages,
   candidates,
-  viewer = DEFAULT_VIEWER,
-  moderationError = null,
   onClose,
   onAddTranslation,
-  onDeleteRegion,
-  onDeleteCandidate,
 }: StudyPanelProps) {
   const translation = pickCandidate(candidates, languages);
-  const ownCandidates = candidates.filter(
-    (candidate) =>
-      isOwnAuthor(candidate.authorId, viewer) &&
-      canDeleteCandidate(candidate, viewer),
-  );
   const [puzzle] = useState(() =>
     translation ? wordOrderGame.create({ original, translation }) : null,
   );
@@ -73,11 +46,6 @@ export function StudyPanel({
       .map((_, index) => index)
       .filter((index) => !placed.includes(index)) ?? [];
   const displays = puzzle ? bankDisplays(puzzle) : [];
-  const showRegionDelete =
-    Boolean(onDeleteRegion) &&
-    Boolean(region) &&
-    isOwnAuthor(region?.authorId, viewer) &&
-    candidates.length === 0;
 
   const edit = (next: number[]) => {
     setPlaced(next);
@@ -94,14 +62,9 @@ export function StudyPanel({
     >
       <div className="pixiv-lingo-panel-header">
         <p className="pixiv-lingo-original">{original}</p>
-        <span className="pixiv-lingo-panel-header-actions">
-          {showRegionDelete && onDeleteRegion ? (
-            <ConfirmDelete onConfirm={onDeleteRegion} />
-          ) : null}
-          <button type="button" aria-label="Close" onClick={onClose}>
-            Close
-          </button>
-        </span>
+        <button type="button" aria-label="Close" onClick={onClose}>
+          Close
+        </button>
       </div>
       {puzzle && translation ? (
         <>
@@ -182,25 +145,6 @@ export function StudyPanel({
           No translation to practice in your languages
         </p>
       )}
-      {ownCandidates.length > 0 && onDeleteCandidate ? (
-        <ul className="pixiv-lingo-own-candidates">
-          {ownCandidates.map((candidate) => (
-            <li key={candidate.id} data-candidate-id={candidate.id}>
-              <span className="pixiv-lingo-language-tag">
-                {languageLabel(candidate.language)}
-              </span>
-              <ConfirmDelete
-                onConfirm={() => {
-                  onDeleteCandidate(candidate.id);
-                }}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {moderationError ? (
-        <p className="pixiv-lingo-vote-error">{moderationError}</p>
-      ) : null}
       {onAddTranslation ? (
         <div className="pixiv-lingo-submit-actions">
           <button type="button" onClick={onAddTranslation}>

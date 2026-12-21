@@ -172,3 +172,47 @@ test('adds a translation to an existing region in Study mode', async ({
     pixiv.getByRole('dialog', { name: 'Translation details' }),
   ).toContainText('Howdy');
 });
+
+test('Study Show answer keeps line breaks in a submitted translation', async ({
+  context,
+  extensionId,
+}) => {
+  await routePixivFixtures(context, {
+    '/en/artworks/111': singleHtml,
+  });
+  await setDebugOverlay(context, extensionId, true);
+  await setMode(context, extensionId, 'Translation');
+
+  const pixiv = await context.newPage();
+  await pixiv.goto('https://www.pixiv.net/en/artworks/111');
+  await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
+
+  await drawOnArtwork(pixiv);
+  const regionForm = pixiv.getByRole('form', { name: 'Add region' });
+  await regionForm.getByLabel('Original text').fill('さようなら');
+  await regionForm.getByRole('button', { name: 'Submit' }).click();
+  const added = pixiv.locator('[data-region-id^="mock-r-"]');
+  await expect(added).toHaveCount(1);
+  await added.click();
+
+  const details = pixiv.getByRole('dialog', { name: 'Translation details' });
+  await details.getByRole('button', { name: 'Add translation' }).click();
+  const translationForm = pixiv.getByRole('form', { name: 'Add translation' });
+  await translationForm.getByLabel('Translation').fill('Hi\nthere');
+  await translationForm.getByRole('button', { name: 'Submit' }).click();
+
+  await setMode(context, extensionId, 'Study');
+  await pixiv.reload();
+  await pixiv.locator('[data-region-id^="mock-r-"]').click();
+  const game = pixiv.getByRole('dialog', { name: 'Word order game' });
+  await game
+    .getByLabel('Word bank')
+    .getByRole('button', { name: 'Hi' })
+    .click();
+  await game.getByRole('button', { name: 'Check' }).click();
+  await game.getByRole('button', { name: 'Show answer' }).click();
+
+  const answer = game.locator('.pixiv-lingo-study-answer');
+  await expect(answer).toHaveCSS('white-space', 'pre-wrap');
+  expect(await answer.evaluate((node) => node.textContent)).toBe('Hi\nthere');
+});

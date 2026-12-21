@@ -537,4 +537,39 @@ describe('Overlay', () => {
 
     expect(answer.textContent).toContain('morning,');
   });
+
+  it('keeps line breaks when Study shows the answer', () => {
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="study"
+        languages={['en']}
+        translations={{
+          '111-r1': [{ ...candidates[0]!, text: 'Hello\nthere' }],
+        }}
+        openRegionId="111-r1"
+        onClose={() => undefined}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Word order game' });
+    const bank = dialog.querySelector('[aria-label="Word bank"]');
+    if (!(bank instanceof HTMLElement)) {
+      throw new Error('missing study bank');
+    }
+    const hello = [...bank.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Hello',
+    );
+    if (!(hello instanceof HTMLElement)) {
+      throw new Error('missing Hello tile');
+    }
+    fireEvent.click(hello);
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show answer' }));
+
+    expect(dialog.querySelector('.pixiv-lingo-study-answer')?.textContent).toBe(
+      'Hello\nthere',
+    );
+  });
 });

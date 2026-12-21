@@ -6,8 +6,8 @@ import {
   type Votes,
 } from '../../lib/storage';
 import { pickCandidate } from '../../lib/translation';
-import type { TranslationCandidate } from '../../lib/types';
-import type { PageBox, Rect } from '../geometry';
+import type { NormalizedBox, TranslationCandidate } from '../../lib/types';
+import { regionToPixels, type PageBox, type Rect } from '../geometry';
 import { AddRegionButton } from './AddRegionButton';
 import { DrawLayer, type DrawnRegion } from './DrawLayer';
 import { StudyPanel } from './StudyPanel';
@@ -27,7 +27,7 @@ export type OverlayDraft =
   | {
       kind: 'region';
       pageIndex: number;
-      box: Rect;
+      box: NormalizedBox;
     }
   | {
       kind: 'translation';
@@ -98,6 +98,14 @@ export function Overlay({
     : undefined;
   const addingTranslation = draft?.kind === 'translation';
   const addingRegion = draft?.kind === 'region';
+  const pendingPage =
+    draft?.kind === 'region'
+      ? pages.find((page) => page.pageIndex === draft.pageIndex)
+      : undefined;
+  const pendingBox =
+    draft?.kind === 'region' && pendingPage
+      ? regionToPixels(draft.box, pendingPage.box)
+      : null;
 
   useEffect(() => {
     if (
@@ -254,13 +262,22 @@ export function Overlay({
           }
         />
       ) : null}
-      {addingRegion &&
-      draft?.kind === 'region' &&
-      onSubmit &&
-      onCancelSubmit ? (
+      {pendingBox ? (
+        <div
+          className="pixiv-lingo-region is-debug pixiv-lingo-pending-region"
+          data-pending-region="true"
+          style={{
+            left: pendingBox.x,
+            top: pendingBox.y,
+            width: pendingBox.width,
+            height: pendingBox.height,
+          }}
+        />
+      ) : null}
+      {addingRegion && pendingBox && onSubmit && onCancelSubmit ? (
         <SubmitForm
           kind="region"
-          box={draft.box}
+          box={pendingBox}
           defaultLanguage={defaultLanguage}
           error={submitError}
           submitting={submitting}

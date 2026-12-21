@@ -132,7 +132,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
         draft = {
           kind: 'region',
           pageIndex: next.pageIndex,
-          box: next.pixelBox,
+          box: next.box,
         };
         submitError = null;
         paint();

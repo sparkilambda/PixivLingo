@@ -143,6 +143,7 @@ A user can draw a new region and submit its original text, then add a translatio
 - On an artwork in Translation or Study, an **Add region** button arms draw mode. The user drags a rectangle inside one artwork image. Escape cancels. A rectangle smaller than 8 px on a side is ignored. The box is clamped to that image and stored as 0..1 coordinates for that page.
 - A new region requires the original Japanese text. The new-region form does not ask for a translation. After the region is added, the user can submit a translation for it.
 - The Translation click panel and the Study panel each offer **Add translation** for an existing region. That form never edits the original. In Study it does not reveal other translations.
+- The new-region form stays attached to the drawn box while the page scrolls or the artwork image moves.
 - The language picker offers `en`, `es`, and `pt` and defaults to the first preferred language.
 - Submission goes through `TranslationProvider.submit`. On success the content script refetches from the provider, and the new region or candidate appears without a page reload.
 - Mock stores submissions in `local:mockSubmissions` and merges them into mock reads. Mock does not require sign-in.

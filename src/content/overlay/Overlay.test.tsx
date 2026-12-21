@@ -291,10 +291,11 @@ describe('Overlay', () => {
         debug={false}
         ui="translation"
         languages={['en']}
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
         draft={{
           kind: 'region',
           pageIndex: 0,
-          box: { x: 20, y: 20, width: 80, height: 40 },
+          box: { x: 0.05, y: 0.05, width: 0.2, height: 0.1 },
         }}
         onSubmit={onSubmit}
         onCancelSubmit={() => undefined}
@@ -316,6 +317,53 @@ describe('Overlay', () => {
       language: 'en',
       text: '',
     });
+  });
+
+  it('moves the new region form when the page box changes', () => {
+    const { rerender } = render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="translation"
+        languages={['en']}
+        pages={[
+          { pageIndex: 0, box: { x: 0, y: 100, width: 400, height: 400 } },
+        ]}
+        draft={{
+          kind: 'region',
+          pageIndex: 0,
+          box: { x: 0.1, y: 0.2, width: 0.2, height: 0.1 },
+        }}
+        onSubmit={() => undefined}
+        onCancelSubmit={() => undefined}
+      />,
+    );
+
+    const form = screen.getByRole('form', { name: 'Add region' });
+    expect(form.style.top).toBe('220px');
+
+    rerender(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="translation"
+        languages={['en']}
+        pages={[
+          { pageIndex: 0, box: { x: 0, y: 40, width: 400, height: 400 } },
+        ]}
+        draft={{
+          kind: 'region',
+          pageIndex: 0,
+          box: { x: 0.1, y: 0.2, width: 0.2, height: 0.1 },
+        }}
+        onSubmit={() => undefined}
+        onCancelSubmit={() => undefined}
+      />,
+    );
+
+    expect(screen.getByRole('form', { name: 'Add region' }).style.top).toBe(
+      '160px',
+    );
   });
 
   it('offers Add translation in the Translation panel', () => {

@@ -91,7 +91,7 @@ export type KnowledgeEntry = {
   correct: number;
 };
 
-/** Placeholder shape until step 12 defines how knowledge is tracked. */
+/** Placeholder shape until step 13 defines how knowledge is tracked. */
 export type UserKnowledge = {
   entries: KnowledgeEntry[];
 };

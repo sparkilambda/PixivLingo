@@ -91,7 +91,7 @@ interface TranslationProvider {
 }
 ```
 
-`getKnowledge` may be a local no-op until step 12. `rate` is forwarded from the content script; both providers still store nothing. Local votes live in `local:votes`.
+`getKnowledge` may be a local no-op until step 13. `rate` is forwarded from the content script; both providers still store nothing. Local votes live in `local:votes`.
 
 ## Backend
 
@@ -117,13 +117,13 @@ D1 stores `users`, `login_codes`, `sessions`, `regions`, and `candidates`. Login
 - `Token`: surface text plus whether it belongs to the answer (target) or is a distractor.
 - `TranslationDraft`: either a new region (`kind: 'region'`, illust id, page index, normalized box, original text, flags) or a translation for an existing region (`kind: 'translation'`, illust id, region id, language, text, flags).
 - `SubmitResult`: `regionId` and an optional `candidateId`.
-- `UserKnowledge`: `{ entries: [{ text, seen, correct }] }` until step 12 defines tracking.
+- `UserKnowledge`: `{ entries: [{ text, seen, correct }] }` until step 13 defines tracking.
 
 `pickCandidate` walks the ordered language list and returns the highest-scored candidate in the first language that has one. Ties break by candidate id. If none of the listed languages match, the translation is unavailable. English is not a special fallback. `orderOthers` lists remaining candidates with the user's languages first, in priority order, then every other language. Inside each language, score is descending and ties break by id.
 
 ## Study
 
-Study uses the same `pickCandidate` result as Translation hover. The user sees the Japanese `original` and rebuilds that translation. Checking is local and does not use the network. Study results are not stored; that is step 12.
+Study uses the same `pickCandidate` result as Translation hover. The user sees the Japanese `original` and rebuilds that translation. Checking is local and does not use the network. Study results are not stored; that is step 13.
 
 The game sits behind interfaces in `src/lib/study/`:
 

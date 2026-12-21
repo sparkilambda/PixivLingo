@@ -16,13 +16,18 @@ const MAX_ATTEMPTS = 5;
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const SESSION_SLIDE_MS = 15 * 24 * 60 * 60 * 1000;
 
+export type UserRole = 'user' | 'moderator';
+
 export type AuthUser = {
   id: string;
   email: string;
+  role: UserRole;
 };
 
 export type SessionUser = AuthUser & {
   created_at: string;
+  timeout_until: string | null;
+  banned_at: string | null;
 };
 
 type LoginCodeRow = {
@@ -111,12 +116,20 @@ export async function findUser(
   }
 
   const user = await env.DB.prepare(
-    `SELECT id, email, created_at FROM users WHERE id = ?`,
+    `SELECT id, email, created_at, role, timeout_until, banned_at
+     FROM users WHERE id = ?`,
   )
     .bind(session.user_id)
     .first<SessionUser>();
 
-  return user ?? null;
+  if (!user) {
+    return null;
+  }
+
+  return {
+    ...user,
+    role: user.role === 'moderator' ? 'moderator' : 'user',
+  };
 }
 
 export async function requireUser(
@@ -126,6 +139,20 @@ export async function requireUser(
   const user = await findUser(request, env);
   if (!user) {
     return error('unauthorized', 401);
+  }
+  return user;
+}
+
+export async function requireModerator(
+  request: Request,
+  env: Env,
+): Promise<SessionUser | Response> {
+  const user = await requireUser(request, env);
+  if (user instanceof Response) {
+    return user;
+  }
+  if (user.role !== 'moderator') {
+    return error('forbidden', 403);
   }
   return user;
 }
@@ -232,21 +259,26 @@ export async function verifyCode(
     .run();
 
   const existingUser = await env.DB.prepare(
-    `SELECT id, email FROM users WHERE email = ?`,
+    `SELECT id, email, role FROM users WHERE email = ?`,
   )
     .bind(email)
-    .first<AuthUser>();
+    .first<{ id: string; email: string; role: string }>();
 
-  const user =
-    existingUser ??
-    ({
-      id: randomId(),
-      email,
-    } satisfies AuthUser);
+  const user: AuthUser = existingUser
+    ? {
+        id: existingUser.id,
+        email: existingUser.email,
+        role: existingUser.role === 'moderator' ? 'moderator' : 'user',
+      }
+    : {
+        id: randomId(),
+        email,
+        role: 'user',
+      };
 
   if (!existingUser) {
     await env.DB.prepare(
-      `INSERT INTO users (id, email, created_at) VALUES (?, ?, ?)`,
+      `INSERT INTO users (id, email, created_at, role) VALUES (?, ?, ?, 'user')`,
     )
       .bind(user.id, user.email, nowIso())
       .run();
@@ -277,7 +309,7 @@ export async function getSession(
   if (user instanceof Response) {
     return user;
   }
-  return json({ id: user.id, email: user.email });
+  return json({ id: user.id, email: user.email, role: user.role });
 }
 
 export async function signOut(request: Request, env: Env): Promise<Response> {

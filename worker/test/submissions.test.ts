@@ -39,6 +39,7 @@ async function seed(): Promise<void> {
   const tokenHash = await sha256Hex(TOKEN);
   await workerEnv.DB.batch([
     workerEnv.DB.prepare('DELETE FROM votes'),
+    workerEnv.DB.prepare('DELETE FROM moderation_actions'),
     workerEnv.DB.prepare('DELETE FROM candidates'),
     workerEnv.DB.prepare('DELETE FROM regions'),
     workerEnv.DB.prepare('DELETE FROM sessions'),
@@ -105,6 +106,7 @@ describe('submissions API', () => {
       pageIndex: 1,
       box: { x: 0.2, y: 0.3, width: 0.25, height: 0.1 },
       original: 'テスト',
+      authorId: 'user-submit',
     });
 
     const translations = await fetchWorker(

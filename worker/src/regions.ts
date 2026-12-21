@@ -13,6 +13,7 @@ type RegionRow = {
   width: number;
   height: number;
   original: string;
+  author_id: string | null;
 };
 
 type CandidateVoteRow = {
@@ -38,6 +39,7 @@ function toRegion(row: RegionRow) {
       height: row.height,
     },
     original: row.original,
+    authorId: row.author_id,
   };
 }
 
@@ -72,9 +74,9 @@ export async function getRegions(
   illustId: string,
 ): Promise<Response> {
   const result = await env.DB.prepare(
-    `SELECT id, illust_id, page_index, x, y, width, height, original
+    `SELECT id, illust_id, page_index, x, y, width, height, original, author_id
      FROM regions
-     WHERE illust_id = ?
+     WHERE illust_id = ? AND deleted_at IS NULL
      ORDER BY page_index ASC, id ASC`,
   )
     .bind(illustId)
@@ -90,7 +92,8 @@ export async function getTranslations(
   regionId: string,
 ): Promise<Response> {
   const region = await env.DB.prepare(
-    `SELECT id FROM regions WHERE id = ? AND illust_id = ?`,
+    `SELECT id FROM regions
+     WHERE id = ? AND illust_id = ? AND deleted_at IS NULL`,
   )
     .bind(regionId, illustId)
     .first<{ id: string }>();
@@ -130,7 +133,7 @@ export async function getTranslations(
      FROM candidates c
      LEFT JOIN votes v ON v.candidate_id = c.id
      LEFT JOIN users u ON u.id = v.user_id
-     WHERE c.region_id = ?
+     WHERE c.region_id = ? AND c.deleted_at IS NULL
      GROUP BY c.id`,
   )
     .bind(cutoff, cutoff, user?.id ?? '', regionId)

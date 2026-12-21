@@ -175,7 +175,8 @@ export async function createTranslation(
   }
 
   const region = await env.DB.prepare(
-    `SELECT id FROM regions WHERE id = ? AND illust_id = ?`,
+    `SELECT id FROM regions
+     WHERE id = ? AND illust_id = ? AND deleted_at IS NULL`,
   )
     .bind(regionId, illustId)
     .first<{ id: string }>();

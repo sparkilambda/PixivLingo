@@ -59,6 +59,7 @@ async function seed(): Promise<void> {
   const now = new Date().toISOString();
   await workerEnv.DB.batch([
     workerEnv.DB.prepare('DELETE FROM votes'),
+    workerEnv.DB.prepare('DELETE FROM moderation_actions'),
     workerEnv.DB.prepare('DELETE FROM candidates'),
     workerEnv.DB.prepare('DELETE FROM regions'),
     workerEnv.DB.prepare('DELETE FROM sessions'),

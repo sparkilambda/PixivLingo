@@ -42,7 +42,14 @@ async function loadCandidate(
   env: Env,
   candidateId: string,
 ): Promise<CandidateOwner | null> {
-  return env.DB.prepare(`SELECT id, author_id FROM candidates WHERE id = ?`)
+  return env.DB.prepare(
+    `SELECT c.id, c.author_id
+     FROM candidates c
+     JOIN regions r ON r.id = c.region_id
+     WHERE c.id = ?
+       AND c.deleted_at IS NULL
+       AND r.deleted_at IS NULL`,
+  )
     .bind(candidateId)
     .first<CandidateOwner>();
 }

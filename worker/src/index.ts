@@ -4,6 +4,7 @@ import type { Env } from './env';
 import { error, isNumericId } from './http';
 import { mailSenderFromEnv, type MailSender } from './mail';
 import { getRegions, getTranslations, methodNotAllowed } from './regions';
+import { deleteCandidate, deleteRegion } from './moderation';
 import { createRegion, createTranslation } from './submissions';
 import { clearVote, putVote } from './votes';
 
@@ -11,6 +12,8 @@ const REGIONS_PATH = /^\/v1\/illusts\/([^/]+)\/regions$/;
 const TRANSLATIONS_PATH =
   /^\/v1\/illusts\/([^/]+)\/regions\/([^/]+)\/translations$/;
 const VOTE_PATH = /^\/v1\/candidates\/([^/]+)\/vote$/;
+const CANDIDATE_PATH = /^\/v1\/candidates\/([^/]+)$/;
+const REGION_PATH = /^\/v1\/regions\/([^/]+)$/;
 
 export async function handleRequest(
   request: Request,
@@ -66,6 +69,30 @@ async function routeRequest(
     }
     if (request.method === 'POST') {
       return createTranslation(request, env, illustId, regionId);
+    }
+    return methodNotAllowed();
+  }
+
+  const candidateMatch = CANDIDATE_PATH.exec(pathname);
+  if (candidateMatch) {
+    const candidateId = decodeURIComponent(candidateMatch[1] ?? '');
+    if (!candidateId) {
+      return error('not_found', 404);
+    }
+    if (request.method === 'DELETE') {
+      return deleteCandidate(request, env, candidateId);
+    }
+    return methodNotAllowed();
+  }
+
+  const regionMatch = REGION_PATH.exec(pathname);
+  if (regionMatch) {
+    const regionId = decodeURIComponent(regionMatch[1] ?? '');
+    if (!regionId) {
+      return error('not_found', 404);
+    }
+    if (request.method === 'DELETE') {
+      return deleteRegion(request, env, regionId);
     }
     return methodNotAllowed();
   }

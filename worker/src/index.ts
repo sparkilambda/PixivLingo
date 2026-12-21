@@ -5,10 +5,12 @@ import { error, isNumericId } from './http';
 import { mailSenderFromEnv, type MailSender } from './mail';
 import { getRegions, getTranslations, methodNotAllowed } from './regions';
 import { createRegion, createTranslation } from './submissions';
+import { clearVote, putVote } from './votes';
 
 const REGIONS_PATH = /^\/v1\/illusts\/([^/]+)\/regions$/;
 const TRANSLATIONS_PATH =
   /^\/v1\/illusts\/([^/]+)\/regions\/([^/]+)\/translations$/;
+const VOTE_PATH = /^\/v1\/candidates\/([^/]+)\/vote$/;
 
 export async function handleRequest(
   request: Request,
@@ -60,10 +62,25 @@ async function routeRequest(
       return error('invalid_illust_id', 400);
     }
     if (request.method === 'GET') {
-      return getTranslations(env, illustId, regionId);
+      return getTranslations(request, env, illustId, regionId);
     }
     if (request.method === 'POST') {
       return createTranslation(request, env, illustId, regionId);
+    }
+    return methodNotAllowed();
+  }
+
+  const voteMatch = VOTE_PATH.exec(pathname);
+  if (voteMatch) {
+    const candidateId = decodeURIComponent(voteMatch[1] ?? '');
+    if (!candidateId) {
+      return error('not_found', 404);
+    }
+    if (request.method === 'PUT') {
+      return putVote(request, env, candidateId);
+    }
+    if (request.method === 'DELETE') {
+      return clearVote(request, env, candidateId);
     }
     return methodNotAllowed();
   }

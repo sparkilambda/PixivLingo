@@ -21,6 +21,10 @@ export type AuthUser = {
   email: string;
 };
 
+export type SessionUser = AuthUser & {
+  created_at: string;
+};
+
 type LoginCodeRow = {
   email: string;
   code_hash: string;
@@ -68,13 +72,14 @@ function bearerToken(request: Request): string | null {
   return match?.[1] ?? null;
 }
 
-export async function requireUser(
+/** Resolve a session user. An invalid or missing token reads as signed out. */
+export async function findUser(
   request: Request,
   env: Env,
-): Promise<AuthUser | Response> {
+): Promise<SessionUser | null> {
   const token = bearerToken(request);
   if (!token) {
-    return error('unauthorized', 401);
+    return null;
   }
 
   const tokenHash = await sha256Hex(token);
@@ -85,7 +90,7 @@ export async function requireUser(
     .first<SessionRow>();
 
   if (!session) {
-    return error('unauthorized', 401);
+    return null;
   }
 
   const expiresAt = Date.parse(session.expires_at);
@@ -94,7 +99,7 @@ export async function requireUser(
     await env.DB.prepare(`DELETE FROM sessions WHERE token_hash = ?`)
       .bind(tokenHash)
       .run();
-    return error('unauthorized', 401);
+    return null;
   }
 
   if (expiresAt - now < SESSION_SLIDE_MS) {
@@ -105,14 +110,23 @@ export async function requireUser(
       .run();
   }
 
-  const user = await env.DB.prepare(`SELECT id, email FROM users WHERE id = ?`)
+  const user = await env.DB.prepare(
+    `SELECT id, email, created_at FROM users WHERE id = ?`,
+  )
     .bind(session.user_id)
-    .first<AuthUser>();
+    .first<SessionUser>();
 
+  return user ?? null;
+}
+
+export async function requireUser(
+  request: Request,
+  env: Env,
+): Promise<SessionUser | Response> {
+  const user = await findUser(request, env);
   if (!user) {
     return error('unauthorized', 401);
   }
-
   return user;
 }
 
@@ -263,7 +277,7 @@ export async function getSession(
   if (user instanceof Response) {
     return user;
   }
-  return json(user);
+  return json({ id: user.id, email: user.email });
 }
 
 export async function signOut(request: Request, env: Env): Promise<Response> {

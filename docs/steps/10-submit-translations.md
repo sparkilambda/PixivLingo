@@ -1,7 +1,7 @@
 # Step 10: Submit translations
 
 - Branch: `step/10-submit-translations`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

@@ -4,7 +4,12 @@ import type { Env } from './env';
 import { error, isNumericId } from './http';
 import { mailSenderFromEnv, type MailSender } from './mail';
 import { getRegions, getTranslations, methodNotAllowed } from './regions';
-import { deleteCandidate, deleteRegion } from './moderation';
+import {
+  deleteCandidate,
+  deleteRegion,
+  liftRestriction,
+  putRestriction,
+} from './moderation';
 import { createRegion, createTranslation } from './submissions';
 import { clearVote, putVote } from './votes';
 
@@ -14,6 +19,7 @@ const TRANSLATIONS_PATH =
 const VOTE_PATH = /^\/v1\/candidates\/([^/]+)\/vote$/;
 const CANDIDATE_PATH = /^\/v1\/candidates\/([^/]+)$/;
 const REGION_PATH = /^\/v1\/regions\/([^/]+)$/;
+const RESTRICTION_PATH = /^\/v1\/users\/([^/]+)\/restriction$/;
 
 export async function handleRequest(
   request: Request,
@@ -93,6 +99,21 @@ async function routeRequest(
     }
     if (request.method === 'DELETE') {
       return deleteRegion(request, env, regionId);
+    }
+    return methodNotAllowed();
+  }
+
+  const restrictionMatch = RESTRICTION_PATH.exec(pathname);
+  if (restrictionMatch) {
+    const userId = decodeURIComponent(restrictionMatch[1] ?? '');
+    if (!userId) {
+      return error('not_found', 404);
+    }
+    if (request.method === 'PUT') {
+      return putRestriction(request, env, userId);
+    }
+    if (request.method === 'DELETE') {
+      return liftRestriction(request, env, userId);
     }
     return methodNotAllowed();
   }

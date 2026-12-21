@@ -31,6 +31,42 @@ async function deletePath(
   return fetchWorker(path, { method: 'DELETE', headers });
 }
 
+async function putJson(
+  path: string,
+  body: unknown,
+  token: string | null,
+): Promise<Response> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return fetchWorker(path, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify(body),
+  });
+}
+
+async function postJson(
+  path: string,
+  body: unknown,
+  token: string | null,
+): Promise<Response> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return fetchWorker(path, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+  });
+}
+
 async function seed(): Promise<void> {
   const authorHash = await sha256Hex(AUTHOR_TOKEN);
   const otherHash = await sha256Hex(OTHER_TOKEN);
@@ -248,5 +284,209 @@ describe('moderation API', () => {
     const response = await deletePath('/v1/candidates/333-c-own', null);
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({ error: 'unauthorized' });
+  });
+
+  it('blocks a non-moderator from restriction routes', async () => {
+    const put = await putJson(
+      '/v1/users/user-other/restriction',
+      { kind: 'timeout_1d' },
+      AUTHOR_TOKEN,
+    );
+    const lifted = await deletePath(
+      '/v1/users/user-other/restriction',
+      AUTHOR_TOKEN,
+    );
+
+    expect(put.status).toBe(403);
+    expect(await put.json()).toEqual({ error: 'forbidden' });
+    expect(lifted.status).toBe(403);
+  });
+
+  it('rejects restricting yourself or another moderator', async () => {
+    const self = await putJson(
+      '/v1/users/user-mod/restriction',
+      { kind: 'ban' },
+      MOD_TOKEN,
+    );
+    await workerEnv.DB.prepare(
+      `UPDATE users SET role = 'moderator' WHERE id = 'user-other'`,
+    ).run();
+    const otherMod = await putJson(
+      '/v1/users/user-other/restriction',
+      { kind: 'timeout_7d' },
+      MOD_TOKEN,
+    );
+
+    expect(self.status).toBe(403);
+    expect(await self.json()).toEqual({ error: 'cannot_restrict' });
+    expect(otherMod.status).toBe(403);
+    expect(await otherMod.json()).toEqual({ error: 'cannot_restrict' });
+  });
+
+  it('rejects a timed-out submit and accepts it after the timeout ends', async () => {
+    const restricted = await putJson(
+      '/v1/users/user-author/restriction',
+      { kind: 'timeout_1d' },
+      MOD_TOKEN,
+    );
+    expect(restricted.status).toBe(200);
+    const body = (await restricted.json()) as { until: string };
+    expect(body.until).toEqual(expect.any(String));
+    expect(body.until).not.toBe('permanent');
+
+    const blocked = await postJson(
+      '/v1/illusts/333/regions',
+      {
+        pageIndex: 0,
+        box: { x: 0.2, y: 0.2, width: 0.2, height: 0.1 },
+        original: 'テスト',
+        flags: [],
+      },
+      AUTHOR_TOKEN,
+    );
+    expect(blocked.status).toBe(403);
+    expect(await blocked.json()).toEqual({
+      error: 'restricted',
+      until: body.until,
+    });
+
+    const vote = await fetchWorker('/v1/candidates/333-c-other/vote', {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${AUTHOR_TOKEN}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ value: 1 }),
+    });
+    expect(vote.status).toBe(200);
+
+    await workerEnv.DB.prepare(
+      `UPDATE users SET timeout_until = ? WHERE id = 'user-author'`,
+    )
+      .bind('2020-01-01T00:00:00.000Z')
+      .run();
+
+    const accepted = await postJson(
+      '/v1/illusts/333/regions',
+      {
+        pageIndex: 0,
+        box: { x: 0.2, y: 0.2, width: 0.2, height: 0.1 },
+        original: 'テスト',
+        flags: [],
+      },
+      AUTHOR_TOKEN,
+    );
+    expect(accepted.status).toBe(201);
+
+    const actions = await actionRows();
+    expect(actions).toEqual([
+      expect.objectContaining({
+        action: 'timeout',
+        target_type: 'user',
+        target_id: 'user-author',
+        actor_id: 'user-mod',
+      }),
+    ]);
+  });
+
+  it('rejects a banned submit and accepts it after a lift', async () => {
+    const banned = await putJson(
+      '/v1/users/user-author/restriction',
+      { kind: 'ban' },
+      MOD_TOKEN,
+    );
+    expect(banned.status).toBe(200);
+    expect(await banned.json()).toEqual({ until: 'permanent' });
+
+    const blocked = await postJson(
+      '/v1/illusts/333/regions/333-r-empty/translations',
+      { language: 'en', text: 'Empty', flags: [] },
+      AUTHOR_TOKEN,
+    );
+    expect(blocked.status).toBe(403);
+    expect(await blocked.json()).toEqual({
+      error: 'restricted',
+      until: 'permanent',
+    });
+
+    const lifted = await deletePath(
+      '/v1/users/user-author/restriction',
+      MOD_TOKEN,
+    );
+    expect(lifted.status).toBe(204);
+
+    const accepted = await postJson(
+      '/v1/illusts/333/regions/333-r-empty/translations',
+      { language: 'en', text: 'Empty', flags: [] },
+      AUTHOR_TOKEN,
+    );
+    expect(accepted.status).toBe(201);
+
+    expect(await actionRows()).toEqual([
+      expect.objectContaining({
+        action: 'ban',
+        target_type: 'user',
+        target_id: 'user-author',
+        actor_id: 'user-mod',
+      }),
+      expect.objectContaining({
+        action: 'lift',
+        target_type: 'user',
+        target_id: 'user-author',
+        actor_id: 'user-mod',
+      }),
+    ]);
+  });
+
+  it('includes author restriction only on a moderator read', async () => {
+    expect(
+      (
+        await putJson(
+          '/v1/users/user-other/restriction',
+          { kind: 'ban' },
+          MOD_TOKEN,
+        )
+      ).status,
+    ).toBe(200);
+
+    const signedOut = await fetchWorker(
+      '/v1/illusts/333/regions/333-r-own/translations',
+    );
+    const signedOutBody = (await signedOut.json()) as Array<{
+      id: string;
+      authorRestriction?: unknown;
+    }>;
+    expect(
+      signedOutBody.find((candidate) => candidate.id === '333-c-other'),
+    ).not.toHaveProperty('authorRestriction');
+
+    const authorRead = await fetchWorker(
+      '/v1/illusts/333/regions/333-r-own/translations',
+      { headers: { Authorization: `Bearer ${AUTHOR_TOKEN}` } },
+    );
+    const authorBody = (await authorRead.json()) as Array<{
+      id: string;
+      authorRestriction?: unknown;
+    }>;
+    expect(
+      authorBody.find((candidate) => candidate.id === '333-c-other'),
+    ).not.toHaveProperty('authorRestriction');
+
+    const moderatorRead = await fetchWorker(
+      '/v1/illusts/333/regions/333-r-own/translations',
+      { headers: { Authorization: `Bearer ${MOD_TOKEN}` } },
+    );
+    const moderatorBody = (await moderatorRead.json()) as Array<{
+      id: string;
+      authorRestriction: { until: string } | null;
+    }>;
+    expect(
+      moderatorBody.find((candidate) => candidate.id === '333-c-other')
+        ?.authorRestriction,
+    ).toEqual({ until: 'permanent' });
+    expect(
+      moderatorBody.find((candidate) => candidate.id === '333-c-own')
+        ?.authorRestriction,
+    ).toBeNull();
   });
 });

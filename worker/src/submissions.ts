@@ -2,6 +2,7 @@ import { requireUser } from './auth';
 import { randomId } from './crypto';
 import type { Env } from './env';
 import { error, json } from './http';
+import { restrictedResponse, restrictionUntil } from './moderation';
 
 const KNOWN_FLAGS = new Set(['long_text', 'no_translation', 'duplicate']);
 const LANGUAGE_PATTERN = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
@@ -119,6 +120,10 @@ export async function createRegion(
   if (user instanceof Response) {
     return user;
   }
+  const restrictedUntil = restrictionUntil(user);
+  if (restrictedUntil) {
+    return restrictedResponse(restrictedUntil);
+  }
 
   const body = await readJson(request);
   if (!isRecord(body)) {
@@ -172,6 +177,10 @@ export async function createTranslation(
   const user = await requireUser(request, env);
   if (user instanceof Response) {
     return user;
+  }
+  const restrictedUntil = restrictionUntil(user);
+  if (restrictedUntil) {
+    return restrictedResponse(restrictedUntil);
   }
 
   const region = await env.DB.prepare(

@@ -1,7 +1,7 @@
-import { requireUser } from './auth';
+import { requireModerator, requireUser, type SessionUser } from './auth';
 import { randomId } from './crypto';
 import type { Env } from './env';
-import { empty, error } from './http';
+import { empty, error, json } from './http';
 
 export type ModerationAction =
   'delete_region' | 'delete_candidate' | 'timeout' | 'ban' | 'lift';
@@ -18,8 +18,58 @@ type CandidateOwner = {
   author_id: string;
 };
 
-function nowIso(): string {
-  return new Date().toISOString();
+type RestrictionTarget = {
+  id: string;
+  role: string;
+};
+
+export const RESTRICTION_KINDS = ['timeout_1d', 'timeout_7d', 'ban'] as const;
+export type RestrictionKind = (typeof RESTRICTION_KINDS)[number];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function nowIso(now = Date.now()): string {
+  return new Date(now).toISOString();
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+async function readJson(request: Request): Promise<unknown> {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+function parseRestrictionKind(value: unknown): RestrictionKind | null {
+  return RESTRICTION_KINDS.includes(value as RestrictionKind)
+    ? (value as RestrictionKind)
+    : null;
+}
+
+/** Active submit restriction end time, `"permanent"`, or null when unrestricted. */
+export function restrictionUntil(
+  user: Pick<SessionUser, 'timeout_until' | 'banned_at'>,
+  now = Date.now(),
+): string | null {
+  if (user.banned_at) {
+    return 'permanent';
+  }
+  if (!user.timeout_until) {
+    return null;
+  }
+  const until = Date.parse(user.timeout_until);
+  if (!Number.isFinite(until) || until <= now) {
+    return null;
+  }
+  return user.timeout_until;
+}
+
+export function restrictedResponse(until: string): Response {
+  return json({ error: 'restricted', until }, 403);
 }
 
 export async function recordAction(
@@ -131,6 +181,97 @@ export async function deleteRegion(
     .bind(stamped, user.id, regionId)
     .run();
   await recordAction(env, user.id, 'delete_region', 'region', regionId);
+
+  return empty();
+}
+
+async function loadRestrictionTarget(
+  env: Env,
+  userId: string,
+): Promise<RestrictionTarget | null> {
+  return env.DB.prepare(`SELECT id, role FROM users WHERE id = ?`)
+    .bind(userId)
+    .first<RestrictionTarget>();
+}
+
+function cannotRestrict(
+  actor: SessionUser,
+  target: RestrictionTarget,
+): boolean {
+  return target.id === actor.id || target.role === 'moderator';
+}
+
+export async function putRestriction(
+  request: Request,
+  env: Env,
+  userId: string,
+): Promise<Response> {
+  const actor = await requireModerator(request, env);
+  if (actor instanceof Response) {
+    return actor;
+  }
+
+  const target = await loadRestrictionTarget(env, userId);
+  if (!target) {
+    return error('not_found', 404);
+  }
+  if (cannotRestrict(actor, target)) {
+    return error('cannot_restrict', 403);
+  }
+
+  const body = await readJson(request);
+  const kind = isRecord(body) ? parseRestrictionKind(body.kind) : null;
+  if (!kind) {
+    return error('invalid_restriction', 400);
+  }
+
+  const now = Date.now();
+  if (kind === 'ban') {
+    const stamped = nowIso(now);
+    await env.DB.prepare(
+      `UPDATE users SET banned_at = ?, timeout_until = NULL WHERE id = ?`,
+    )
+      .bind(stamped, userId)
+      .run();
+    await recordAction(env, actor.id, 'ban', 'user', userId, 'permanent');
+    return json({ until: 'permanent' });
+  }
+
+  const days = kind === 'timeout_1d' ? 1 : 7;
+  const until = nowIso(now + days * DAY_MS);
+  await env.DB.prepare(
+    `UPDATE users SET timeout_until = ?, banned_at = NULL WHERE id = ?`,
+  )
+    .bind(until, userId)
+    .run();
+  await recordAction(env, actor.id, 'timeout', 'user', userId, until);
+  return json({ until });
+}
+
+export async function liftRestriction(
+  request: Request,
+  env: Env,
+  userId: string,
+): Promise<Response> {
+  const actor = await requireModerator(request, env);
+  if (actor instanceof Response) {
+    return actor;
+  }
+
+  const target = await loadRestrictionTarget(env, userId);
+  if (!target) {
+    return error('not_found', 404);
+  }
+  if (cannotRestrict(actor, target)) {
+    return error('cannot_restrict', 403);
+  }
+
+  await env.DB.prepare(
+    `UPDATE users SET timeout_until = NULL, banned_at = NULL WHERE id = ?`,
+  )
+    .bind(userId)
+    .run();
+  await recordAction(env, actor.id, 'lift', 'user', userId);
 
   return empty();
 }

@@ -182,18 +182,18 @@ export function StudyPanel({
           No translation to practice in your languages
         </p>
       )}
-      {ownCandidates.length > 0 ? (
+      {ownCandidates.length > 0 && onDeleteCandidate ? (
         <ul className="pixiv-lingo-own-candidates">
           {ownCandidates.map((candidate) => (
             <li key={candidate.id} data-candidate-id={candidate.id}>
-              <p className="pixiv-lingo-candidate-text">{candidate.text}</p>
-              {onDeleteCandidate ? (
-                <ConfirmDelete
-                  onConfirm={() => {
-                    onDeleteCandidate(candidate.id);
-                  }}
-                />
-              ) : null}
+              <span className="pixiv-lingo-language-tag">
+                {languageLabel(candidate.language)}
+              </span>
+              <ConfirmDelete
+                onConfirm={() => {
+                  onDeleteCandidate(candidate.id);
+                }}
+              />
             </li>
           ))}
         </ul>

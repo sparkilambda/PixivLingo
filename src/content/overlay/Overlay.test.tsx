@@ -696,7 +696,7 @@ describe('Overlay', () => {
     );
 
     const dialog = screen.getByRole('dialog', { name: 'Word order game' });
-    expect(dialog.textContent).toContain('Mine');
+    expect(dialog.textContent).not.toContain('Mine');
     expect(dialog.textContent).not.toContain('Olá');
     expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));

@@ -38,7 +38,7 @@ Step 12 lets authors remove their own submissions and lets moderators remove any
 - D1 gains one migration. Apply `pnpm api:migrate:local` again after pulling this step.
 - Remote delete and restrict need a signed-in session. Mock delete does not. Mock cannot time out or ban anyone.
 - The stored session gains `role`. An older stored session without a role is treated as `user` until the popup refreshes it.
-- The Translation panel shows **Delete** when allowed, and moderator time-out, ban, and lift controls. The Study panel shows only the author's own **Delete** actions and never lists other translations.
+- The Translation panel shows **Delete** when allowed, and moderator time-out, ban, and lift controls. The Study panel shows only the author's own **Delete** actions. It does not print any translation text.
 - A moderation queue, restoring deleted rows, and a promote UI stay follow-ups.
 
 ## Alternatives rejected

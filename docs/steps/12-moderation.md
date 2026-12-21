@@ -7,7 +7,7 @@
 
 - Authors can delete their own translations. They can delete their own region only while it has no remaining translations. Moderators can delete any region or translation, and can time out or ban a user from submitting. See [ADR 0008](../adr/0008-roles-deletion-and-restrictions.md).
 - Deletion is a soft delete. Reads, ranking, and votes ignore deleted rows. `moderation_actions` records who did what.
-- The Translation panel shows **Delete** when allowed. Moderators also see **Time out 1 day**, **Time out 7 days**, and **Ban**, or the current restriction with **Lift**. The Study panel shows only your own **Delete** actions and never lists other translations.
+- The Translation panel shows **Delete** when allowed. Moderators also see **Time out 1 day**, **Time out 7 days**, and **Ban**, or the current restriction with **Lift**. The Study panel shows only your own **Delete** actions. It does not print your translation or anyone else's.
 - Mock can delete items you submitted on this device. Moderator actions need Remote and a signed-in moderator.
 
 ## Prerequisites
@@ -27,7 +27,7 @@
 4. Add a translation, open that region, and confirm your candidate shows **Delete**. Click **Delete**, then **Confirm delete**. The candidate should disappear. Fixture translations should remain.
 5. Draw a region with only the original. Open it. **Delete** should appear on the region. Confirm delete. The region should disappear.
 6. Draw another region and add a translation to it. Open it. Region **Delete** should be absent while that translation exists. Delete the translation, open the region again, and confirm region **Delete** appears.
-7. Switch to **Study**. Add a translation, open the region, and confirm your own candidate is listed with **Delete**. Other translations should stay hidden. Moderator **Ban** should not appear.
+7. Switch to **Study**. Add a translation, open the region, and confirm **Delete** appears for your own translation without showing the sentence. Other translations should stay hidden. Moderator **Ban** should not appear.
 8. Switch **Data source** to **Remote** with the local API running. Sign in as the author, submit a region and a translation, and confirm **Delete** appears on your own items.
 9. Sign in as a second user. Promote that user locally:
 

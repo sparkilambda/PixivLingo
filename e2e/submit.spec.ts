@@ -242,7 +242,7 @@ test('Study Show answer keeps line breaks in a submitted translation', async ({
   const game = pixiv.getByRole('dialog', { name: 'Word order game' });
   await game
     .getByLabel('Word bank')
-    .getByRole('button', { name: 'Hi' })
+    .getByRole('button', { name: 'Hi', exact: true })
     .click();
   await game.getByRole('button', { name: 'Check' }).click();
   await game.getByRole('button', { name: 'Show answer' }).click();

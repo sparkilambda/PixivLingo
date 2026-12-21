@@ -4,23 +4,23 @@ One branch per step (`step/NN-slug`), cut from `main`. Status words are defined 
 
 The agent writes the validation guide, marks the row **Ready for review**, and stops. You review and may ask for changes while the row stays **Ready for review**. When you ask for the pull request, the agent sets the row to **Done**, then opens the pull request. A further review happens on GitHub, and any changes there are committed while the row stays **Done**. You merge the pull request on GitHub.
 
-| Step                                                                | Branch                        | Status  |
-| ------------------------------------------------------------------- | ----------------------------- | ------- |
-| [00 Bootstrap](#00-bootstrap)                                       | committed on `main`           | Done    |
-| [01 Extension scaffold](#01-extension-scaffold)                     | `step/01-extension-scaffold`  | Done    |
-| [02 Settings and modes](#02-settings-and-modes)                     | `step/02-settings-modes`      | Done    |
-| [03 Pixiv page detection](#03-pixiv-page-detection)                 | `step/03-page-detection`      | Done    |
-| [04 Data model and mock provider](#04-data-model-and-mock-provider) | `step/04-mock-provider`       | Done    |
-| [05 Overlay rendering](#05-overlay-rendering)                       | `step/05-overlay`             | Done    |
-| [06 Translation mode](#06-translation-mode)                         | `step/06-translation-mode`    | Done    |
-| [07 Study mode](#07-study-mode)                                     | `step/07-study-mode`          | Done    |
-| [08 Backend decision](#08-backend-decision)                         | `step/08-backend-decision`    | Done    |
-| [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)     | `step/09-remote-provider`     | Done    |
-| [10 Submit translations](#10-submit-translations)                   | `step/10-submit-translations` | Done    |
-| [11 Ratings and ranking](#11-ratings-and-ranking)                   | `step/11-ratings`             | Done    |
-| [12 Moderation](#12-moderation)                                     | `step/12-moderation`          | Planned |
-| [13 User knowledge tracking](#13-user-knowledge-tracking)           | `step/13-knowledge`           | Planned |
-| [14 Release prep](#14-release-prep)                                 | `step/14-release`             | Planned |
+| Step                                                                | Branch                        | Status           |
+| ------------------------------------------------------------------- | ----------------------------- | ---------------- |
+| [00 Bootstrap](#00-bootstrap)                                       | committed on `main`           | Done             |
+| [01 Extension scaffold](#01-extension-scaffold)                     | `step/01-extension-scaffold`  | Done             |
+| [02 Settings and modes](#02-settings-and-modes)                     | `step/02-settings-modes`      | Done             |
+| [03 Pixiv page detection](#03-pixiv-page-detection)                 | `step/03-page-detection`      | Done             |
+| [04 Data model and mock provider](#04-data-model-and-mock-provider) | `step/04-mock-provider`       | Done             |
+| [05 Overlay rendering](#05-overlay-rendering)                       | `step/05-overlay`             | Done             |
+| [06 Translation mode](#06-translation-mode)                         | `step/06-translation-mode`    | Done             |
+| [07 Study mode](#07-study-mode)                                     | `step/07-study-mode`          | Done             |
+| [08 Backend decision](#08-backend-decision)                         | `step/08-backend-decision`    | Done             |
+| [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)     | `step/09-remote-provider`     | Done             |
+| [10 Submit translations](#10-submit-translations)                   | `step/10-submit-translations` | Done             |
+| [11 Ratings and ranking](#11-ratings-and-ranking)                   | `step/11-ratings`             | Done             |
+| [12 Moderation](#12-moderation)                                     | `step/12-moderation`          | Ready for review |
+| [13 User knowledge tracking](#13-user-knowledge-tracking)           | `step/13-knowledge`           | Planned          |
+| [14 Release prep](#14-release-prep)                                 | `step/14-release`             | Planned          |
 
 ## 00 Bootstrap
 
@@ -228,6 +228,9 @@ Not scheduled. Do not open a branch for these.
 - IP or ASN heuristics for vote abuse.
 - Vote fuzzing.
 - Moderators voiding votes.
+- Restoring (undeleting) soft-deleted items.
+- A viewer for the `moderation_actions` log.
+- Refreshing the session role without reopening the popup.
 
 ## Open items
 

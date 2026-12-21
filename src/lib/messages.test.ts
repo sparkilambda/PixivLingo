@@ -65,6 +65,9 @@ describe('isRateRequest', () => {
     expect(
       isRateRequest({ type: 'rate', candidateId: '111-c-en', value: -1 }),
     ).toBe(true);
+    expect(
+      isRateRequest({ type: 'rate', candidateId: '111-c-en', value: null }),
+    ).toBe(true);
   });
 
   it('rejects unknown or incomplete messages', () => {
@@ -235,7 +238,7 @@ describe('handleMessage', () => {
         candidateId: '111-c-en',
         value: 1,
       }),
-    ).toBeUndefined();
+    ).toEqual({ ok: true, value: { counted: true } });
   });
 
   it('stores a submitted region and returns its id', async () => {

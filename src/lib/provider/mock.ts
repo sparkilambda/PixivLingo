@@ -9,7 +9,9 @@ import {
   type Votes,
 } from '../storage';
 import {
+  RateError,
   SubmitError,
+  type RateResult,
   type SubmitResult,
   type TextRegion,
   type TranslationCandidate,
@@ -223,9 +225,42 @@ export class MockProvider implements TranslationProvider {
     return { regionId: draft.regionId, candidateId };
   }
 
-  async rate(candidateId: string, value: 1 | -1): Promise<void> {
-    void candidateId;
-    void value;
+  async rate(candidateId: string, value: 1 | -1 | null): Promise<RateResult> {
+    const candidate = await this.findCandidate(candidateId);
+    if (!candidate) {
+      throw new RateError('not_found');
+    }
+    if (candidate.authorId === 'you') {
+      throw new RateError('own_candidate');
+    }
+
+    const votes = await this.votes.load();
+    if (value === null) {
+      delete votes[candidateId];
+    } else {
+      votes[candidateId] = value;
+    }
+    await this.votes.save(votes);
+    return { counted: true };
+  }
+
+  private async findCandidate(
+    candidateId: string,
+  ): Promise<TranslationCandidate | null> {
+    for (const post of this.posts.values()) {
+      const match = post.candidates.find(
+        (candidate) => candidate.id === candidateId,
+      );
+      if (match) {
+        return match;
+      }
+    }
+
+    const stored = await this.store.load();
+    return (
+      stored.candidates.find((candidate) => candidate.id === candidateId) ??
+      null
+    );
   }
 
   async getKnowledge(): Promise<UserKnowledge> {

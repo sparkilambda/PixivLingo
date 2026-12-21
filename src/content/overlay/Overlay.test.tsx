@@ -142,6 +142,7 @@ describe('Overlay', () => {
     );
     expect(dialog.textContent).toContain('Español');
     expect(dialog.textContent).toContain('English');
+    expect(dialog.textContent).toContain('+10 −0');
   });
 
   it('toggles a vote from the panel', () => {
@@ -191,6 +192,28 @@ describe('Overlay', () => {
     fireEvent.click(shown);
     expect(onVote).toHaveBeenCalledWith('111-c-en', null);
     expect(shown.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('disables votes on a locked candidate', () => {
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+        lockedCandidateIds={['111-c-en']}
+        openRegionId="111-r1"
+        onClose={() => undefined}
+        onVote={() => undefined}
+      />,
+    );
+
+    const upvote = document.querySelector(
+      '.pixiv-lingo-shown [aria-label="Upvote"]',
+    );
+    expect(upvote).toBeInstanceOf(HTMLButtonElement);
+    expect((upvote as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('does not show a tooltip or panel when interaction is off', () => {

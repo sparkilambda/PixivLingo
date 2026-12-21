@@ -90,6 +90,31 @@ export function isSubmitError(value: unknown): value is SubmitError {
   return value instanceof SubmitError;
 }
 
+export type RateResult = {
+  counted: boolean;
+};
+
+export type RateErrorCode =
+  | 'unauthorized'
+  | 'own_candidate'
+  | 'rate_limited'
+  | 'not_found'
+  | 'unavailable';
+
+export class RateError extends Error {
+  readonly code: RateErrorCode;
+
+  constructor(code: RateErrorCode, message?: string) {
+    super(message ?? code);
+    this.name = 'RateError';
+    this.code = code;
+  }
+}
+
+export function isRateError(value: unknown): value is RateError {
+  return value instanceof RateError;
+}
+
 export type KnowledgeEntry = {
   text: string;
   seen: number;

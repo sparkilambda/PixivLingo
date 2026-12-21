@@ -41,6 +41,9 @@ export type OverlayProps = {
   languages?: readonly LanguageCode[];
   translations?: Record<string, TranslationCandidate[] | undefined>;
   votes?: Votes;
+  lockedCandidateIds?: readonly string[];
+  voteError?: string | null;
+  voteNotice?: string | null;
   openRegionId?: string | null;
   pages?: readonly PageBox[];
   drawing?: boolean;
@@ -66,6 +69,9 @@ export function Overlay({
   languages = DEFAULT_LANGUAGES,
   translations = {},
   votes = {},
+  lockedCandidateIds = [],
+  voteError = null,
+  voteNotice = null,
   openRegionId = null,
   pages = [],
   drawing = false,
@@ -230,6 +236,9 @@ export function Overlay({
           languages={languages}
           candidates={openedCandidates}
           votes={votes}
+          lockedCandidateIds={lockedCandidateIds}
+          voteError={voteError}
+          voteNotice={voteNotice}
           onClose={onClose}
           onVote={onVote}
           onAddTranslation={

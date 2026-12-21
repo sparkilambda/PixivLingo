@@ -1,5 +1,7 @@
 import {
+  RateError,
   SubmitError,
+  type RateResult,
   type SubmitResult,
   type TextRegion,
   type TranslationCandidate,
@@ -183,9 +185,57 @@ export class RemoteProvider implements TranslationProvider {
       : { regionId: parsed.regionId };
   }
 
-  async rate(candidateId: string, value: 1 | -1): Promise<void> {
-    void candidateId;
-    void value;
+  async rate(candidateId: string, value: 1 | -1 | null): Promise<RateResult> {
+    const token = await this.getToken();
+    if (!token) {
+      throw new RateError('unauthorized');
+    }
+
+    const path = `/v1/candidates/${encodeURIComponent(candidateId)}/vote`;
+    let response: Response;
+    try {
+      response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+        method: value === null ? 'DELETE' : 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(value === null ? {} : { 'Content-Type': 'application/json' }),
+        },
+        body: value === null ? undefined : JSON.stringify({ value }),
+      });
+    } catch {
+      throw new RateError('unavailable');
+    }
+
+    if (response.status === 401) {
+      throw new RateError('unauthorized');
+    }
+    if (response.status === 403) {
+      throw new RateError('own_candidate');
+    }
+    if (response.status === 404) {
+      throw new RateError('not_found');
+    }
+    if (response.status === 429) {
+      throw new RateError('rate_limited');
+    }
+    if (!response.ok) {
+      throw new RateError('unavailable');
+    }
+
+    if (value === null) {
+      return { counted: true };
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = await response.json();
+    } catch {
+      throw new RateError('unavailable');
+    }
+    if (!isRecord(parsed) || typeof parsed.counted !== 'boolean') {
+      throw new RateError('unavailable');
+    }
+    return { counted: parsed.counted };
   }
 
   async getKnowledge(): Promise<UserKnowledge> {

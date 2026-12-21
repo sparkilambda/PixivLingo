@@ -102,9 +102,65 @@ describe('MockProvider', () => {
     expect(translationsAgain[0]?.text).toBe('Hello');
   });
 
-  it('resolves rate for unknown ids without throwing', async () => {
-    await expect(provider.rate('missing', 1)).resolves.toBeUndefined();
-    await expect(provider.rate('missing', -1)).resolves.toBeUndefined();
+  it('rejects a vote on an unknown candidate', async () => {
+    await expect(provider.rate('missing', 1)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+  });
+
+  it('stores, changes, and clears a vote', async () => {
+    const votes = createMemoryVoteStore();
+    const mock = new MockProvider(
+      undefined,
+      createMemorySubmissionStore(),
+      votes,
+    );
+
+    await expect(mock.rate('111-c-es', 1)).resolves.toEqual({ counted: true });
+    expect(await votes.load()).toEqual({ '111-c-es': 1 });
+
+    const afterUp = await mock.getTranslations('111', '111-r1');
+    expect(afterUp.map((candidate) => candidate.id)).toEqual([
+      '111-c-en',
+      '111-c-pt',
+      '111-c-es',
+    ]);
+    expect(
+      afterUp.find((candidate) => candidate.id === '111-c-es'),
+    ).toMatchObject({
+      upvotes: 6,
+      myVote: 1,
+    });
+
+    await mock.rate('111-c-es', -1);
+    expect(await votes.load()).toEqual({ '111-c-es': -1 });
+    const afterDown = await mock.getTranslations('111', '111-r1');
+    expect(
+      afterDown.find((candidate) => candidate.id === '111-c-es'),
+    ).toMatchObject({
+      upvotes: 5,
+      downvotes: 1,
+      myVote: -1,
+    });
+
+    await mock.rate('111-c-es', null);
+    expect(await votes.load()).toEqual({});
+  });
+
+  it('rejects a vote on a mock submission', async () => {
+    const mock = new MockProvider();
+    const submitted = await mock.submit({
+      kind: 'translation',
+      illustId: '111',
+      regionId: '111-r1',
+      language: 'en',
+      text: 'Hi',
+      flags: [],
+    });
+
+    await expect(
+      mock.rate(submitted.candidateId ?? '', 1),
+    ).rejects.toMatchObject({ code: 'own_candidate' });
   });
 
   it('adds a stored vote to the fixture counts', async () => {

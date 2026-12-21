@@ -14,6 +14,9 @@ export type TranslationPanelProps = {
   languages: readonly LanguageCode[];
   candidates: readonly TranslationCandidate[];
   votes: Votes;
+  lockedCandidateIds?: readonly string[];
+  voteError?: string | null;
+  voteNotice?: string | null;
   onClose: () => void;
   onVote: (candidateId: string, value: VoteValue | null) => void;
   onAddTranslation?: () => void;
@@ -26,10 +29,12 @@ function languageLabel(code: string): string {
 function VoteButtons({
   candidateId,
   vote,
+  locked,
   onVote,
 }: {
   candidateId: string;
   vote: VoteValue | undefined;
+  locked: boolean;
   onVote: (candidateId: string, value: VoteValue | null) => void;
 }) {
   return (
@@ -38,6 +43,7 @@ function VoteButtons({
         type="button"
         aria-label="Upvote"
         aria-pressed={vote === 1}
+        disabled={locked}
         onClick={() => {
           onVote(candidateId, vote === 1 ? null : 1);
         }}
@@ -48,6 +54,7 @@ function VoteButtons({
         type="button"
         aria-label="Downvote"
         aria-pressed={vote === -1}
+        disabled={locked}
         onClick={() => {
           onVote(candidateId, vote === -1 ? null : -1);
         }}
@@ -61,11 +68,13 @@ function VoteButtons({
 function CandidateCard({
   candidate,
   vote,
+  locked,
   featured,
   onVote,
 }: {
   candidate: TranslationCandidate;
   vote: VoteValue | undefined;
+  locked: boolean;
   featured: boolean;
   onVote: (candidateId: string, value: VoteValue | null) => void;
 }) {
@@ -84,10 +93,15 @@ function CandidateCard({
         </span>
         <p className="pixiv-lingo-candidate-text">{candidate.text}</p>
         <p className="pixiv-lingo-candidate-meta">
-          {candidate.authorId} · {candidate.score}
+          {candidate.authorId} · +{candidate.upvotes} −{candidate.downvotes}
         </p>
       </div>
-      <VoteButtons candidateId={candidate.id} vote={vote} onVote={onVote} />
+      <VoteButtons
+        candidateId={candidate.id}
+        vote={vote}
+        locked={locked}
+        onVote={onVote}
+      />
     </div>
   );
 }
@@ -98,12 +112,16 @@ export function TranslationPanel({
   languages,
   candidates,
   votes,
+  lockedCandidateIds = [],
+  voteError = null,
+  voteNotice = null,
   onClose,
   onVote,
   onAddTranslation,
 }: TranslationPanelProps) {
   const shown = pickCandidate(candidates, languages);
   const others = orderOthers(candidates, languages, shown?.id ?? null);
+  const locked = new Set(lockedCandidateIds);
   const width = 280;
   const left = Math.max(
     8,
@@ -128,6 +146,7 @@ export function TranslationPanel({
         <CandidateCard
           candidate={shown}
           vote={votes[shown.id]}
+          locked={locked.has(shown.id)}
           featured
           onVote={onVote}
         />
@@ -141,12 +160,17 @@ export function TranslationPanel({
               <CandidateCard
                 candidate={candidate}
                 vote={votes[candidate.id]}
+                locked={locked.has(candidate.id)}
                 featured={false}
                 onVote={onVote}
               />
             </li>
           ))}
         </ul>
+      ) : null}
+      {voteError ? <p className="pixiv-lingo-vote-error">{voteError}</p> : null}
+      {voteNotice ? (
+        <p className="pixiv-lingo-vote-notice">{voteNotice}</p>
       ) : null}
       {onAddTranslation ? (
         <div className="pixiv-lingo-submit-actions">

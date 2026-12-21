@@ -208,7 +208,7 @@ Replace email one-time codes with username and password sign-in, as chosen in [A
 **Acceptance**
 
 - A migration adds `users.username`: unique, case-insensitive, 3 to 32 characters of `[a-z0-9_]`. It adds `users.password_hash`. It drops the `login_codes` table.
-- Email stays required, trimmed, lowercased, and unverified. It is not unique, so nobody can block someone else's address. Uniqueness waits for confirmation.
+- Email stays required, trimmed, lowercased, and unverified. It is unique. Sign-up returns `email_taken` when the address is already used. An unconfirmed address can be claimed by the first person who signs up with it. Confirmation stays a future enhancement. See [ADR 0010](adr/0010-password-sign-in.md).
 - Password hashing is PBKDF2-SHA256 through Web Crypto, with a per-user salt. The iteration count is stored with the hash. No new dependency. A password is 10 to 128 characters.
 - `POST /v1/auth/sign-up` takes `{ username, email, password }` and returns a session. `POST /v1/auth/sign-in` takes `{ username, password }`. Both replace `/v1/auth/code` and `/v1/auth/verify`.
 - Wrong credentials return a generic `invalid_credentials`. After 5 failed sign-ins, the username is locked for 15 minutes.
@@ -217,7 +217,7 @@ Replace email one-time codes with username and password sign-in, as chosen in [A
 - The popup Account section has sign-in and sign-up forms. `local:pendingSignIn` is removed. The session stores `username` and keeps `email`.
 - A script prints the SQL for a new password hash. The step guide gives the `wrangler d1 execute` command that applies it.
 - Rows without a username cannot sign in. The step guide says so; deployed environments never had working sign-in.
-- An ADR records the API contract and the hashing parameters, and supersedes the auth parts of [ADR 0005](adr/0005-remote-api-and-sessions.md).
+- [ADR 0010](adr/0010-password-sign-in.md) records the API contract and the hashing parameters, and supersedes the auth parts of [ADR 0005](adr/0005-remote-api-and-sessions.md).
 - Worker tests cover sign-up, a duplicate username, a wrong password, lockout and expiry, sign-in, session, and sign-out.
 
 ## 15 Remote-only builds
@@ -333,6 +333,7 @@ Not scheduled. Do not open a branch for these.
 - Shareable tracks: a named list of posts someone else can play.
 - More minigames behind the `Minigame` interface.
 - Email sign-in, account confirmation, and self-service password recovery. Needs a mail provider and a domain; [ADR 0009](adr/0009-mail-provider.md) keeps the comparison.
+  - Technical debt from [ADR 0010](adr/0010-password-sign-in.md): when a mail provider is added, raise password hashing above 100,000 PBKDF2 iterations (or move to a stronger function), rehash on sign-in, and let users with old hashes recover through email.
 
 ## Follow-ups
 

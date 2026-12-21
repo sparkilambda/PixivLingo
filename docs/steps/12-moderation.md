@@ -1,7 +1,7 @@
 # Step 12: Moderation
 
 - Branch: `step/12-moderation`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

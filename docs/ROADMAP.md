@@ -18,7 +18,7 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 | [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)     | `step/09-remote-provider`     | Done             |
 | [10 Submit translations](#10-submit-translations)                   | `step/10-submit-translations` | Done             |
 | [11 Ratings and ranking](#11-ratings-and-ranking)                   | `step/11-ratings`             | Done             |
-| [12 Moderation](#12-moderation)                                     | `step/12-moderation`          | Ready for review |
+| [12 Moderation](#12-moderation)                                     | `step/12-moderation`          | Done             |
 | [13 User knowledge tracking](#13-user-knowledge-tracking)           | `step/13-knowledge`           | Planned          |
 | [14 Release prep](#14-release-prep)                                 | `step/14-release`             | Planned          |
 

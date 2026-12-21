@@ -199,15 +199,14 @@ export async function createTranslation(
   const candidateId = randomId();
   await env.DB.prepare(
     `INSERT INTO candidates
-      (id, region_id, language, text, score, author_id, created_at, flags)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, region_id, language, text, author_id, created_at, flags)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       candidateId,
       regionId,
       language,
       text,
-      0,
       user.id,
       nowIso(),
       JSON.stringify(flags),

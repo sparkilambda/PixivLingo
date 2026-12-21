@@ -136,6 +136,25 @@
   gap: 4px;
 }
 
+.pixiv-lingo-votes button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pixiv-lingo-vote-error,
+.pixiv-lingo-vote-notice {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
+.pixiv-lingo-vote-error {
+  color: #fda4af;
+}
+
+.pixiv-lingo-vote-notice {
+  color: #cbd5e1;
+}
+
 .pixiv-lingo-others {
   list-style: none;
   margin: 10px 0 0;

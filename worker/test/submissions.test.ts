@@ -38,6 +38,7 @@ async function postJson(
 async function seed(): Promise<void> {
   const tokenHash = await sha256Hex(TOKEN);
   await workerEnv.DB.batch([
+    workerEnv.DB.prepare('DELETE FROM votes'),
     workerEnv.DB.prepare('DELETE FROM candidates'),
     workerEnv.DB.prepare('DELETE FROM regions'),
     workerEnv.DB.prepare('DELETE FROM sessions'),
@@ -176,6 +177,8 @@ describe('submissions API', () => {
         regionId: '333-r1',
         language: 'es',
         text: 'Buenos días',
+        upvotes: 0,
+        downvotes: 0,
         score: 0,
         authorId: 'user-submit',
       },

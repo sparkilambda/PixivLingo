@@ -1,10 +1,10 @@
 # Architecture
 
-Living overview of PixivLingo. Update this file when a step changes the shape of the extension. The backend choice is [ADR 0004](adr/0004-backend-and-sign-in.md): Cloudflare Workers with D1, email one-time codes, and an Asia-Pacific D1 location hint. The step 09 API, session, and mock/remote setting are [ADR 0005](adr/0005-remote-api-and-sessions.md). Submissions and moderation flags are [ADR 0006](adr/0006-submissions-and-moderation-flags.md).
+Living overview of PixivLingo. Update this file when a step changes the shape of the extension. The backend choice is [ADR 0004](adr/0004-backend-and-sign-in.md): Cloudflare Workers with D1, email one-time codes, and an Asia-Pacific D1 location hint. The step 09 API, session, and mock/remote setting are [ADR 0005](adr/0005-remote-api-and-sessions.md). Submissions and moderation flags are [ADR 0006](adr/0006-submissions-and-moderation-flags.md). Votes and ranking are [ADR 0007](adr/0007-votes-and-ranking.md).
 
 ## Modes
 
-The popup stores the mode, the ordered language list, the debug overlay flag, local votes, the data source, the signed-in session, and mock submissions in WXT `local` storage. See [ADR 0002](adr/0002-settings-storage.md), [ADR 0003](adr/0003-language-priority-and-votes.md), [ADR 0005](adr/0005-remote-api-and-sessions.md), and [ADR 0006](adr/0006-submissions-and-moderation-flags.md).
+The popup stores the mode, the ordered language list, the debug overlay flag, mock votes, the data source, the signed-in session, and mock submissions in WXT `local` storage. See [ADR 0002](adr/0002-settings-storage.md), [ADR 0003](adr/0003-language-priority-and-votes.md), [ADR 0005](adr/0005-remote-api-and-sessions.md), [ADR 0006](adr/0006-submissions-and-moderation-flags.md), and [ADR 0007](adr/0007-votes-and-ranking.md).
 
 | Key                        | Default     | Notes                                                                                                                                    |
 | -------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -12,13 +12,13 @@ The popup stores the mode, the ordered language list, the debug overlay flag, lo
 | `local:preferredLanguages` | `['en']`    | Ordered BCP-47 codes. The popup offers `en`, `es`, and `pt`. Unknown codes and duplicates are dropped. An empty list reads as `['en']`.  |
 | `local:preferredLanguage`  | `en`        | Legacy single code from step 02. Read once as a one-item list when `local:preferredLanguages` is missing. The popup no longer writes it. |
 | `local:debugOverlay`       | `false`     | When true, the overlay outlines every region and labels it with its id.                                                                  |
-| `local:votes`              | `{}`        | Map of candidate id to `1` or `-1`. Votes stay on this device.                                                                           |
+| `local:votes`              | `{}`        | Map of candidate id to `1` or `-1`. Mock votes stay on this device. Remote votes live in D1.                                             |
 | `local:providerSource`     | `mock`      | `mock` or `remote`. Remote is used only when this is `remote` and the build has `WXT_API_BASE_URL`. An unknown value reads as `mock`.    |
 | `local:session`            | `null`      | `{ token, userId, email, expiresAt }` after sign-in. A malformed value reads as signed out.                                              |
 | `local:pendingSignIn`      | `null`      | `{ email }` after a code is requested. The popup restores the code field from this value if it closes before sign-in.                    |
 | `local:mockSubmissions`    | empty lists | `{ regions, candidates }` submitted while the data source is Mock. Malformed entries are dropped. Mock reads merge these with fixtures.  |
 
-The content script matches `https://www.pixiv.net/*` and watches `local:mode`, `local:debugOverlay`, `local:preferredLanguages`, `local:votes`, and `local:providerSource`. Translation and Study set `data-pixiv-lingo-mode` on `<html>`. On an artwork page they also set `data-pixiv-lingo-illust` to the artwork id and `data-pixiv-lingo-pages` to the number of collected artwork images, and they draw the overlay. Disabled removes those markers, unmounts the overlay, and does not edit anything else. Changing the data source refetches regions for the current artwork.
+The content script matches `https://www.pixiv.net/*` and watches `local:mode`, `local:debugOverlay`, `local:preferredLanguages`, `local:session`, and `local:providerSource`. Translation and Study set `data-pixiv-lingo-mode` on `<html>`. On an artwork page they also set `data-pixiv-lingo-illust` to the artwork id and `data-pixiv-lingo-pages` to the number of collected artwork images, and they draw the overlay. Disabled removes those markers, unmounts the overlay, and does not edit anything else. Changing the data source refetches regions for the current artwork.
 
 | Mode        | On a Pixiv artwork                                                                                                                                                                                                                                                                                                                                                                               |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -44,7 +44,7 @@ flowchart LR
   Remote --> Worker["Cloudflare Worker + D1"]
 ```
 
-The content script asks the background worker for data. Only the worker talks to `TranslationProvider` and to the API, so a remote call does not leak into the page. The content script sends `{ type: 'getRegions', illustId }`, `{ type: 'getTranslations', illustId, regionId }`, `{ type: 'rate', candidateId, value }`, and `{ type: 'submit', draft }`. The popup sends `authRequestCode`, `authVerifyCode`, `authSignOut`, and `authGetSession`. The worker answers region and translation requests from `MockProvider` or `RemoteProvider`. A submit answers `{ ok: true, value }` or `{ ok: false, error }`. An unknown message is ignored. In Translation, translations are fetched on the first hover or click of a region. In Study they are fetched on the first click. They are cached for the current artwork. A response that arrives after the artwork id changed is dropped. After a successful submit, the content script refetches regions and the affected region's translations.
+The content script asks the background worker for data. Only the worker talks to `TranslationProvider` and to the API, so a remote call does not leak into the page. The content script sends `{ type: 'getRegions', illustId }`, `{ type: 'getTranslations', illustId, regionId }`, `{ type: 'rate', candidateId, value }`, and `{ type: 'submit', draft }`. The popup sends `authRequestCode`, `authVerifyCode`, `authSignOut`, and `authGetSession`. The worker answers region and translation requests from `MockProvider` or `RemoteProvider`. A submit or a vote answers `{ ok: true, value }` or `{ ok: false, error }`. An unknown message is ignored. In Translation, translations are fetched on the first hover or click of a region. In Study they are fetched on the first click. They are cached for the current artwork. A response that arrives after the artwork id changed is dropped. After a successful submit, the content script refetches regions and the affected region's translations.
 
 When `WXT_API_BASE_URL` is set, the manifest gains a host permission for that host. The match pattern omits the port, because Firefox ignores a pattern that includes one. A localhost URL also grants `127.0.0.1`, and the reverse. Without the env var, the manifest still requests only `storage`. The Worker answers CORS preflight for those extension requests.
 
@@ -60,7 +60,7 @@ All Pixiv URL patterns live in `src/content/pixiv.ts`.
 
 On an artwork, Translation and Study mount one `<pixiv-lingo-overlay>` host with an open shadow root. Pixiv CSS cannot style the overlay, and the overlay does not style Pixiv. The host covers the viewport with `pointer-events: none`, so clicks still reach the page. Each region is a box with `data-region-id`. With debug off the boxes are invisible. With debug on they get an outline and an id label.
 
-In Translation and Study, regions receive the pointer. In Translation, hover shows a tooltip and click opens a details panel. In Study, hover shows nothing and click opens the word-order game. Both panels close on Escape, the close button, or a click outside the panel. A vote writes `local:votes` and sends `rate` to the worker. Display order still follows the provider score.
+In Translation and Study, regions receive the pointer. In Translation, hover shows a tooltip and click opens a details panel. In Study, hover shows nothing and click opens the word-order game. Both panels close on Escape, the close button, or a click outside the panel. A vote sends `rate` to the background worker. The panel updates the pressed button and the `+up −down` counts immediately, and keeps the current order until the panel closes. Closing the panel refetches that region's translations so hover and the next open use the new Wilson scores.
 
 **Add region** arms draw mode. The overlay outlines existing regions, shows a crosshair, and captures a drag on one artwork image. Escape or **Cancel** leaves draw mode. A rectangle smaller than 8 px on a side is ignored. The drawn box is clamped to that image and stored as 0..1 coordinates. The new-region form requires the original Japanese text and does not ask for a translation. Original and translation fields accept line breaks. The overlay keeps those breaks when it shows the text. The form is placed from the drawn 0..1 box on the tracked image, so it follows scroll and resize. Arrow keys and other typing keys stay in the form and do not trigger Pixiv artwork or page shortcuts. Escape still closes the form. After the region exists, **Add translation** on that region asks only for language and text. The language list is `en`, `es`, and `pt`, defaulting to the first preferred language. The client computes `long_text`, `no_translation`, and `duplicate` flags before submit. Remote submit needs a signed-in session. Mock submit does not.
 
@@ -72,9 +72,9 @@ Leaving an artwork, switching to Disabled, or invalidating the content script re
 
 `MockProvider` is backed by fixtures in `src/fixtures/posts.ts`. `RemoteProvider` calls the Worker API in `worker/`. Signed-out users may read. Remote writes need a signed-in user.
 
-`MockProvider` serves three posts: `111` (one page, matching the saved single-image Playwright fixture), `333` (three pages, matching the saved multi-page fixture), and `127177883` (a real two-page artwork whose region text and boxes are placeholders). An unknown illust or region returns an empty list unless a mock submission created it. Candidates for a region come back in every language, ordered by score descending, with ties broken by candidate id. `submit` stores the region and optional candidate in `local:mockSubmissions` with author `you` and score 0. A candidate for an unknown region rejects with `not_found`. `rate` still stores nothing. `getKnowledge` returns `{ entries: [] }`. The constructor can take a custom post list and a submission store for tests.
+`MockProvider` serves three posts: `111` (one page, matching the saved single-image Playwright fixture), `333` (three pages, matching the saved multi-page fixture), and `127177883` (a real two-page artwork whose region text and boxes are placeholders). An unknown illust or region returns an empty list unless a mock submission created it. Candidates for a region come back in every language, ordered by Wilson score descending, then fewer downvotes, then candidate id. `submit` stores the region and optional candidate in `local:mockSubmissions` with author `you` and zero votes. A candidate for an unknown region rejects with `not_found`. `rate` writes `local:votes`, rejects a vote on author `you`, and always reports `{ counted: true }`. `getKnowledge` returns `{ entries: [] }`. The constructor can take a custom post list, a submission store, and a vote store for tests.
 
-`RemoteProvider.getRegions` and `getTranslations` `fetch` the Worker, encode ids, and reject a non-2xx or malformed body. The content-script helpers turn that failure into an empty list. A stored session token is sent as `Authorization: Bearer` when present. `submit` POSTs to the Worker write routes and maps 401, 400, and 404 to `unauthorized`, `invalid`, and `not_found`. A missing token is `unauthorized`. `rate` is still a no-op because votes stay local until step 11. `getKnowledge` returns empty.
+`RemoteProvider.getRegions` and `getTranslations` `fetch` the Worker, encode ids, and reject a non-2xx or malformed body. The content-script helpers turn that failure into an empty list. A stored session token is sent as `Authorization: Bearer` when present. `submit` POSTs to the Worker write routes and maps 401, 400, and 404 to `unauthorized`, `invalid`, and `not_found`. A missing token is `unauthorized`. `rate` PUTs or DELETEs `/v1/candidates/:candidateId/vote` and maps 401, 403, 404, and 429 to `unauthorized`, `own_candidate`, `not_found`, and `rate_limited`. `getKnowledge` returns empty.
 
 The background worker picks the provider for each request from `local:providerSource`. The default is mock. CI and Playwright stay on mock.
 
@@ -86,12 +86,12 @@ interface TranslationProvider {
     regionId: string,
   ): Promise<TranslationCandidate[]>;
   submit(draft: TranslationDraft): Promise<SubmitResult>;
-  rate(candidateId: string, value: 1 | -1): Promise<void>;
+  rate(candidateId: string, value: 1 | -1 | null): Promise<RateResult>;
   getKnowledge(): Promise<UserKnowledge>;
 }
 ```
 
-`getKnowledge` may be a local no-op until step 13. `rate` is forwarded from the content script; both providers still store nothing. Local votes live in `local:votes`.
+`getKnowledge` may be a local no-op until step 13. `rate` is forwarded from the content script. `null` clears the vote. The result says whether the vote counts.
 
 ## Backend
 
@@ -101,25 +101,27 @@ The Worker in `worker/` serves:
 - `GET /v1/illusts/:illustId/regions/:regionId/translations`
 - `POST /v1/illusts/:illustId/regions`
 - `POST /v1/illusts/:illustId/regions/:regionId/translations`
+- `PUT /v1/candidates/:candidateId/vote`
+- `DELETE /v1/candidates/:candidateId/vote`
 - `POST /v1/auth/code`
 - `POST /v1/auth/verify`
 - `GET /v1/auth/session`
 - `POST /v1/auth/sign-out`
 
-The POST region and translation routes require a signed-in user. A new region needs `pageIndex`, a box inside 0..1, and `original`. A translation is submitted on the region translations route after the region exists. Flags are stored as JSON. Unknown flags are dropped. GET routes do not return flags. Apply `pnpm api:migrate:local` again after pulling this step so D1 gains `author_id` and `flags`.
+The POST region and translation routes and the vote routes require a signed-in user. A new region needs `pageIndex`, a box inside 0..1, and `original`. A translation is submitted on the region translations route after the region exists. Flags are stored as JSON. Unknown flags are dropped. GET routes do not return flags. Translation reads compute `upvotes`, `downvotes`, and the Wilson `score` from eligible votes. A signed-in read also returns `myVote`. Apply `pnpm api:migrate:local` again after pulling this step so D1 gains the `votes` table.
 
-D1 stores `users`, `login_codes`, `sessions`, `regions`, and `candidates`. Login codes are HMAC-hashed. Session tokens are stored as SHA-256 hashes. Local development prints the sign-in code to the Wrangler console. A deployed Worker with no mail sender returns `503`. `pnpm api:migrate:local` and `pnpm api:seed:local` prepare local D1 from the same fixtures `MockProvider` uses. Staging and production D1 ids live in `worker/wrangler.toml` after those databases are created with the `apac` location hint. Those ids are resource identifiers and they are committed with the rest of the Wrangler config.
+D1 stores `users`, `login_codes`, `sessions`, `regions`, `candidates`, and `votes`. Login codes are HMAC-hashed. Session tokens are stored as SHA-256 hashes. Local development prints the sign-in code to the Wrangler console. A deployed Worker with no mail sender returns `503`. `pnpm api:migrate:local` and `pnpm api:seed:local` prepare local D1 from the same fixtures `MockProvider` uses. Staging and production D1 ids live in `worker/wrangler.toml` after those databases are created with the `apac` location hint. Those ids are resource identifiers and they are committed with the rest of the Wrangler config.
 
 ## Data the overlay needs
 
 - `TextRegion`: id, illust id, page index, a box normalized to 0..1 (`x`, `y`, `width`, `height`), and `original` (the Japanese source text). Pixel position is computed when painting, so resize and zoom stay aligned. Translation mode shows `original` when no listed language has a candidate, and in the click panel.
-- `TranslationCandidate`: id, region id, BCP-47 language, text, score, author id.
+- `TranslationCandidate`: id, region id, BCP-47 language, text, upvotes, downvotes, Wilson score, author id, and optional `myVote`.
 - `Token`: surface text plus whether it belongs to the answer (target) or is a distractor.
 - `TranslationDraft`: either a new region (`kind: 'region'`, illust id, page index, normalized box, original text, flags) or a translation for an existing region (`kind: 'translation'`, illust id, region id, language, text, flags).
 - `SubmitResult`: `regionId` and an optional `candidateId`.
 - `UserKnowledge`: `{ entries: [{ text, seen, correct }] }` until step 13 defines tracking.
 
-`pickCandidate` walks the ordered language list and returns the highest-scored candidate in the first language that has one. Ties break by candidate id. If none of the listed languages match, the translation is unavailable. English is not a special fallback. `orderOthers` lists remaining candidates with the user's languages first, in priority order, then every other language. Inside each language, score is descending and ties break by id.
+`pickCandidate` walks the ordered language list and returns the highest-scored candidate in the first language that has one. Score is the Wilson lower bound of eligible upvotes over upvotes plus downvotes. Ties break by fewer downvotes, then candidate id. If none of the listed languages match, the translation is unavailable. English is not a special fallback. `orderOthers` lists remaining candidates with the user's languages first, in priority order, then every other language. Inside each language, the same ranking applies.
 
 ## Study
 

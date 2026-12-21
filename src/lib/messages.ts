@@ -3,9 +3,12 @@ import type { AuthClient, AuthErrorCode, AuthResult } from './auth';
 import type { TranslationProvider } from './provider/types';
 import type { Session, VoteValue } from './storage';
 import {
+  isRateError,
   isSubmitError,
   MODERATION_FLAGS,
   type ModerationFlag,
+  type RateErrorCode,
+  type RateResult,
   type SubmitErrorCode,
   type SubmitResult,
   type TextRegion,
@@ -27,8 +30,11 @@ export type GetTranslationsRequest = {
 export type RateRequest = {
   type: 'rate';
   candidateId: string;
-  value: VoteValue;
+  value: VoteValue | null;
 };
+
+export type RateResponse =
+  { ok: true; value: RateResult } | { ok: false; error: RateErrorCode };
 
 export type SubmitRequest = {
   type: 'submit';
@@ -67,7 +73,11 @@ export type AuthRequest =
   | AuthGetSessionRequest;
 
 export type ProviderResponse =
-  TextRegion[] | TranslationCandidate[] | SubmitResponse | undefined;
+  | TextRegion[]
+  | TranslationCandidate[]
+  | SubmitResponse
+  | RateResponse
+  | undefined;
 
 export type AuthResponse =
   AuthResult<undefined> | AuthResult<Session> | Session | null | undefined;
@@ -243,8 +253,34 @@ export function isRateRequest(message: unknown): message is RateRequest {
   return (
     message.type === 'rate' &&
     typeof message.candidateId === 'string' &&
-    (message.value === 1 || message.value === -1)
+    (message.value === 1 || message.value === -1 || message.value === null)
   );
+}
+
+function isRateErrorCode(value: unknown): value is RateErrorCode {
+  return (
+    value === 'unauthorized' ||
+    value === 'own_candidate' ||
+    value === 'rate_limited' ||
+    value === 'not_found' ||
+    value === 'unavailable'
+  );
+}
+
+function parseRateResponse(value: unknown): RateResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return {
+      ok: false,
+      error: isRateErrorCode(value.error) ? value.error : 'unavailable',
+    };
+  }
+  if (!isRecord(value.value) || typeof value.value.counted !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: { counted: value.value.counted } };
 }
 
 /** Handle a popup auth message. Unknown messages are ignored. */
@@ -286,8 +322,15 @@ export async function handleMessage(
   }
 
   if (isRateRequest(message)) {
-    await provider.rate(message.candidateId, message.value);
-    return undefined;
+    try {
+      const value = await provider.rate(message.candidateId, message.value);
+      return { ok: true, value };
+    } catch (error) {
+      return {
+        ok: false,
+        error: isRateError(error) ? error.code : 'unavailable',
+      };
+    }
   }
 
   if (isSubmitRequest(message)) {
@@ -349,16 +392,17 @@ export async function sendSubmit(
 
 export async function sendRate(
   candidateId: string,
-  value: VoteValue,
-): Promise<void> {
+  value: VoteValue | null,
+): Promise<RateResponse> {
   try {
-    await browser.runtime.sendMessage({
+    const response: unknown = await browser.runtime.sendMessage({
       type: 'rate',
       candidateId,
       value,
     } satisfies RateRequest);
+    return parseRateResponse(response);
   } catch {
-    // The vote is already stored locally. A missing worker must not throw.
+    return { ok: false, error: 'unavailable' };
   }
 }
 

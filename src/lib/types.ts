@@ -22,8 +22,13 @@ export type TranslationCandidate = {
   regionId: string;
   language: string;
   text: string;
+  upvotes: number;
+  downvotes: number;
+  /** Wilson score lower bound of the eligible upvote share. */
   score: number;
   authorId: string;
+  /** Present on a signed-in remote read, or on a mock read. */
+  myVote?: 1 | -1 | null;
 };
 
 export type TokenRole = 'target' | 'distractor';
@@ -83,6 +88,31 @@ export class SubmitError extends Error {
 
 export function isSubmitError(value: unknown): value is SubmitError {
   return value instanceof SubmitError;
+}
+
+export type RateResult = {
+  counted: boolean;
+};
+
+export type RateErrorCode =
+  | 'unauthorized'
+  | 'own_candidate'
+  | 'rate_limited'
+  | 'not_found'
+  | 'unavailable';
+
+export class RateError extends Error {
+  readonly code: RateErrorCode;
+
+  constructor(code: RateErrorCode, message?: string) {
+    super(message ?? code);
+    this.name = 'RateError';
+    this.code = code;
+  }
+}
+
+export function isRateError(value: unknown): value is RateError {
+  return value instanceof RateError;
 }
 
 export type KnowledgeEntry = {

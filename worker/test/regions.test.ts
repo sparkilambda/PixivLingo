@@ -17,6 +17,7 @@ async function fetchWorker(
 
 async function seed(): Promise<void> {
   await workerEnv.DB.batch([
+    workerEnv.DB.prepare('DELETE FROM votes'),
     workerEnv.DB.prepare('DELETE FROM candidates'),
     workerEnv.DB.prepare('DELETE FROM regions'),
     workerEnv.DB.prepare(
@@ -29,11 +30,11 @@ async function seed(): Promise<void> {
     ),
     workerEnv.DB.prepare(
       `INSERT INTO candidates
-        (id, region_id, language, text, score, author_id, created_at)
+        (id, region_id, language, text, author_id, created_at)
        VALUES
-        ('333-c-r2-en-b', '333-r2', 'en', 'Goodbye', 6, 'author-b', '2026-12-20T00:00:00.000Z'),
-        ('333-c-r2-en-a', '333-r2', 'en', 'Farewell', 6, 'author-a', '2026-12-20T00:00:00.000Z'),
-        ('333-c-r1-en', '333-r1', 'en', 'Good morning', 7, 'author-a', '2026-12-20T00:00:00.000Z')`,
+        ('333-c-r2-en-b', '333-r2', 'en', 'Goodbye', 'author-b', '2026-12-20T00:00:00.000Z'),
+        ('333-c-r2-en-a', '333-r2', 'en', 'Farewell', 'author-a', '2026-12-20T00:00:00.000Z'),
+        ('333-c-r1-en', '333-r1', 'en', 'Good morning', 'author-a', '2026-12-20T00:00:00.000Z')`,
     ),
   ]);
 }
@@ -92,7 +93,9 @@ describe('regions API', () => {
       regionId: '333-r2',
       language: 'en',
       text: 'Farewell',
-      score: 6,
+      upvotes: 0,
+      downvotes: 0,
+      score: 0,
       authorId: 'author-a',
     });
   });

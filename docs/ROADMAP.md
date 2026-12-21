@@ -17,7 +17,7 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 | [08 Backend decision](#08-backend-decision)                         | `step/08-backend-decision`    | Done    |
 | [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)     | `step/09-remote-provider`     | Done    |
 | [10 Submit translations](#10-submit-translations)                   | `step/10-submit-translations` | Done    |
-| [11 Ratings and ranking](#11-ratings-and-ranking)                   | `step/11-ratings`             | Planned |
+| [11 Ratings and ranking](#11-ratings-and-ranking)                   | `step/11-ratings`             | Done    |
 | [12 Moderation](#12-moderation)                                     | `step/12-moderation`          | Planned |
 | [13 User knowledge tracking](#13-user-knowledge-tracking)           | `step/13-knowledge`           | Planned |
 | [14 Release prep](#14-release-prep)                                 | `step/14-release`             | Planned |
@@ -155,7 +155,7 @@ A user can draw a new region and submit its original text, then add a translatio
 
 ## 11 Ratings and ranking
 
-Votes stick and change order.
+Votes stick and change order. See [ADR 0007](adr/0007-votes-and-ranking.md).
 
 **Acceptance**
 
@@ -165,7 +165,7 @@ Votes stick and change order.
 
 ## 12 Moderation
 
-Authors can remove their own submissions. Moderators can remove any region or translation and can stop a user from submitting. Record roles, deletion, and restrictions in ADR 0007.
+Authors can remove their own submissions. Moderators can remove any region or translation and can stop a user from submitting. Record roles, deletion, and restrictions in ADR 0008.
 
 **Acceptance**
 
@@ -224,6 +224,10 @@ Not scheduled. Do not open a branch for these.
 - Restricting voting as well as submitting.
 - Appeals or notifying restricted users.
 - Hard-deleting or purging soft-deleted rows.
+- Weighting votes by voter reputation.
+- IP or ASN heuristics for vote abuse.
+- Vote fuzzing.
+- Moderators voiding votes.
 
 ## Open items
 

@@ -56,6 +56,7 @@ describe('auth API', () => {
   beforeEach(async () => {
     sent.length = 0;
     await workerEnv.DB.batch([
+      workerEnv.DB.prepare('DELETE FROM votes'),
       workerEnv.DB.prepare('DELETE FROM sessions'),
       workerEnv.DB.prepare('DELETE FROM login_codes'),
       workerEnv.DB.prepare('DELETE FROM users'),

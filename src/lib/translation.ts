@@ -1,15 +1,6 @@
+import { compareCandidates } from './ranking';
 import type { LanguageCode } from './storage';
 import type { TranslationCandidate } from './types';
-
-function compareCandidates(
-  a: TranslationCandidate,
-  b: TranslationCandidate,
-): number {
-  if (a.score !== b.score) {
-    return b.score - a.score;
-  }
-  return a.id.localeCompare(b.id);
-}
 
 function candidatesInLanguage(
   candidates: readonly TranslationCandidate[],
@@ -36,7 +27,8 @@ export function pickCandidate(
 
 /**
  * Remaining candidates: selected languages in priority order, then every other
- * language. Inside each language, score descending, then id.
+ * language. Inside each language, Wilson score descending, then fewer
+ * downvotes, then id.
  */
 export function orderOthers(
   candidates: readonly TranslationCandidate[],

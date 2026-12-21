@@ -1,3 +1,4 @@
+import { wilsonLowerBound } from '../lib/ranking';
 import type { TextRegion, TranslationCandidate } from '../lib/types';
 
 /** One mock artwork: normalized regions plus every translation candidate. */
@@ -7,6 +8,28 @@ export type FixturePost = {
   regions: TextRegion[];
   candidates: TranslationCandidate[];
 };
+
+function candidate(
+  partial: Omit<
+    TranslationCandidate,
+    'upvotes' | 'downvotes' | 'score' | 'myVote'
+  > & {
+    upvotes: number;
+    downvotes?: number;
+  },
+): TranslationCandidate {
+  const downvotes = partial.downvotes ?? 0;
+  return {
+    id: partial.id,
+    regionId: partial.regionId,
+    language: partial.language,
+    text: partial.text,
+    authorId: partial.authorId,
+    upvotes: partial.upvotes,
+    downvotes,
+    score: wilsonLowerBound(partial.upvotes, downvotes),
+  };
+}
 
 const post111: FixturePost = {
   illustId: '111',
@@ -21,30 +44,30 @@ const post111: FixturePost = {
     },
   ],
   candidates: [
-    {
+    candidate({
       id: '111-c-en',
       regionId: '111-r1',
       language: 'en',
       text: 'Hello',
-      score: 10,
+      upvotes: 10,
       authorId: 'author-a',
-    },
-    {
+    }),
+    candidate({
       id: '111-c-pt',
       regionId: '111-r1',
       language: 'pt',
       text: 'Olá',
-      score: 8,
+      upvotes: 8,
       authorId: 'author-c',
-    },
-    {
+    }),
+    candidate({
       id: '111-c-es',
       regionId: '111-r1',
       language: 'es',
       text: 'Hola',
-      score: 5,
+      upvotes: 5,
       authorId: 'author-b',
-    },
+    }),
   ],
 };
 
@@ -75,46 +98,46 @@ const post333: FixturePost = {
     },
   ],
   candidates: [
-    {
+    candidate({
       id: '333-c-r1-en',
       regionId: '333-r1',
       language: 'en',
       text: 'Good morning, the weather is nice today',
-      score: 7,
+      upvotes: 7,
       authorId: 'author-a',
-    },
-    {
+    }),
+    candidate({
       id: '333-c-r1-pt',
       regionId: '333-r1',
       language: 'pt',
       text: 'Bom dia, o tempo está bom hoje',
-      score: 4,
+      upvotes: 4,
       authorId: 'author-c',
-    },
-    {
+    }),
+    candidate({
       id: '333-c-r2-en-b',
       regionId: '333-r2',
       language: 'en',
       text: 'Goodbye',
-      score: 6,
+      upvotes: 6,
       authorId: 'author-b',
-    },
-    {
+    }),
+    candidate({
       id: '333-c-r2-en-a',
       regionId: '333-r2',
       language: 'en',
       text: 'Farewell',
-      score: 6,
+      upvotes: 6,
       authorId: 'author-a',
-    },
-    {
+    }),
+    candidate({
       id: '333-c-r3-pt',
       regionId: '333-r3',
       language: 'pt',
       text: 'Obrigado',
-      score: 3,
+      upvotes: 3,
       authorId: 'author-c',
-    },
+    }),
   ],
 };
 
@@ -139,38 +162,38 @@ const post127177883: FixturePost = {
     },
   ],
   candidates: [
-    {
+    candidate({
       id: '127177883-c-r1-en',
       regionId: '127177883-r1',
       language: 'en',
       text: '[placeholder] Page 1',
-      score: 5,
+      upvotes: 5,
       authorId: 'author-mock',
-    },
-    {
+    }),
+    candidate({
       id: '127177883-c-r1-es',
       regionId: '127177883-r1',
       language: 'es',
       text: '[placeholder] Página 1',
-      score: 4,
+      upvotes: 4,
       authorId: 'author-mock',
-    },
-    {
+    }),
+    candidate({
       id: '127177883-c-r2-en',
       regionId: '127177883-r2',
       language: 'en',
       text: '[placeholder] Page 2',
-      score: 5,
+      upvotes: 5,
       authorId: 'author-mock',
-    },
-    {
+    }),
+    candidate({
       id: '127177883-c-r2-pt',
       regionId: '127177883-r2',
       language: 'pt',
       text: '[placeholder] Página 2',
-      score: 4,
+      upvotes: 4,
       authorId: 'author-mock',
-    },
+    }),
   ],
 };
 

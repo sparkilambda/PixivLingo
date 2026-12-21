@@ -11,19 +11,20 @@ import {
   getDebugOverlay,
   getLanguages,
   getMode,
-  getVotes,
+  getSession,
   languagesItem,
   modeItem,
   parseDebugOverlay,
   parseMode,
   providerSourceItem,
-  votesItem,
+  sessionItem,
   type LanguageCode,
   type Mode,
   type VoteValue,
   type Votes,
 } from '../lib/storage';
 import type {
+  RateErrorCode,
   SubmitErrorCode,
   TextRegion,
   TranslationCandidate,
@@ -49,6 +50,63 @@ function submitErrorMessage(code: SubmitErrorCode): string {
   return 'Could not submit. Try again.';
 }
 
+function rateErrorMessage(code: RateErrorCode): string {
+  if (code === 'unauthorized') {
+    return 'Sign in from the popup to vote.';
+  }
+  if (code === 'own_candidate') {
+    return 'You cannot vote on your own translation.';
+  }
+  if (code === 'rate_limited') {
+    return 'You have voted too many times. Try again later.';
+  }
+  return 'Could not save the vote. Try again.';
+}
+
+function votesFromCandidates(
+  translations: Record<string, TranslationCandidate[] | undefined>,
+  pendingVotes: Record<string, VoteValue | null>,
+): Votes {
+  const votes: Votes = {};
+  for (const candidates of Object.values(translations)) {
+    for (const candidate of candidates ?? []) {
+      const pending = pendingVotes[candidate.id];
+      const value = pending !== undefined ? pending : candidate.myVote;
+      if (value === 1 || value === -1) {
+        votes[candidate.id] = value;
+      }
+    }
+  }
+  for (const [candidateId, value] of Object.entries(pendingVotes)) {
+    if (value === 1 || value === -1) {
+      votes[candidateId] = value;
+    } else {
+      delete votes[candidateId];
+    }
+  }
+  return votes;
+}
+
+function applyVoteCounts(
+  candidate: TranslationCandidate,
+  previous: VoteValue | null | undefined,
+  next: VoteValue | null,
+): TranslationCandidate {
+  let upvotes = candidate.upvotes;
+  let downvotes = candidate.downvotes;
+  if (previous === 1) {
+    upvotes = Math.max(0, upvotes - 1);
+  } else if (previous === -1) {
+    downvotes = Math.max(0, downvotes - 1);
+  }
+  if (next === 1) {
+    upvotes += 1;
+  } else if (next === -1) {
+    downvotes += 1;
+  }
+  return { ...candidate, upvotes, downvotes, myVote: next };
+}
+
 export async function startContent(ctx: ContentScriptContext): Promise<void> {
   const root = document.documentElement;
   let stopDetector: (() => void) | undefined;
@@ -63,14 +121,19 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
   let tracked: TrackedImage[] = [];
   let debug = false;
   let languages: LanguageCode[] = [];
-  let votes: Votes = {};
   let translations: Record<string, TranslationCandidate[] | undefined> = {};
   let pendingTranslations = new Set<string>();
+  let pendingVotes: Record<string, VoteValue | null> = {};
+  let staleRegions = new Set<string>();
+  let lockedCandidateIds: string[] = [];
+  let sessionUserId: string | null = null;
   let openRegionId: string | null = null;
   let drawing = false;
   let drawn: DrawnRegion | null = null;
   let draft: OverlayDraft | null = null;
   let submitError: string | null = null;
+  let voteError: string | null = null;
+  let voteNotice: string | null = null;
   let submitting = false;
 
   const paint = () => {
@@ -89,7 +152,10 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
             : 'none',
       languages,
       translations,
-      votes,
+      votes: votesFromCandidates(translations, pendingVotes),
+      lockedCandidateIds,
+      voteError,
+      voteNotice,
       openRegionId,
       pages: tracked.map((image) => ({
         pageIndex: image.pageIndex,
@@ -110,10 +176,19 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
         paint();
       },
       onClose: () => {
+        const closedRegionId = openRegionId;
         openRegionId = null;
         draft = null;
         submitError = null;
+        voteError = null;
+        voteNotice = null;
         paint();
+        if (closedRegionId && staleRegions.has(closedRegionId)) {
+          staleRegions.delete(closedRegionId);
+          delete translations[closedRegionId];
+          pendingTranslations.delete(closedRegionId);
+          void loadTranslations(closedRegionId);
+        }
       },
       onVote: (candidateId, value) => {
         void applyVote(candidateId, value);
@@ -179,6 +254,11 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
   const resetTranslationUi = () => {
     translations = {};
     pendingTranslations = new Set();
+    pendingVotes = {};
+    staleRegions = new Set();
+    lockedCandidateIds = [];
+    voteError = null;
+    voteNotice = null;
     openRegionId = null;
     resetSubmitUi();
   };
@@ -254,21 +334,80 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       return;
     }
     translations = { ...translations, [regionId]: next };
+    lockedCandidateIds = Object.values(translations)
+      .flatMap((candidates) => candidates ?? [])
+      .filter(
+        (candidate) =>
+          candidate.authorId === 'you' ||
+          (sessionUserId !== null && candidate.authorId === sessionUserId),
+      )
+      .map((candidate) => candidate.id);
     paint();
   };
 
   const applyVote = async (candidateId: string, value: VoteValue | null) => {
-    const next = { ...votes };
-    if (value === null) {
-      delete next[candidateId];
-    } else {
-      next[candidateId] = value;
+    if (lockedCandidateIds.includes(candidateId)) {
+      return;
     }
-    votes = next;
+
+    let regionId: string | null = null;
+    let previous: VoteValue | null | undefined;
+    for (const [id, candidates] of Object.entries(translations)) {
+      const match = candidates?.find(
+        (candidate) => candidate.id === candidateId,
+      );
+      if (match) {
+        regionId = id;
+        previous =
+          pendingVotes[candidateId] !== undefined
+            ? pendingVotes[candidateId]
+            : (match.myVote ?? null);
+        translations = {
+          ...translations,
+          [id]: candidates?.map((candidate) =>
+            candidate.id === candidateId
+              ? applyVoteCounts(candidate, previous, value)
+              : candidate,
+          ),
+        };
+        break;
+      }
+    }
+
+    pendingVotes = { ...pendingVotes, [candidateId]: value };
+    voteError = null;
+    voteNotice = null;
     paint();
-    await votesItem.setValue(next);
-    if (value !== null) {
-      await sendRate(candidateId, value);
+
+    const response = await sendRate(candidateId, value);
+    if (!response.ok) {
+      pendingVotes = { ...pendingVotes };
+      if (previous === 1 || previous === -1) {
+        pendingVotes[candidateId] = previous;
+      } else {
+        delete pendingVotes[candidateId];
+      }
+      if (regionId && translations[regionId]) {
+        translations = {
+          ...translations,
+          [regionId]: translations[regionId]?.map((candidate) =>
+            candidate.id === candidateId
+              ? applyVoteCounts(candidate, value, previous ?? null)
+              : candidate,
+          ),
+        };
+      }
+      voteError = rateErrorMessage(response.error);
+      paint();
+      return;
+    }
+
+    if (regionId) {
+      staleRegions.add(regionId);
+    }
+    if (!response.value.counted) {
+      voteNotice = 'Your vote will count once your account is 3 days old.';
+      paint();
     }
   };
 
@@ -385,16 +524,16 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     paint();
   };
 
-  const [initialMode, initialDebug, initialLanguages, initialVotes] =
+  const [initialMode, initialDebug, initialLanguages, initialSession] =
     await Promise.all([
       getMode(),
       getDebugOverlay(),
       getLanguages(),
-      getVotes(),
+      getSession(),
     ]);
   debug = initialDebug;
   languages = initialLanguages;
-  votes = initialVotes;
+  sessionUserId = initialSession?.userId ?? null;
   currentMode = initialMode;
 
   if (initialMode !== 'disabled') {
@@ -414,9 +553,17 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       paint();
     });
   });
-  const unwatchVotes = votesItem.watch(() => {
-    void getVotes().then((next) => {
-      votes = next;
+  const unwatchSession = sessionItem.watch(() => {
+    void getSession().then((session) => {
+      sessionUserId = session?.userId ?? null;
+      lockedCandidateIds = Object.values(translations)
+        .flatMap((candidates) => candidates ?? [])
+        .filter(
+          (candidate) =>
+            candidate.authorId === 'you' ||
+            (sessionUserId !== null && candidate.authorId === sessionUserId),
+        )
+        .map((candidate) => candidate.id);
       paint();
     });
   });
@@ -433,7 +580,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     unwatchMode();
     unwatchDebug();
     unwatchLanguages();
-    unwatchVotes();
+    unwatchSession();
     unwatchProvider();
     stopPageWork();
     root.removeAttribute(MODE_ATTRIBUTE);

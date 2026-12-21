@@ -16,7 +16,9 @@ function candidate(text: string, language = 'en'): TranslationCandidate {
     regionId: 'r1',
     language,
     text,
-    score: 1,
+    upvotes: 1,
+    downvotes: 0,
+    score: 0.2,
     authorId: 'author-a',
   };
 }

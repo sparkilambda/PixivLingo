@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { FixturePost } from '../../fixtures/posts';
+import { wilsonLowerBound } from '../ranking';
 import type { TranslationDraft } from '../types';
-import { createMemorySubmissionStore, MockProvider } from './mock';
+import {
+  createMemorySubmissionStore,
+  createMemoryVoteStore,
+  MockProvider,
+} from './mock';
 
 const missingDraft: TranslationDraft = {
   kind: 'region',
@@ -30,7 +35,9 @@ const customPost: FixturePost = {
       regionId: 'custom-r1',
       language: 'en',
       text: 'Custom',
-      score: 1,
+      upvotes: 1,
+      downvotes: 0,
+      score: wilsonLowerBound(1, 0),
       authorId: 'author-custom',
     },
   ],
@@ -95,9 +102,82 @@ describe('MockProvider', () => {
     expect(translationsAgain[0]?.text).toBe('Hello');
   });
 
-  it('resolves rate for unknown ids without throwing', async () => {
-    await expect(provider.rate('missing', 1)).resolves.toBeUndefined();
-    await expect(provider.rate('missing', -1)).resolves.toBeUndefined();
+  it('rejects a vote on an unknown candidate', async () => {
+    await expect(provider.rate('missing', 1)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+  });
+
+  it('stores, changes, and clears a vote', async () => {
+    const votes = createMemoryVoteStore();
+    const mock = new MockProvider(
+      undefined,
+      createMemorySubmissionStore(),
+      votes,
+    );
+
+    await expect(mock.rate('111-c-es', 1)).resolves.toEqual({ counted: true });
+    expect(await votes.load()).toEqual({ '111-c-es': 1 });
+
+    const afterUp = await mock.getTranslations('111', '111-r1');
+    expect(afterUp.map((candidate) => candidate.id)).toEqual([
+      '111-c-en',
+      '111-c-pt',
+      '111-c-es',
+    ]);
+    expect(
+      afterUp.find((candidate) => candidate.id === '111-c-es'),
+    ).toMatchObject({
+      upvotes: 6,
+      myVote: 1,
+    });
+
+    await mock.rate('111-c-es', -1);
+    expect(await votes.load()).toEqual({ '111-c-es': -1 });
+    const afterDown = await mock.getTranslations('111', '111-r1');
+    expect(
+      afterDown.find((candidate) => candidate.id === '111-c-es'),
+    ).toMatchObject({
+      upvotes: 5,
+      downvotes: 1,
+      myVote: -1,
+    });
+
+    await mock.rate('111-c-es', null);
+    expect(await votes.load()).toEqual({});
+  });
+
+  it('rejects a vote on a mock submission', async () => {
+    const mock = new MockProvider();
+    const submitted = await mock.submit({
+      kind: 'translation',
+      illustId: '111',
+      regionId: '111-r1',
+      language: 'en',
+      text: 'Hi',
+      flags: [],
+    });
+
+    await expect(
+      mock.rate(submitted.candidateId ?? '', 1),
+    ).rejects.toMatchObject({ code: 'own_candidate' });
+  });
+
+  it('adds a stored vote to the fixture counts', async () => {
+    const votes = createMemoryVoteStore({ '111-c-en': 1 });
+    const mock = new MockProvider(
+      undefined,
+      createMemorySubmissionStore(),
+      votes,
+    );
+    const translations = await mock.getTranslations('111', '111-r1');
+    const hello = translations.find((candidate) => candidate.id === '111-c-en');
+
+    expect(hello).toMatchObject({
+      upvotes: 11,
+      downvotes: 0,
+      myVote: 1,
+    });
   });
 
   it('stores a region submitted with only the original text', async () => {
@@ -219,8 +299,8 @@ describe('MockProvider', () => {
 
     expect(await custom.getRegions('111')).toEqual([]);
     expect(await custom.getRegions('custom')).toEqual(customPost.regions);
-    expect(await custom.getTranslations('custom', 'custom-r1')).toEqual(
-      customPost.candidates,
-    );
+    expect(await custom.getTranslations('custom', 'custom-r1')).toEqual([
+      { ...customPost.candidates[0], myVote: null },
+    ]);
   });
 });

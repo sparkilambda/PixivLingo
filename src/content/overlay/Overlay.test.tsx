@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { wilsonLowerBound } from '../../lib/ranking';
 import type { Votes } from '../../lib/storage';
 import type { TranslationCandidate } from '../../lib/types';
 import { Overlay } from './Overlay';
@@ -23,7 +24,9 @@ const candidates: TranslationCandidate[] = [
     regionId: '111-r1',
     language: 'en',
     text: 'Hello',
-    score: 10,
+    upvotes: 10,
+    downvotes: 0,
+    score: wilsonLowerBound(10, 0),
     authorId: 'author-a',
   },
   {
@@ -31,7 +34,9 @@ const candidates: TranslationCandidate[] = [
     regionId: '111-r1',
     language: 'pt',
     text: 'Olá',
-    score: 8,
+    upvotes: 8,
+    downvotes: 0,
+    score: wilsonLowerBound(8, 0),
     authorId: 'author-c',
   },
   {
@@ -39,7 +44,9 @@ const candidates: TranslationCandidate[] = [
     regionId: '111-r1',
     language: 'es',
     text: 'Hola',
-    score: 5,
+    upvotes: 5,
+    downvotes: 0,
+    score: wilsonLowerBound(5, 0),
     authorId: 'author-b',
   },
 ];
@@ -135,6 +142,7 @@ describe('Overlay', () => {
     );
     expect(dialog.textContent).toContain('Español');
     expect(dialog.textContent).toContain('English');
+    expect(dialog.textContent).toContain('+10 −0');
   });
 
   it('toggles a vote from the panel', () => {
@@ -184,6 +192,28 @@ describe('Overlay', () => {
     fireEvent.click(shown);
     expect(onVote).toHaveBeenCalledWith('111-c-en', null);
     expect(shown.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('disables votes on a locked candidate', () => {
+    render(
+      <Overlay
+        regions={regions}
+        debug={false}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+        lockedCandidateIds={['111-c-en']}
+        openRegionId="111-r1"
+        onClose={() => undefined}
+        onVote={() => undefined}
+      />,
+    );
+
+    const upvote = document.querySelector(
+      '.pixiv-lingo-shown [aria-label="Upvote"]',
+    );
+    expect(upvote).toBeInstanceOf(HTMLButtonElement);
+    expect((upvote as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('does not show a tooltip or panel when interaction is off', () => {
@@ -500,7 +530,9 @@ describe('Overlay', () => {
         regionId: '111-r1',
         language: 'en',
         text: 'Good morning, the weather is nice today',
-        score: 7,
+        upvotes: 7,
+        downvotes: 0,
+        score: wilsonLowerBound(7, 0),
         authorId: 'author-a',
       },
     ];

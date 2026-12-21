@@ -15,7 +15,9 @@ const candidate = {
   regionId: '111-r1',
   language: 'en',
   text: 'Hello',
-  score: 10,
+  upvotes: 10,
+  downvotes: 0,
+  score: 0.72,
   authorId: 'author-a',
 };
 
@@ -137,15 +139,110 @@ describe('RemoteProvider', () => {
     );
   });
 
-  it('stores no rating and returns empty knowledge', async () => {
+  it('returns empty knowledge', async () => {
     const provider = new RemoteProvider(
       'http://localhost:8787',
       async () => null,
       (async () => jsonResponse([])) as typeof fetch,
     );
 
-    await expect(provider.rate('111-c-en', 1)).resolves.toBeUndefined();
     expect(await provider.getKnowledge()).toEqual({ entries: [] });
+  });
+
+  it('rejects a vote when signed out', async () => {
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      async () => null,
+      (async () => jsonResponse({ counted: true })) as typeof fetch,
+    );
+
+    await expect(provider.rate('111-c-en', 1)).rejects.toMatchObject({
+      code: 'unauthorized',
+    });
+  });
+
+  it('puts and deletes a vote with the bearer token', async () => {
+    const fetchImpl = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        void input;
+        if (init?.method === 'DELETE') {
+          return new Response(null, { status: 204 });
+        }
+        return jsonResponse({ counted: false });
+      },
+    );
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      async () => 'session-token',
+      fetchImpl as typeof fetch,
+    );
+
+    await expect(provider.rate('111-c-en', 1)).resolves.toEqual({
+      counted: false,
+    });
+    await expect(provider.rate('111-c-en', null)).resolves.toEqual({
+      counted: true,
+    });
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:8787/v1/candidates/111-c-en/vote',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ value: 1 }),
+      }),
+    );
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      2,
+      'http://localhost:8787/v1/candidates/111-c-en/vote',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
+
+  it('maps vote status codes to rate errors', async () => {
+    const unauthorized = new RemoteProvider(
+      'http://localhost:8787',
+      async () => 'session-token',
+      (async () =>
+        jsonResponse({ error: 'unauthorized' }, 401)) as typeof fetch,
+    );
+    const own = new RemoteProvider(
+      'http://localhost:8787',
+      async () => 'session-token',
+      (async () =>
+        jsonResponse({ error: 'own_candidate' }, 403)) as typeof fetch,
+    );
+    const missing = new RemoteProvider(
+      'http://localhost:8787',
+      async () => 'session-token',
+      (async () => jsonResponse({ error: 'not_found' }, 404)) as typeof fetch,
+    );
+    const limited = new RemoteProvider(
+      'http://localhost:8787',
+      async () => 'session-token',
+      (async () =>
+        jsonResponse({ error: 'rate_limited' }, 429)) as typeof fetch,
+    );
+    const failed = new RemoteProvider(
+      'http://localhost:8787',
+      async () => 'session-token',
+      (async () => jsonResponse({ error: 'nope' }, 500)) as typeof fetch,
+    );
+
+    await expect(unauthorized.rate('111-c-en', 1)).rejects.toMatchObject({
+      code: 'unauthorized',
+    });
+    await expect(own.rate('111-c-en', 1)).rejects.toMatchObject({
+      code: 'own_candidate',
+    });
+    await expect(missing.rate('111-c-en', 1)).rejects.toMatchObject({
+      code: 'not_found',
+    });
+    await expect(limited.rate('111-c-en', 1)).rejects.toMatchObject({
+      code: 'rate_limited',
+    });
+    await expect(failed.rate('111-c-en', 1)).rejects.toMatchObject({
+      code: 'unavailable',
+    });
   });
 
   it('rejects submit when signed out', async () => {

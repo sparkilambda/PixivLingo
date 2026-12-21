@@ -1,5 +1,8 @@
+import { findUser } from './auth';
 import type { Env } from './env';
 import { error, json } from './http';
+import { rankCandidates, wilsonLowerBound } from '../../src/lib/ranking';
+import { ACCOUNT_AGE_MS } from './votes';
 
 type RegionRow = {
   id: string;
@@ -12,13 +15,15 @@ type RegionRow = {
   original: string;
 };
 
-type CandidateRow = {
+type CandidateVoteRow = {
   id: string;
   region_id: string;
   language: string;
   text: string;
-  score: number;
   author_id: string;
+  upvotes: number | null;
+  downvotes: number | null;
+  my_vote: number | null;
 };
 
 function toRegion(row: RegionRow) {
@@ -36,15 +41,30 @@ function toRegion(row: RegionRow) {
   };
 }
 
-function toCandidate(row: CandidateRow) {
-  return {
+function eligibleCutoff(now = Date.now()): string {
+  return new Date(now - ACCOUNT_AGE_MS).toISOString();
+}
+
+function toCandidate(row: CandidateVoteRow, signedIn: boolean) {
+  const upvotes = row.upvotes ?? 0;
+  const downvotes = row.downvotes ?? 0;
+  const candidate = {
     id: row.id,
     regionId: row.region_id,
     language: row.language,
     text: row.text,
-    score: row.score,
+    upvotes,
+    downvotes,
+    score: wilsonLowerBound(upvotes, downvotes),
     authorId: row.author_id,
   };
+
+  if (!signedIn) {
+    return candidate;
+  }
+
+  const myVote = row.my_vote === 1 || row.my_vote === -1 ? row.my_vote : null;
+  return { ...candidate, myVote };
 }
 
 export async function getRegions(
@@ -64,6 +84,7 @@ export async function getRegions(
 }
 
 export async function getTranslations(
+  request: Request,
   env: Env,
   illustId: string,
   regionId: string,
@@ -78,16 +99,54 @@ export async function getTranslations(
     return json([]);
   }
 
+  const user = await findUser(request, env);
+  const cutoff = eligibleCutoff();
   const result = await env.DB.prepare(
-    `SELECT id, region_id, language, text, score, author_id
-     FROM candidates
-     WHERE region_id = ?
-     ORDER BY score DESC, id ASC`,
+    `SELECT
+       c.id,
+       c.region_id,
+       c.language,
+       c.text,
+       c.author_id,
+       SUM(
+         CASE
+           WHEN v.value = 1
+             AND v.user_id != c.author_id
+             AND u.created_at <= ?
+           THEN 1
+           ELSE 0
+         END
+       ) AS upvotes,
+       SUM(
+         CASE
+           WHEN v.value = -1
+             AND v.user_id != c.author_id
+             AND u.created_at <= ?
+           THEN 1
+           ELSE 0
+         END
+       ) AS downvotes,
+       MAX(CASE WHEN v.user_id = ? THEN v.value END) AS my_vote
+     FROM candidates c
+     LEFT JOIN votes v ON v.candidate_id = c.id
+     LEFT JOIN users u ON u.id = v.user_id
+     WHERE c.region_id = ?
+     GROUP BY c.id`,
   )
-    .bind(regionId)
-    .all<CandidateRow>();
+    .bind(cutoff, cutoff, user?.id ?? '', regionId)
+    .all<CandidateVoteRow>();
 
-  return json(result.results.map(toCandidate));
+  const ranked = rankCandidates(
+    result.results.map((row) => {
+      const candidate = toCandidate(row, user !== null);
+      return {
+        ...candidate,
+        downvotes: candidate.downvotes,
+      };
+    }),
+  );
+
+  return json(ranked);
 }
 
 export function methodNotAllowed(): Response {

@@ -269,14 +269,14 @@ A region can be labelled by the kind of text it holds.
 
 ## 19 Display names
 
-A signed-in user picks a public display name. Translations show that name instead of the raw user id.
+A signed-in user can pick a public display name. Until they do, translations show the username.
 
 **Acceptance**
 
 - A migration adds a unique `display_name` to `users`, with length and character-set rules.
-- The sign-in username stays private. The display name is the public name.
-- After the first sign-in, the user picks a name in the popup Account section. Submitting is blocked until a name is set.
-- Reads return the author's display name instead of the raw `authorId`. The panel shows that name.
+- The username is the default display name until the user chooses another.
+- The popup Account section lets the user set that name. Submitting is allowed before they do.
+- Reads return the author's display name, or the username when none is set, instead of the raw `authorId`. The panel shows that name.
 - Changing a name is rate limited, or added as a follow-up. The step decides which.
 
 ## 20 User profiles

@@ -2,9 +2,6 @@ name = "pixiv-lingo-api"
 main = "src/index.ts"
 compatibility_date = "2026-12-17"
 
-[vars]
-MAIL_SENDER = "console"
-
 [[d1_databases]]
 binding = "DB"
 database_name = "pixiv-lingo-local"
@@ -14,9 +11,6 @@ migrations_dir = "migrations"
 [env.staging]
 name = "pixiv-lingo-api-staging"
 
-[env.staging.vars]
-MAIL_SENDER = "none"
-
 [[env.staging.d1_databases]]
 binding = "DB"
 database_name = "pixiv-lingo-staging"
@@ -25,9 +19,6 @@ migrations_dir = "migrations"
 
 [env.production]
 name = "pixiv-lingo-api"
-
-[env.production.vars]
-MAIL_SENDER = "none"
 
 [[env.production.d1_databases]]
 binding = "DB"

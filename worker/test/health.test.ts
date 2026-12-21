@@ -37,7 +37,7 @@ describe('worker health', () => {
 
   it('answers a CORS preflight', async () => {
     const response = await worker.fetch(
-      new Request('https://example.com/v1/auth/code', {
+      new Request('https://example.com/v1/auth/sign-in', {
         method: 'OPTIONS',
         headers: {
           Origin: 'moz-extension://example',

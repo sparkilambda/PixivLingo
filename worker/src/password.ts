@@ -1,4 +1,4 @@
-import { timingSafeEqual } from './crypto';
+import { timingSafeEqual } from './crypto.ts';
 
 /** Highest PBKDF2 iteration count workerd accepts. See ADR 0010. */
 export const PASSWORD_ITERATIONS = 100_000;

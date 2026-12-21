@@ -1,1 +1,1 @@
-AUTH_SECRET=replace-with-a-long-random-string
+# No Worker secrets. Sign-in does not use AUTH_SECRET.

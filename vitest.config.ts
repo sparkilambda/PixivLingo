@@ -26,8 +26,6 @@ export default defineConfig({
               miniflare: {
                 bindings: {
                   TEST_MIGRATIONS: migrations,
-                  AUTH_SECRET: 'test-auth-secret',
-                  MAIL_SENDER: 'console',
                 },
               },
             };

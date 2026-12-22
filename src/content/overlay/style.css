@@ -186,17 +186,16 @@
   flex-shrink: 0;
 }
 
-.pixiv-lingo-vote-error,
-.pixiv-lingo-vote-notice {
-  margin: 8px 0 0;
+.pixiv-lingo-card-message {
+  margin: var(--pl-space-2) 0 0;
   font-size: 12px;
 }
 
-.pixiv-lingo-vote-error {
+.pixiv-lingo-card-message.is-error {
   color: var(--pl-color-danger);
 }
 
-.pixiv-lingo-vote-notice {
+.pixiv-lingo-card-message.is-notice {
   color: var(--pl-color-text-muted);
 }
 

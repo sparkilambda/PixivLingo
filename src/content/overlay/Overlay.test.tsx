@@ -737,8 +737,65 @@ describe('Overlay', () => {
 
     expect(screen.getByText('Banned')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Lift' }));
-    expect(onRestrictUser).toHaveBeenCalledWith('author-a', null);
+    expect(onRestrictUser).toHaveBeenCalledWith('author-a', null, '111-c-en');
     expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
+  });
+
+  it('shows a vote error inside the card that caused it', () => {
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+        openRegionId="111-r1"
+        panelMessage={{
+          targetId: '111-c-en',
+          tone: 'error',
+          text: 'Sign in from the popup to vote.',
+        }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Translation details' });
+    const target = dialog.querySelector('[data-candidate-id="111-c-en"]');
+    const other = dialog.querySelector('[data-candidate-id="111-c-pt"]');
+    expect(target?.textContent).toContain('Sign in from the popup to vote.');
+    expect(other?.textContent).not.toContain('Sign in from the popup to vote.');
+    expect(
+      dialog.querySelector('.pixiv-lingo-panel-header')?.nextElementSibling
+        ?.textContent,
+    ).not.toBe('Sign in from the popup to vote.');
+  });
+
+  it('shows a region delete error under the panel header', () => {
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+        openRegionId="111-r1"
+        panelMessage={{
+          targetId: 'region',
+          tone: 'error',
+          text: 'Delete the translations on this region first.',
+        }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Translation details' });
+    const header = dialog.querySelector('.pixiv-lingo-panel-header');
+    expect(header?.nextElementSibling?.textContent).toBe(
+      'Delete the translations on this region first.',
+    );
+    expect(
+      dialog.querySelector('[data-candidate-id="111-c-en"]')?.textContent,
+    ).not.toContain('Delete the translations on this region first.');
   });
 
   it('does not offer delete or moderator actions in Study', () => {

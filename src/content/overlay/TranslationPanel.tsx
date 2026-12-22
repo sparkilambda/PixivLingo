@@ -16,6 +16,12 @@ import type {
 import type { Rect } from '../geometry';
 import { ConfirmDelete } from './ConfirmDelete';
 
+export type PanelMessage = {
+  targetId: string | 'region';
+  tone: 'error' | 'notice';
+  text: string;
+};
+
 export type TranslationPanelProps = {
   box: Rect;
   original: string;
@@ -25,15 +31,17 @@ export type TranslationPanelProps = {
   votes: Votes;
   viewer?: Viewer;
   lockedCandidateIds?: readonly string[];
-  voteError?: string | null;
-  voteNotice?: string | null;
-  moderationError?: string | null;
+  panelMessage?: PanelMessage | null;
   onClose: () => void;
   onVote: (candidateId: string, value: VoteValue | null) => void;
   onAddTranslation?: () => void;
   onDeleteRegion?: () => void;
   onDeleteCandidate?: (candidateId: string) => void;
-  onRestrictUser?: (userId: string, kind: RestrictionKind | null) => void;
+  onRestrictUser?: (
+    userId: string,
+    kind: RestrictionKind | null,
+    candidateId: string,
+  ) => void;
 };
 
 const DEFAULT_VIEWER: Viewer = {
@@ -133,7 +141,11 @@ function ModeratorActions({
   onRestrictUser,
 }: {
   candidate: TranslationCandidate;
-  onRestrictUser: (userId: string, kind: RestrictionKind | null) => void;
+  onRestrictUser: (
+    userId: string,
+    kind: RestrictionKind | null,
+    candidateId: string,
+  ) => void;
 }) {
   const restriction = candidate.authorRestriction;
   if (restriction) {
@@ -146,7 +158,7 @@ function ModeratorActions({
           type="button"
           className="pl-button"
           onClick={() => {
-            onRestrictUser(candidate.authorId, null);
+            onRestrictUser(candidate.authorId, null, candidate.id);
           }}
         >
           Lift
@@ -161,7 +173,7 @@ function ModeratorActions({
         type="button"
         className="pl-button"
         onClick={() => {
-          onRestrictUser(candidate.authorId, 'timeout_1d');
+          onRestrictUser(candidate.authorId, 'timeout_1d', candidate.id);
         }}
       >
         Time out 1 day
@@ -170,7 +182,7 @@ function ModeratorActions({
         type="button"
         className="pl-button"
         onClick={() => {
-          onRestrictUser(candidate.authorId, 'timeout_7d');
+          onRestrictUser(candidate.authorId, 'timeout_7d', candidate.id);
         }}
       >
         Time out 7 days
@@ -179,12 +191,26 @@ function ModeratorActions({
         type="button"
         className="pl-button pl-button-danger"
         onClick={() => {
-          onRestrictUser(candidate.authorId, 'ban');
+          onRestrictUser(candidate.authorId, 'ban', candidate.id);
         }}
       >
         Ban
       </button>
     </span>
+  );
+}
+
+function CardMessage({ message }: { message: PanelMessage }) {
+  return (
+    <p
+      className={
+        message.tone === 'error'
+          ? 'pixiv-lingo-card-message is-error'
+          : 'pixiv-lingo-card-message is-notice'
+      }
+    >
+      {message.text}
+    </p>
   );
 }
 
@@ -194,6 +220,7 @@ function CandidateCard({
   locked,
   featured,
   viewer,
+  message,
   onVote,
   onDeleteCandidate,
   onRestrictUser,
@@ -203,9 +230,14 @@ function CandidateCard({
   locked: boolean;
   featured: boolean;
   viewer: Viewer;
+  message: PanelMessage | null;
   onVote: (candidateId: string, value: VoteValue | null) => void;
   onDeleteCandidate?: (candidateId: string) => void;
-  onRestrictUser?: (userId: string, kind: RestrictionKind | null) => void;
+  onRestrictUser?: (
+    userId: string,
+    kind: RestrictionKind | null,
+    candidateId: string,
+  ) => void;
 }) {
   const showDelete =
     Boolean(onDeleteCandidate) && canDeleteCandidate(candidate, viewer);
@@ -252,6 +284,7 @@ function CandidateCard({
           </span>
         ) : null}
       </div>
+      {message ? <CardMessage message={message} /> : null}
     </div>
   );
 }
@@ -265,9 +298,7 @@ export function TranslationPanel({
   votes,
   viewer = DEFAULT_VIEWER,
   lockedCandidateIds = [],
-  voteError = null,
-  voteNotice = null,
-  moderationError = null,
+  panelMessage = null,
   onClose,
   onVote,
   onAddTranslation,
@@ -318,6 +349,9 @@ export function TranslationPanel({
           </button>
         </span>
       </div>
+      {panelMessage?.targetId === 'region' ? (
+        <CardMessage message={panelMessage} />
+      ) : null}
       {shown ? null : (
         <p className="pixiv-lingo-unavailable">Translation unavailable</p>
       )}
@@ -331,6 +365,9 @@ export function TranslationPanel({
                 locked={locked.has(candidate.id)}
                 featured={candidate.id === shown?.id}
                 viewer={viewer}
+                message={
+                  panelMessage?.targetId === candidate.id ? panelMessage : null
+                }
                 onVote={onVote}
                 onDeleteCandidate={onDeleteCandidate}
                 onRestrictUser={onRestrictUser}
@@ -365,13 +402,6 @@ export function TranslationPanel({
             Next
           </button>
         </div>
-      ) : null}
-      {voteError ? <p className="pixiv-lingo-vote-error">{voteError}</p> : null}
-      {voteNotice ? (
-        <p className="pixiv-lingo-vote-notice">{voteNotice}</p>
-      ) : null}
-      {moderationError ? (
-        <p className="pixiv-lingo-vote-error">{moderationError}</p>
       ) : null}
       {onAddTranslation ? (
         <div className="pixiv-lingo-submit-actions">

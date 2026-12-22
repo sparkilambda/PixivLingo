@@ -18,7 +18,7 @@ import { DrawLayer, type DrawnRegion } from './DrawLayer';
 import { StudyPanel } from './StudyPanel';
 import { SubmitForm, type SubmitFormValues } from './SubmitForm';
 import { Tooltip } from './Tooltip';
-import { TranslationPanel } from './TranslationPanel';
+import { TranslationPanel, type PanelMessage } from './TranslationPanel';
 
 export type OverlayUi = 'none' | 'translation' | 'study';
 
@@ -47,8 +47,7 @@ export type OverlayProps = {
   translations?: Record<string, TranslationCandidate[] | undefined>;
   votes?: Votes;
   lockedCandidateIds?: readonly string[];
-  voteError?: string | null;
-  voteNotice?: string | null;
+  panelMessage?: PanelMessage | null;
   openRegionId?: string | null;
   pages?: readonly PageBox[];
   drawing?: boolean;
@@ -56,7 +55,6 @@ export type OverlayProps = {
   submitError?: string | null;
   submitting?: boolean;
   viewer?: Viewer;
-  moderationError?: string | null;
   onHover?: (regionId: string | null) => void;
   onOpen?: (regionId: string) => void;
   onClose?: () => void;
@@ -69,7 +67,11 @@ export type OverlayProps = {
   onSubmit?: (values: SubmitFormValues) => void;
   onDeleteRegion?: (regionId: string) => void;
   onDeleteCandidate?: (candidateId: string) => void;
-  onRestrictUser?: (userId: string, kind: RestrictionKind | null) => void;
+  onRestrictUser?: (
+    userId: string,
+    kind: RestrictionKind | null,
+    candidateId: string,
+  ) => void;
 };
 
 export function Overlay({
@@ -79,8 +81,7 @@ export function Overlay({
   translations = {},
   votes = {},
   lockedCandidateIds = [],
-  voteError = null,
-  voteNotice = null,
+  panelMessage = null,
   openRegionId = null,
   pages = [],
   drawing = false,
@@ -88,7 +89,6 @@ export function Overlay({
   submitError = null,
   submitting = false,
   viewer,
-  moderationError = null,
   onHover,
   onOpen,
   onClose,
@@ -277,9 +277,7 @@ export function Overlay({
           votes={votes}
           viewer={viewer}
           lockedCandidateIds={lockedCandidateIds}
-          voteError={voteError}
-          voteNotice={voteNotice}
-          moderationError={moderationError}
+          panelMessage={panelMessage}
           onClose={onClose}
           onVote={onVote}
           onAddTranslation={

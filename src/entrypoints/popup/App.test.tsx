@@ -14,8 +14,13 @@ function radio(name: string): HTMLInputElement {
   return screen.getByRole('radio', { name });
 }
 
-function languageCheckbox(name: string): HTMLInputElement {
-  return screen.getByRole('checkbox', { name });
+async function addLanguage(query: string, option: RegExp): Promise<void> {
+  const search = await screen.findByRole('combobox', {
+    name: 'Add a language',
+  });
+  fireEvent.focus(search);
+  fireEvent.change(search, { target: { value: query } });
+  fireEvent.mouseDown(await screen.findByRole('option', { name: option }));
 }
 
 describe('App', () => {
@@ -38,25 +43,34 @@ describe('App', () => {
     await screen.findByRole('heading', { name: 'PixivLingo' });
   });
 
+  it('shows Mode, Languages, and Account sections', async () => {
+    render(<App />);
+
+    await screen.findByRole('radio', { name: 'Disabled' });
+    expect(screen.getByRole('group', { name: 'Mode' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Languages' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Account' })).toBeTruthy();
+    expect(
+      screen.queryByRole('checkbox', { name: 'Debug overlay' }),
+    ).toBeNull();
+  });
+
   it('shows Disabled and English when nothing is stored', async () => {
     render(<App />);
 
     await screen.findByRole('radio', { name: 'Disabled' });
     expect(radio('Disabled').checked).toBe(true);
-    expect(languageCheckbox('English').checked).toBe(true);
-    expect(languageCheckbox('English').disabled).toBe(true);
-    expect(languageCheckbox('español').checked).toBe(false);
-    expect(languageCheckbox('português').checked).toBe(false);
+    expect(screen.getAllByText('English').length).toBeGreaterThan(0);
     expect(
-      screen.queryByRole('checkbox', { name: 'Debug overlay' }),
-    ).toBeNull();
+      screen.getByRole('button', { name: 'Remove English' }),
+    ).toHaveProperty('disabled', true);
   });
 
   it('persists a mode and language change', async () => {
     render(<App />);
 
     fireEvent.click(await screen.findByRole('radio', { name: 'Study' }));
-    fireEvent.click(languageCheckbox('português'));
+    await addLanguage('port', /português/i);
 
     await vi.waitFor(async () => {
       expect(await modeItem.getValue()).toBe('study');
@@ -64,21 +78,77 @@ describe('App', () => {
     });
   });
 
-  it('keeps the last selected language checked', async () => {
+  it('filters the language search and adds a match', async () => {
     render(<App />);
 
-    await screen.findByRole('checkbox', { name: 'English' });
-    fireEvent.click(languageCheckbox('English'));
+    const search = await screen.findByRole('combobox', {
+      name: 'Add a language',
+    });
+    fireEvent.focus(search);
+    fireEvent.change(search, { target: { value: 'French' } });
 
-    expect(languageCheckbox('English').checked).toBe(true);
-    expect(await languagesItem.getValue()).toEqual(['en']);
+    expect(screen.getByRole('option', { name: /français/i })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: /Deutsch/i })).toBeNull();
+
+    fireEvent.keyDown(search, { key: 'Enter' });
+    await vi.waitFor(async () => {
+      expect(await languagesItem.getValue()).toEqual(['en', 'fr']);
+    });
+  });
+
+  it('keeps the last language and can remove another', async () => {
+    await languagesItem.setValue(['en', 'pt']);
+    render(<App />);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Remove português' }),
+    );
+    await vi.waitFor(async () => {
+      expect(await languagesItem.getValue()).toEqual(['en']);
+    });
+    expect(
+      screen.getByRole('button', { name: 'Remove English' }),
+    ).toHaveProperty('disabled', true);
   });
 
   it('reorders languages with the move buttons', async () => {
     render(<App />);
 
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'português' }));
+    await addLanguage('port', /português/i);
     fireEvent.click(screen.getByRole('button', { name: 'Move português up' }));
+
+    await vi.waitFor(async () => {
+      expect(await languagesItem.getValue()).toEqual(['pt', 'en']);
+    });
+  });
+
+  it('reorders languages with a pointer drag', async () => {
+    await languagesItem.setValue(['en', 'pt']);
+    render(<App />);
+
+    const english = await screen.findByRole('button', {
+      name: 'Drag English',
+    });
+    const rows = document.querySelectorAll<HTMLElement>('[data-language-row]');
+    rows.forEach((row, index) => {
+      vi.spyOn(row, 'getBoundingClientRect').mockReturnValue({
+        x: 0,
+        y: index * 40,
+        top: index * 40,
+        bottom: index * 40 + 40,
+        left: 0,
+        right: 200,
+        width: 200,
+        height: 40,
+        toJSON() {
+          return {};
+        },
+      });
+    });
+
+    fireEvent.pointerDown(english, { pointerId: 1, clientY: 10 });
+    fireEvent.pointerMove(english, { pointerId: 1, clientY: 50 });
+    fireEvent.pointerUp(english, { pointerId: 1, clientY: 50 });
 
     await vi.waitFor(async () => {
       expect(await languagesItem.getValue()).toEqual(['pt', 'en']);
@@ -92,17 +162,17 @@ describe('App', () => {
     const { unmount } = render(<App />);
     await screen.findByRole('radio', { name: 'Translation' });
     expect(radio('Translation').checked).toBe(true);
-    expect(languageCheckbox('English').checked).toBe(false);
-    expect(languageCheckbox('español').checked).toBe(true);
-    expect(languageCheckbox('português').checked).toBe(true);
+    expect(screen.getByText('español')).toBeTruthy();
+    expect(screen.getByText('português')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Remove English' })).toBeNull();
 
     unmount();
     render(<App />);
 
     await screen.findByRole('radio', { name: 'Translation' });
     expect(radio('Translation').checked).toBe(true);
-    expect(languageCheckbox('español').checked).toBe(true);
-    expect(languageCheckbox('português').checked).toBe(true);
+    expect(screen.getByText('español')).toBeTruthy();
+    expect(screen.getByText('português')).toBeTruthy();
   });
 
   it('does not show a data source control', async () => {

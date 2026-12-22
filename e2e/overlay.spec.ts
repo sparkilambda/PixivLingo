@@ -133,10 +133,11 @@ test('regions draw a visible outline without an id label', async ({
   expect(outline.width).toBe('2px');
 });
 
-test('Disabled mode draws no overlay', async ({ context }) => {
+test('Disabled mode draws no overlay', async ({ context, extensionId }) => {
   await routePixivFixtures(context, {
     '/en/artworks/111': singleHtml,
   });
+  await setMode(context, extensionId, 'Disabled');
 
   const pixiv = await context.newPage();
   await pixiv.goto('https://www.pixiv.net/en/artworks/111');

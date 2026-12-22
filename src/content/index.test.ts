@@ -37,6 +37,7 @@ describe('content script mode marker', () => {
   });
 
   it('does not edit the DOM or message the background when Disabled', async () => {
+    await modeItem.setValue('disabled');
     const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
     const before = document.documentElement.getAttributeNames();
 
@@ -111,6 +112,7 @@ describe('content script artwork markers', () => {
   });
 
   it('leaves no artwork markers after navigation when Disabled', async () => {
+    await modeItem.setValue('disabled');
     await startContent(ctx);
 
     history.pushState({}, '', '/en/users/1');

@@ -114,6 +114,35 @@ test('click lists other translations and keeps a vote after reload', async ({
   ).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('click panel paginates extra translations', async ({
+  context,
+  extensionId,
+}) => {
+  await routePixivFixtures(context, {
+    '/en/artworks/333': multiHtml,
+  });
+  await setMode(context, extensionId, 'Translation');
+
+  const pixiv = await context.newPage();
+  await pixiv.goto('https://www.pixiv.net/en/artworks/333');
+  await pixiv.locator('[data-region-id="333-r1"]').click();
+  const dialog = pixiv.getByRole('dialog', { name: 'Translation details' });
+  await expect(dialog.locator('.pixiv-lingo-candidate-text')).toHaveText([
+    'Good morning, the weather is nice today',
+    'Morning, nice weather today',
+    'Good morning',
+  ]);
+  await expect(dialog.getByText('Page 1 of 2')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Previous' })).toBeDisabled();
+
+  await dialog.getByRole('button', { name: 'Next' }).click();
+  await expect(dialog.getByText('Page 2 of 2')).toBeVisible();
+  await expect(dialog.locator('.pixiv-lingo-candidate-text')).toHaveText([
+    'Bom dia, o tempo está bom hoje',
+  ]);
+  await expect(dialog.getByRole('button', { name: 'Next' })).toBeDisabled();
+});
+
 test('Study mode shows no tooltip on hover', async ({
   context,
   extensionId,

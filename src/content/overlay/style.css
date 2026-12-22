@@ -93,47 +93,69 @@
   font-size: 12px;
 }
 
-.pixiv-lingo-panel button {
-  border: 1px solid var(--pl-color-border);
-  background: var(--pl-color-surface-raised);
-  color: var(--pl-color-text);
-  border-radius: var(--pl-radius-sm);
-  padding: 2px 6px;
-  cursor: pointer;
-  font: inherit;
-}
-
-.pixiv-lingo-panel button:focus-visible,
 .pixiv-lingo-tile:focus-visible,
 .pixiv-lingo-add-region:focus-visible {
   outline: none;
   box-shadow: var(--pl-focus-ring);
 }
 
-.pixiv-lingo-panel button[aria-pressed='true'] {
-  background: var(--pl-color-accent);
-  border-color: var(--pl-color-accent);
-  color: var(--pl-color-accent-text);
+.pixiv-lingo-candidates {
+  list-style: none;
+  margin: var(--pl-space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pl-space-2);
 }
 
-.pixiv-lingo-shown {
-  margin-top: 10px;
+.pixiv-lingo-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pl-space-2);
+  margin-top: var(--pl-space-2);
+}
+
+.pixiv-lingo-pager-status {
+  margin: 0;
+  color: var(--pl-color-text-muted);
+  font-size: 12px;
 }
 
 .pixiv-lingo-candidate {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  flex-direction: column;
   gap: var(--pl-space-2);
+  box-sizing: border-box;
+  padding: var(--pl-space-2);
+  border: 1px solid var(--pl-color-border);
+  border-radius: var(--pl-radius-sm);
+  background: var(--pl-color-surface-raised);
 }
 
 .pixiv-lingo-candidate-body {
   display: flex;
   min-width: 0;
-  flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: var(--pl-space-1);
+}
+
+.pixiv-lingo-candidate-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pl-space-2);
+}
+
+.pixiv-lingo-candidate-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pl-space-1);
 }
 
 .pixiv-lingo-tooltip-text,
@@ -159,65 +181,60 @@
   gap: var(--pl-space-1);
 }
 
-.pixiv-lingo-votes button:disabled {
-  opacity: 0.45;
-  cursor: default;
+.pixiv-lingo-vote-icon {
+  display: block;
+  flex-shrink: 0;
 }
 
-.pixiv-lingo-vote-error,
-.pixiv-lingo-vote-notice {
-  margin: 8px 0 0;
+.pixiv-lingo-card-message {
+  margin: var(--pl-space-2) 0 0;
   font-size: 12px;
 }
 
-.pixiv-lingo-vote-error {
+.pixiv-lingo-card-message.is-error {
   color: var(--pl-color-danger);
 }
 
-.pixiv-lingo-vote-notice {
+.pixiv-lingo-card-message.is-notice {
   color: var(--pl-color-text-muted);
 }
 
-.pixiv-lingo-others {
-  list-style: none;
-  margin: 10px 0 0;
-  padding: 10px 0 0;
-  border-top: 1px solid var(--pl-color-border);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.pixiv-lingo-study .pl-chip {
+  margin-top: var(--pl-space-2);
 }
 
-.pixiv-lingo-language-tag {
-  display: inline-block;
-  padding: 0 5px;
-  border-radius: 3px;
-  background: var(--pl-color-surface-raised);
-  color: var(--pl-color-text);
-  font-size: 11px;
-  line-height: 1.4;
-}
-
-.pixiv-lingo-study .pixiv-lingo-language-tag {
-  margin-top: 10px;
+.pixiv-lingo-study .pixiv-lingo-study-label {
+  margin: var(--pl-space-2) 0 0;
+  color: var(--pl-color-text-muted);
+  font-size: 12px;
 }
 
 .pixiv-lingo-answer,
 .pixiv-lingo-bank {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--pl-space-2);
   min-height: 32px;
-  margin-top: 10px;
+  margin-top: var(--pl-space-1);
 }
 
 .pixiv-lingo-answer {
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--pl-color-border);
+  box-sizing: border-box;
+  align-items: center;
+  padding: var(--pl-space-2);
+  border: 1px dashed var(--pl-color-border);
+  border-radius: var(--pl-radius-sm);
+  background: var(--pl-color-surface);
+}
+
+.pixiv-lingo-study .pixiv-lingo-answer-placeholder {
+  margin: 0;
+  color: var(--pl-color-text-muted);
 }
 
 .pixiv-lingo-tile {
   border: 1px solid var(--pl-color-border);
+  border-bottom-width: 2px;
   background: var(--pl-color-surface-raised);
   color: var(--pl-color-text);
   border-radius: var(--pl-radius-sm);
@@ -226,16 +243,22 @@
   font: inherit;
 }
 
+.pixiv-lingo-tile.is-placed {
+  border-color: var(--pl-color-accent);
+  background: var(--pl-region-active-fill);
+}
+
+.pixiv-lingo-study-footer {
+  margin-top: var(--pl-space-3);
+  padding-top: var(--pl-space-2);
+  border-top: 1px solid var(--pl-color-border);
+}
+
 .pixiv-lingo-study-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
-}
-
-.pixiv-lingo-study-actions button:disabled {
-  cursor: default;
-  opacity: 0.5;
 }
 
 .pixiv-lingo-study-result {
@@ -334,9 +357,4 @@
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
-}
-
-.pixiv-lingo-submit-actions button:disabled {
-  cursor: default;
-  opacity: 0.5;
 }

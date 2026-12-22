@@ -55,11 +55,11 @@ describe('App', () => {
     ).toBeNull();
   });
 
-  it('shows Disabled and English when nothing is stored', async () => {
+  it('shows Translation and English when nothing is stored', async () => {
     render(<App />);
 
-    await screen.findByRole('radio', { name: 'Disabled' });
-    expect(radio('Disabled').checked).toBe(true);
+    await screen.findByRole('radio', { name: 'Translation' });
+    expect(radio('Translation').checked).toBe(true);
     expect(screen.getAllByText('English').length).toBeGreaterThan(0);
     expect(
       screen.getByRole('button', { name: 'Remove English' }),

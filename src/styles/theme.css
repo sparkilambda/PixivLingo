@@ -10,6 +10,8 @@
   --pl-color-danger: #b91c1c;
   --pl-color-success: #15803d;
   --pl-color-unavailable: #9f1239;
+  --pl-color-chip: #e0e7ff;
+  --pl-color-chip-text: #3730a3;
   --pl-region-idle: rgb(15 23 42 / 0.7);
   --pl-region-idle-contrast: rgb(255 255 255 / 0.85);
   --pl-region-active: #4338ca;
@@ -44,6 +46,8 @@
     --pl-color-danger: #fda4af;
     --pl-color-success: #86efac;
     --pl-color-unavailable: #fda4af;
+    --pl-color-chip: #312e81;
+    --pl-color-chip-text: #e0e7ff;
     --pl-region-idle: rgb(248 250 252 / 0.8);
     --pl-region-idle-contrast: rgb(15 23 42 / 0.75);
     --pl-region-active: #818cf8;
@@ -64,6 +68,8 @@
   --color-pl-accent-text: var(--pl-color-accent-text);
   --color-pl-danger: var(--pl-color-danger);
   --color-pl-success: var(--pl-color-success);
+  --color-pl-chip: var(--pl-color-chip);
+  --color-pl-chip-text: var(--pl-color-chip-text);
   --radius-pl-sm: var(--pl-radius-sm);
   --radius-pl-md: var(--pl-radius-md);
   --shadow-pl-panel: var(--pl-shadow-panel);

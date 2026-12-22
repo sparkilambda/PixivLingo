@@ -86,8 +86,13 @@ export function SubmitForm({
     >
       <div className="pixiv-lingo-panel-header">
         <p>{kind === 'region' ? 'New region' : 'Add translation'}</p>
-        <button type="button" aria-label="Close" onClick={onCancel}>
-          Close
+        <button
+          type="button"
+          className="pl-button pl-button-ghost pl-button-icon"
+          aria-label="Close"
+          onClick={onCancel}
+        >
+          ×
         </button>
       </div>
       {kind === 'region' ? (
@@ -137,10 +142,18 @@ export function SubmitForm({
         <p className="pixiv-lingo-unavailable">{shownError}</p>
       ) : null}
       <div className="pixiv-lingo-submit-actions">
-        <button type="submit" disabled={submitting}>
+        <button
+          type="submit"
+          className="pl-button pl-button-primary"
+          disabled={submitting}
+        >
           Submit
         </button>
-        <button type="button" onClick={onCancel}>
+        <button
+          type="button"
+          className="pl-button pl-button-secondary"
+          onClick={onCancel}
+        >
           Cancel
         </button>
       </div>

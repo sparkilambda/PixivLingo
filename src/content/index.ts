@@ -41,6 +41,7 @@ import { applyMode, MODE_ATTRIBUTE } from './mode';
 import { mountOverlay, type OverlayHandle } from './overlay/mount';
 import type { DrawnRegion } from './overlay/DrawLayer';
 import type { OverlayDraft } from './overlay/Overlay';
+import type { PanelMessage } from './overlay/TranslationPanel';
 import type { SubmitFormValues } from './overlay/SubmitForm';
 import { trackImages, type TrackedImage } from './tracker';
 
@@ -159,9 +160,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
   let drawn: DrawnRegion | null = null;
   let draft: OverlayDraft | null = null;
   let submitError: string | null = null;
-  let voteError: string | null = null;
-  let voteNotice: string | null = null;
-  let moderationError: string | null = null;
+  let panelMessage: PanelMessage | null = null;
   let submitting = false;
 
   const viewer = (): Viewer => ({
@@ -188,9 +187,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       translations,
       votes: votesFromCandidates(translations, pendingVotes),
       lockedCandidateIds,
-      voteError,
-      voteNotice,
-      moderationError,
+      panelMessage,
       viewer: viewer(),
       openRegionId,
       pages: tracked.map((image) => ({
@@ -216,9 +213,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
         openRegionId = null;
         draft = null;
         submitError = null;
-        voteError = null;
-        voteNotice = null;
-        moderationError = null;
+        panelMessage = null;
         paint();
         if (closedRegionId && staleRegions.has(closedRegionId)) {
           staleRegions.delete(closedRegionId);
@@ -276,8 +271,8 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       onDeleteCandidate: (candidateId) => {
         void deleteCandidate(candidateId);
       },
-      onRestrictUser: (userId, kind) => {
-        void restrictUser(userId, kind);
+      onRestrictUser: (userId, kind, candidateId) => {
+        void restrictUser(userId, kind, candidateId);
       },
     });
   };
@@ -303,9 +298,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     pendingVotes = {};
     staleRegions = new Set();
     lockedCandidateIds = [];
-    voteError = null;
-    voteNotice = null;
-    moderationError = null;
+    panelMessage = null;
     openRegionId = null;
     resetSubmitUi();
   };
@@ -422,8 +415,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     }
 
     pendingVotes = { ...pendingVotes, [candidateId]: value };
-    voteError = null;
-    voteNotice = null;
+    panelMessage = null;
     paint();
 
     const response = await sendRate(candidateId, value);
@@ -444,7 +436,11 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
           ),
         };
       }
-      voteError = rateErrorMessage(response.error);
+      panelMessage = {
+        targetId: candidateId,
+        tone: 'error',
+        text: rateErrorMessage(response.error),
+      };
       paint();
       return;
     }
@@ -453,7 +449,11 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       staleRegions.add(regionId);
     }
     if (!response.value.counted) {
-      voteNotice = 'Your vote will count once your account is 3 days old.';
+      panelMessage = {
+        targetId: candidateId,
+        tone: 'notice',
+        text: 'Your vote will count once your account is 3 days old.',
+      };
       paint();
     }
   };
@@ -529,11 +529,15 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     if (!illustId) {
       return;
     }
-    moderationError = null;
+    panelMessage = null;
     paint();
     const response = await sendDeleteRegion(illustId, regionId);
     if (!response.ok) {
-      moderationError = moderationErrorMessage(response.error);
+      panelMessage = {
+        targetId: 'region',
+        tone: 'error',
+        text: moderationErrorMessage(response.error),
+      };
       paint();
       return;
     }
@@ -550,11 +554,15 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     if (!illustId || !regionId) {
       return;
     }
-    moderationError = null;
+    panelMessage = null;
     paint();
     const response = await sendDeleteCandidate(candidateId);
     if (!response.ok) {
-      moderationError = moderationErrorMessage(response.error);
+      panelMessage = {
+        targetId: candidateId,
+        tone: 'error',
+        text: moderationErrorMessage(response.error),
+      };
       paint();
       return;
     }
@@ -562,16 +570,24 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     paint();
   };
 
-  const restrictUser = async (userId: string, kind: RestrictionKind | null) => {
+  const restrictUser = async (
+    userId: string,
+    kind: RestrictionKind | null,
+    candidateId: string,
+  ) => {
     const regionId = openRegionId;
     if (!regionId) {
       return;
     }
-    moderationError = null;
+    panelMessage = null;
     paint();
     const response = await sendRestrictUser(userId, kind);
     if (!response.ok) {
-      moderationError = moderationErrorMessage(response.error);
+      panelMessage = {
+        targetId: candidateId,
+        tone: 'error',
+        text: moderationErrorMessage(response.error),
+      };
       paint();
       return;
     }

@@ -168,7 +168,78 @@ describe('Overlay', () => {
     );
     expect(dialog.textContent).toContain('Español');
     expect(dialog.textContent).toContain('English');
-    expect(dialog.textContent).toContain('+10 −0');
+    const shownUpvote = dialog.querySelector(
+      '.pixiv-lingo-shown [aria-label="Upvote"]',
+    );
+    expect(shownUpvote?.textContent).toContain('8');
+  });
+
+  it('paginates candidates with the shown translation first', () => {
+    const many: TranslationCandidate[] = [
+      ...candidates,
+      {
+        id: '111-c-en-b',
+        regionId: '111-r1',
+        language: 'en',
+        text: 'Hi',
+        upvotes: 2,
+        downvotes: 0,
+        score: wilsonLowerBound(2, 0),
+        authorId: 'author-d',
+      },
+      {
+        id: '111-c-en-c',
+        regionId: '111-r1',
+        language: 'en',
+        text: 'Hey',
+        upvotes: 1,
+        downvotes: 0,
+        score: wilsonLowerBound(1, 0),
+        authorId: 'author-e',
+      },
+    ];
+
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['pt', 'es']}
+        translations={{ '111-r1': many }}
+        openRegionId="111-r1"
+        onClose={() => undefined}
+        onVote={() => undefined}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Translation details' });
+    const texts = () =>
+      [...dialog.querySelectorAll('.pixiv-lingo-candidate-text')].map(
+        (node) => node.textContent,
+      );
+
+    expect(texts()).toEqual(['Olá', 'Hola', 'Hello']);
+    expect(dialog.textContent).toContain('Page 1 of 2');
+    expect(
+      (screen.getByRole('button', { name: 'Previous' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    expect(texts()).toEqual(['Hi', 'Hey']);
+    expect(dialog.textContent).toContain('Page 2 of 2');
+    expect(
+      (screen.getByRole('button', { name: 'Previous' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+    expect(
+      (screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
   });
 
   it('toggles a vote from the panel', () => {
@@ -217,6 +288,31 @@ describe('Overlay', () => {
     fireEvent.click(shown);
     expect(onVote).toHaveBeenCalledWith('111-c-en', null);
     expect(shown.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('shows vote counts on the thumbs buttons', () => {
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+        votes={{ '111-c-en': 1 }}
+        openRegionId="111-r1"
+        onClose={() => undefined}
+        onVote={() => undefined}
+      />,
+    );
+
+    const shown = document.querySelector('.pixiv-lingo-shown');
+    const upvote = shown?.querySelector('[aria-label="Upvote"]');
+    const downvote = shown?.querySelector('[aria-label="Downvote"]');
+    expect(upvote?.textContent).toContain('10');
+    expect(downvote?.textContent).toContain('0');
+    expect(upvote?.getAttribute('aria-pressed')).toBe('true');
+    expect(downvote?.getAttribute('aria-pressed')).toBe('false');
+    expect(upvote?.getAttribute('aria-describedby')).toBeTruthy();
+    expect(downvote?.getAttribute('aria-describedby')).toBeTruthy();
   });
 
   it('disables votes on a locked candidate', () => {
@@ -293,6 +389,12 @@ describe('Overlay', () => {
     const dialog = screen.getByRole('dialog', { name: 'Word order game' });
     expect(dialog.textContent).toContain('こんにちは');
     expect(dialog.textContent).toContain('Hello');
+    expect(dialog.textContent).toContain('Your sentence');
+    expect(dialog.textContent).toContain('Word bank');
+    expect(dialog.textContent).toContain(
+      'Tap words below to build the sentence',
+    );
+    expect(dialog.textContent).not.toContain('Olá');
     expect(dialog.querySelector('[aria-label="Upvote"]')).toBeNull();
     expect(
       screen.queryByRole('dialog', { name: 'Translation details' }),
@@ -666,8 +768,65 @@ describe('Overlay', () => {
 
     expect(screen.getByText('Banned')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Lift' }));
-    expect(onRestrictUser).toHaveBeenCalledWith('author-a', null);
+    expect(onRestrictUser).toHaveBeenCalledWith('author-a', null, '111-c-en');
     expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
+  });
+
+  it('shows a vote error inside the card that caused it', () => {
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+        openRegionId="111-r1"
+        panelMessage={{
+          targetId: '111-c-en',
+          tone: 'error',
+          text: 'Sign in from the popup to vote.',
+        }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Translation details' });
+    const target = dialog.querySelector('[data-candidate-id="111-c-en"]');
+    const other = dialog.querySelector('[data-candidate-id="111-c-pt"]');
+    expect(target?.textContent).toContain('Sign in from the popup to vote.');
+    expect(other?.textContent).not.toContain('Sign in from the popup to vote.');
+    expect(
+      dialog.querySelector('.pixiv-lingo-panel-header')?.nextElementSibling
+        ?.textContent,
+    ).not.toBe('Sign in from the popup to vote.');
+  });
+
+  it('shows a region delete error under the panel header', () => {
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+        openRegionId="111-r1"
+        panelMessage={{
+          targetId: 'region',
+          tone: 'error',
+          text: 'Delete the translations on this region first.',
+        }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Translation details' });
+    const header = dialog.querySelector('.pixiv-lingo-panel-header');
+    expect(header?.nextElementSibling?.textContent).toBe(
+      'Delete the translations on this region first.',
+    );
+    expect(
+      dialog.querySelector('[data-candidate-id="111-c-en"]')?.textContent,
+    ).not.toContain('Delete the translations on this region first.');
   });
 
   it('does not offer delete or moderator actions in Study', () => {

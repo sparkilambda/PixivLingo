@@ -121,6 +121,22 @@ const post333: FixturePost = {
       authorId: 'author-c',
     }),
     candidate({
+      id: '333-c-r1-en-b',
+      regionId: '333-r1',
+      language: 'en',
+      text: 'Morning, nice weather today',
+      upvotes: 2,
+      authorId: 'author-d',
+    }),
+    candidate({
+      id: '333-c-r1-en-c',
+      regionId: '333-r1',
+      language: 'en',
+      text: 'Good morning',
+      upvotes: 1,
+      authorId: 'author-e',
+    }),
+    candidate({
       id: '333-c-r2-en-b',
       regionId: '333-r2',
       language: 'en',

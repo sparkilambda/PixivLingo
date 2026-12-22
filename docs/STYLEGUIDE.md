@@ -15,7 +15,7 @@ Text meets WCAG AA contrast against its surface in both schemes. Muted text uses
 | Token                       | Role                                                  |
 | --------------------------- | ----------------------------------------------------- |
 | `--pl-color-surface`        | Page, panel, and tooltip background                   |
-| `--pl-color-surface-raised` | Inputs, chips, tiles, and hovered rows                |
+| `--pl-color-surface-raised` | Inputs, tiles, candidate cards, and hovered rows      |
 | `--pl-color-text`           | Primary text                                          |
 | `--pl-color-text-muted`     | Secondary text, original Japanese, metadata           |
 | `--pl-color-border`         | Hairline borders                                      |
@@ -24,6 +24,8 @@ Text meets WCAG AA contrast against its surface in both schemes. Muted text uses
 | `--pl-color-danger`         | Errors, destructive actions, unavailable translation  |
 | `--pl-color-success`        | Correct study result                                  |
 | `--pl-color-unavailable`    | "Translation unavailable"                             |
+| `--pl-color-chip`           | Language chip fill                                    |
+| `--pl-color-chip-text`      | Language chip text                                    |
 | `--pl-region-idle`          | Visible region outline at rest                        |
 | `--pl-region-idle-contrast` | Contrasting edge so the idle outline reads on artwork |
 | `--pl-region-active`        | Region outline on hover or keyboard focus             |
@@ -48,15 +50,18 @@ Text meets WCAG AA contrast against its surface in both schemes. Muted text uses
 | `.pl-button`    | Default button. Variants: `.pl-button-primary`, `.pl-button-secondary`, `.pl-button-ghost`, `.pl-button-danger`, `.pl-button-icon`. |
 | `.pl-input`     | Text fields, search, and selects.                                                                                                   |
 | `.pl-surface`   | Raised panel or tooltip.                                                                                                            |
-| `.pl-chip`      | Language tag.                                                                                                                       |
+| `.pl-chip`      | Language tag. Fill is `--pl-color-chip`, text is `--pl-color-chip-text`.                                                            |
 | `.pl-segmented` | Mode radio group drawn as a segmented control.                                                                                      |
 
-Disabled controls use reduced opacity and `cursor: default`. Every interactive element shows `--pl-focus-ring` on `:focus-visible`.
+Disabled controls use reduced opacity and `cursor: default`. Every interactive element shows `--pl-focus-ring` on `:focus-visible`. A pressed `.pl-button` (`aria-pressed='true'`) uses the accent fill.
 
 ## Surfaces
 
 - **Popup.** Header plus Mode, Languages, and Account. Mode is a segmented radio group. Languages is an ordered list with search, drag, and remove. A dragged row shifts slightly right and moves vertically within the list.
-- **Tooltip and panels.** `.pl-surface` with the shared type and colors. Candidate cards and pagination stay in step 17.
+- **Tooltip and panels.** `.pl-surface` with the shared type and colors. Panel buttons use `.pl-button` variants. **Close** is a ghost icon button.
+- **Candidate cards.** Each translation is a bordered card on `--pl-color-surface-raised`. The body shows the language chip, the text, and the author. The footer holds thumbs-up and thumbs-down vote buttons with their counts, then Delete and moderator actions. A vote, delete, or sign-in error sits inside that card. A region-delete error sits under the panel header.
+- **Pagination.** When a region has more than 3 candidates, Previous and Next sit under the cards with "Page x of y". The shown translation is first on page 1.
+- **Study.** "Your sentence" is a dashed drop zone with a placeholder. Placed tiles use the accent border. "Word bank" tiles are raised chips with a stronger bottom border. **Check** is primary. **Clear** and **Show answer** are secondary. **Add translation** sits in a separated footer.
 - **Add region.** Fixed button using the surface, border, and panel shadow.
 - **Regions.** In Translation and Study, every region has a visible outline that strengthens on hover or focus. Region ids are not shown. Disabled draws nothing.
 - **Drawing.** The preview and pending box use `--pl-region-draw` and `--pl-region-pending`.

@@ -25,8 +25,9 @@ test('mode changes update the marker on an open Pixiv tab', async ({
 
   const pixiv = await context.newPage();
   await pixiv.goto('https://www.pixiv.net/en/');
-  await expect(pixiv.locator('html')).not.toHaveAttribute(
+  await expect(pixiv.locator('html')).toHaveAttribute(
     'data-pixiv-lingo-mode',
+    'translation',
   );
 
   const popup = await context.newPage();

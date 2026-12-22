@@ -114,10 +114,14 @@ test('replaceState to another artwork switches the id', async ({
   );
 });
 
-test('Disabled mode leaves artwork pages unmarked', async ({ context }) => {
+test('Disabled mode leaves artwork pages unmarked', async ({
+  context,
+  extensionId,
+}) => {
   await routePixivFixtures(context, {
     '/en/artworks/111': singleHtml,
   });
+  await setMode(context, extensionId, 'Disabled');
 
   const pixiv = await context.newPage();
   await pixiv.goto('https://www.pixiv.net/en/artworks/111');

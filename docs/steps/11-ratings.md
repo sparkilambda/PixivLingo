@@ -39,7 +39,7 @@ A vote counts only when the voter's account is at least 72 hours old and the vot
 - Node 24 and pnpm 12. From the repo root: `pnpm install`.
 - Current Chrome or Chromium, and Firefox.
 - Production builds: `pnpm build` (`.output/chrome-mv3`) and `pnpm build:firefox` (`.output/firefox-mv2`).
-- Mock review needs no API. For Remote, copy `.env.example` to `.env`, copy `worker/.dev.vars.example` to `worker/.dev.vars`, then run `pnpm api:migrate:local`, `pnpm api:seed:local`, and `pnpm api:dev`. Rebuild after creating `.env`. Apply the migration again after pulling this step so D1 gains the `votes` table.
+- Mock review needs no API. For Remote, copy `.env.example` to `.env`, then run `pnpm api:migrate:local`, `pnpm api:seed:local`, and `pnpm api:dev`. Rebuild after creating `.env`. The Worker has no local secrets. Apply the migration again after pulling this step so D1 gains the `votes` table.
 - A Pixiv account is not required. Public artwork pages are enough.
 
 ## Validate in Chrome

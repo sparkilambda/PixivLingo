@@ -15,7 +15,7 @@
 - Node 24 and pnpm 12. From the repo root: `pnpm install`.
 - Current Chrome or Chromium, and Firefox.
 - Production builds: `pnpm build` (`.output/chrome-mv3`) and `pnpm build:firefox` (`.output/firefox-mv2`).
-- Mock review needs no API. For Remote, copy `.env.example` to `.env`, copy `worker/.dev.vars.example` to `worker/.dev.vars`, then run `pnpm api:migrate:local`, `pnpm api:seed:local`, and `pnpm api:dev`. Rebuild after creating `.env`. Apply the migration again after pulling this step so D1 gains roles, soft-delete columns, and `moderation_actions`.
+- Mock review needs no API. For Remote, copy `.env.example` to `.env`, then run `pnpm api:migrate:local`, `pnpm api:seed:local`, and `pnpm api:dev`. Rebuild after creating `.env`. The Worker has no local secrets. Apply the migration again after pulling this step so D1 gains roles, soft-delete columns, and `moderation_actions`.
 - A Pixiv account is not required. Public artwork pages are enough.
 - Remote moderator checks need two signed-in accounts: one author and one moderator.
 

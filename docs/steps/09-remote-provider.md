@@ -15,7 +15,7 @@
 
 - Node 24 and pnpm 12. From the repo root: `pnpm install`.
 - Current Chrome or Chromium, and Firefox.
-- Copy `.env.example` to `.env`. Copy `worker/.dev.vars.example` to `worker/.dev.vars` and replace the placeholder secret.
+- Copy `.env.example` to `.env`. The Worker has no local secrets, so `worker/.dev.vars` is not required.
 - Start the local API: `pnpm api:migrate:local`, `pnpm api:seed:local`, then `pnpm api:dev`. Leave that process running.
 - Production builds: `pnpm build` (`.output/chrome-mv3`) and `pnpm build:firefox` (`.output/firefox-mv2`). Rebuild after creating `.env`, or the Remote option stays disabled.
 - A Pixiv account is not required. Public artwork pages are enough.
@@ -23,7 +23,7 @@
 
 ## Validate in Chrome
 
-1. `pnpm install`, create `.env` and `worker/.dev.vars`, migrate, seed, and start `pnpm api:dev`.
+1. `pnpm install`, create `.env`, migrate, seed, and start `pnpm api:dev`.
 2. `pnpm build`. Open `chrome://extensions`, enable Developer mode, and choose **Load unpacked**. Select `.output/chrome-mv3`.
 3. Confirm the unpacked manifest lists `storage` and host access for `http://localhost/*` and `http://127.0.0.1/*`. A build without `.env` should list only `storage`.
 4. Open the popup. **Data source** should default to **Mock**. Translation on artwork `127177883` should still show fixture translations.

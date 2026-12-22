@@ -1,0 +1,20 @@
+import { LOCK_WINDOW_MS } from './auth';
+import type { Env } from './env';
+import { nowIso } from './http';
+
+/** Delete expired sessions and sign-in failure rows that can no longer lock. */
+export async function cleanupExpired(
+  env: Env,
+  now = Date.now(),
+): Promise<void> {
+  const stamped = nowIso(now);
+  const staleBefore = nowIso(now - LOCK_WINDOW_MS);
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM sessions WHERE expires_at <= ?`).bind(stamped),
+    env.DB.prepare(
+      `DELETE FROM sign_in_failures
+       WHERE updated_at < ?
+         AND (locked_until IS NULL OR locked_until <= ?)`,
+    ).bind(staleBefore, stamped),
+  ]);
+}

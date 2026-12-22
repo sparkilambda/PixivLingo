@@ -6,7 +6,7 @@ import type { Env } from './env';
 import { empty, error, json, nowIso, readJsonBody } from './http';
 import { normalizePassword, verifyPassword, hashPassword } from './password';
 
-const LOCK_WINDOW_MS = 15 * 60 * 1000;
+export const LOCK_WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILURES = 5;
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const SESSION_SLIDE_MS = 15 * 24 * 60 * 60 * 1000;

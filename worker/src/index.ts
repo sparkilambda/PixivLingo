@@ -1,4 +1,5 @@
 import { findUser, getSession, signIn, signOut, signUp } from './auth';
+import { cleanupExpired } from './cleanup';
 import type { ResolvedSession } from './auth';
 import { corsPreflight, withCors } from './cors';
 import type { Env } from './env';
@@ -272,5 +273,8 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
 export default {
   fetch(request: Request, env: Env): Promise<Response> {
     return handleRequest(request, env);
+  },
+  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+    await cleanupExpired(env);
   },
 };

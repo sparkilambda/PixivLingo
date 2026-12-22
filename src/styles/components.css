@@ -1,0 +1,129 @@
+.pl-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pl-space-1);
+  box-sizing: border-box;
+  border: 1px solid var(--pl-color-border);
+  border-radius: var(--pl-radius-sm);
+  background: var(--pl-color-surface-raised);
+  color: var(--pl-color-text);
+  padding: 4px 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pl-button:hover:not(:disabled) {
+  border-color: var(--pl-color-accent);
+}
+
+.pl-button:focus-visible {
+  outline: none;
+  box-shadow: var(--pl-focus-ring);
+}
+
+.pl-button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.pl-button-primary {
+  border-color: var(--pl-color-accent);
+  background: var(--pl-color-accent);
+  color: var(--pl-color-accent-text);
+}
+
+.pl-button-secondary {
+  background: var(--pl-color-surface);
+}
+
+.pl-button-ghost {
+  border-color: transparent;
+  background: transparent;
+}
+
+.pl-button-danger {
+  border-color: var(--pl-color-danger);
+  color: var(--pl-color-danger);
+}
+
+.pl-button-icon {
+  min-width: 28px;
+  padding: 2px 6px;
+}
+
+.pl-input {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--pl-color-border);
+  border-radius: var(--pl-radius-sm);
+  background: var(--pl-color-surface);
+  color: var(--pl-color-text);
+  padding: 4px 8px;
+  font: inherit;
+}
+
+.pl-input:focus-visible {
+  outline: none;
+  box-shadow: var(--pl-focus-ring);
+}
+
+.pl-surface {
+  box-sizing: border-box;
+  background: var(--pl-color-surface);
+  color: var(--pl-color-text);
+  border: 1px solid var(--pl-color-border);
+  border-radius: var(--pl-radius-md);
+  box-shadow: var(--pl-shadow-panel);
+}
+
+.pl-chip {
+  display: inline-block;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--pl-color-surface-raised);
+  color: var(--pl-color-text);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.pl-segmented {
+  display: flex;
+  gap: 0;
+  padding: 2px;
+  border: 1px solid var(--pl-color-border);
+  border-radius: var(--pl-radius-md);
+  background: var(--pl-color-surface-raised);
+}
+
+.pl-segmented label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: var(--pl-radius-sm);
+  color: var(--pl-color-text-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pl-segmented input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.pl-segmented label:has(input:checked) {
+  background: var(--pl-color-surface);
+  color: var(--pl-color-text);
+  box-shadow: 0 0 0 1px var(--pl-color-border);
+}
+
+.pl-segmented label:has(input:focus-visible) {
+  box-shadow: var(--pl-focus-ring);
+}

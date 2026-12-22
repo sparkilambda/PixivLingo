@@ -13,7 +13,7 @@ const SESSION_SLIDE_MS = 15 * 24 * 60 * 60 * 1000;
 
 /**
  * Hash of a password that is not a real account. Sign-in checks this when the
- * username is missing or has no hash, so both cases take one PBKDF2.
+ * username is missing, so that case still takes one PBKDF2.
  */
 const DUMMY_PASSWORD_HASH =
   'pbkdf2-sha256$100000$3VclENNbLE4TbyVO6QvVPw==$D5HRDdBlhjUd0n7blgGFlsLzMm36c4318RYbVFLV8AU=';
@@ -25,8 +25,7 @@ export type AuthUser = {
   role: Role;
 };
 
-export type SessionUser = Omit<AuthUser, 'username'> & {
-  username: string | null;
+export type SessionUser = AuthUser & {
   created_at: string;
   timeout_until: string | null;
   banned_at: string | null;
@@ -42,7 +41,7 @@ type FailureRow = {
 type SessionJoinRow = {
   expires_at: string;
   id: string;
-  username: string | null;
+  username: string;
   email: string;
   created_at: string;
   role: string;
@@ -54,10 +53,10 @@ export type ResolvedSession = SessionUser & { expiresAt: string };
 
 type UserCredentialRow = {
   id: string;
-  username: string | null;
+  username: string;
   email: string;
   role: string;
-  password_hash: string | null;
+  password_hash: string;
 };
 
 export function normalizeEmail(value: unknown): string | null {
@@ -351,7 +350,7 @@ export async function signIn(request: Request, env: Env): Promise<Response> {
 
   const passwordHash = account?.password_hash ?? DUMMY_PASSWORD_HASH;
   const matches = await verifyPassword(password, passwordHash);
-  if (!account?.username || !account.password_hash || !matches) {
+  if (!account || !matches) {
     if (attempt.failures >= MAX_FAILURES) {
       await lockUsername(env, username, now);
     }

@@ -1,4 +1,4 @@
-name = "pixiv-lingo-api"
+name = "pixiv-lingo-api-dev"
 main = "src/index.ts"
 compatibility_date = "2026-12-17"
 

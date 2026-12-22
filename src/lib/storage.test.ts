@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { storage } from 'wxt/utils/storage';
 import {
   accountDraftItem,
+  authSessionCheckedAtItem,
   debugOverlayItem,
   getAccountDraft,
+  getAuthSessionCheckedAt,
   getDebugOverlay,
   getLanguage,
   getLanguages,
@@ -36,6 +38,7 @@ describe('settings storage', () => {
     expect(providerSourceItem.key).toBe('local:providerSource');
     expect(sessionItem.key).toBe('local:session');
     expect(accountDraftItem.key).toBe('session:accountDraft');
+    expect(authSessionCheckedAtItem.key).toBe('session:authSessionCheckedAt');
     expect(mockSubmissionsItem.key).toBe('local:mockSubmissions');
   });
 
@@ -219,6 +222,16 @@ describe('settings storage', () => {
 
     await storage.setItem('session:accountDraft', { username: 'reader' });
     expect(await getAccountDraft()).toBeNull();
+  });
+
+  it('keeps a session check timestamp and drops a malformed one', async () => {
+    expect(await getAuthSessionCheckedAt()).toBeNull();
+
+    await authSessionCheckedAtItem.setValue(1_767_000_000_000);
+    expect(await getAuthSessionCheckedAt()).toBe(1_767_000_000_000);
+
+    await storage.setItem('session:authSessionCheckedAt', 'soon');
+    expect(await getAuthSessionCheckedAt()).toBeNull();
   });
 
   it('drops malformed mock submissions', async () => {

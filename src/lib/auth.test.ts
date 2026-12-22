@@ -1,7 +1,11 @@
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthClient } from './auth';
-import { getSession, sessionItem } from './storage';
+import {
+  AuthClient,
+  SESSION_REFRESH_DEBOUNCE_MS,
+  SESSION_REFRESH_MIN_INTERVAL_MS,
+} from './auth';
+import { authSessionCheckedAtItem, getSession, sessionItem } from './storage';
 
 const sessionBody = {
   token: 'session-token',
@@ -30,12 +34,20 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+async function readSession(auth: AuthClient) {
+  const pending = auth.getSession();
+  await vi.advanceTimersByTimeAsync(SESSION_REFRESH_DEBOUNCE_MS);
+  return pending;
+}
+
 describe('AuthClient', () => {
   beforeEach(() => {
     fakeBrowser.reset();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -111,7 +123,7 @@ describe('AuthClient', () => {
         role: 'moderator',
       })) as typeof fetch);
 
-    expect(await auth.getSession()).toMatchObject({ username: 'reader' });
+    expect(await readSession(auth)).toMatchObject({ username: 'reader' });
   });
 
   it('clears the stored session on a 401', async () => {
@@ -119,8 +131,58 @@ describe('AuthClient', () => {
     const auth = new AuthClient('http://localhost:8787', (async () =>
       jsonResponse({ error: 'unauthorized' }, 401)) as typeof fetch);
 
-    expect(await auth.getSession()).toBeNull();
+    expect(await readSession(auth)).toBeNull();
     expect(await getSession()).toBeNull();
+  });
+
+  it('debounces overlapping session checks into one Worker request', async () => {
+    await sessionItem.setValue(storedSession);
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse({
+        id: 'user-1',
+        username: 'reader',
+        email: 'reader@example.com',
+        role: 'moderator',
+      }),
+    );
+    const auth = new AuthClient(
+      'http://localhost:8787',
+      fetchImpl as typeof fetch,
+    );
+
+    const first = auth.getSession();
+    const second = auth.getSession();
+    await vi.advanceTimersByTimeAsync(SESSION_REFRESH_DEBOUNCE_MS);
+
+    await expect(first).resolves.toMatchObject({ username: 'reader' });
+    await expect(second).resolves.toMatchObject({ username: 'reader' });
+    expect(fetchImpl).toHaveBeenCalledOnce();
+  });
+
+  it('skips the Worker when the session was checked recently', async () => {
+    await sessionItem.setValue(storedSession);
+    await authSessionCheckedAtItem.setValue(Date.now());
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse({
+        id: 'user-1',
+        username: 'reader',
+        email: 'reader@example.com',
+        role: 'moderator',
+      }),
+    );
+    const auth = new AuthClient(
+      'http://localhost:8787',
+      fetchImpl as typeof fetch,
+    );
+
+    await expect(auth.getSession()).resolves.toEqual(storedSession);
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(SESSION_REFRESH_MIN_INTERVAL_MS);
+    const pending = auth.getSession();
+    await vi.advanceTimersByTimeAsync(SESSION_REFRESH_DEBOUNCE_MS);
+    await expect(pending).resolves.toMatchObject({ username: 'reader' });
+    expect(fetchImpl).toHaveBeenCalledOnce();
   });
 
   it('clears the local session even if sign-out cannot reach the API', async () => {

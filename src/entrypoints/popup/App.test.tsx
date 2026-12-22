@@ -8,6 +8,7 @@ import {
   languagesItem,
   modeItem,
   providerSourceItem,
+  sessionItem,
 } from '../../lib/storage';
 import App from './App';
 
@@ -150,6 +151,50 @@ describe('App', () => {
     await vi.waitFor(async () => {
       expect(await providerSourceItem.getValue()).toBe('remote');
     });
+  });
+
+  it('shows the stored session before the Worker refresh returns', async () => {
+    await sessionItem.setValue({
+      token: 'session-token',
+      userId: 'user-1',
+      username: 'reader',
+      email: 'reader@example.com',
+      expiresAt: '2027-01-19T00:00:00.000Z',
+      role: 'user',
+    });
+
+    let finishRefresh: ((value: unknown) => void) | undefined;
+    const refresh = new Promise<unknown>((resolve) => {
+      finishRefresh = resolve;
+    });
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    sendMessage.mockImplementation(async (message: unknown) => {
+      if (
+        typeof message === 'object' &&
+        message !== null &&
+        'type' in message &&
+        message.type === 'authGetSession'
+      ) {
+        return refresh;
+      }
+      return null;
+    });
+
+    render(<App />);
+    expect(await screen.findByText('Signed in as reader')).toBeTruthy();
+    await vi.waitFor(() => {
+      expect(finishRefresh).toEqual(expect.any(Function));
+    });
+
+    finishRefresh?.({
+      token: 'session-token',
+      userId: 'user-1',
+      username: 'writer',
+      email: 'reader@example.com',
+      expiresAt: '2027-01-19T00:00:00.000Z',
+      role: 'user',
+    });
+    expect(await screen.findByText('Signed in as writer')).toBeTruthy();
   });
 
   it('signs in and then signs out', async () => {

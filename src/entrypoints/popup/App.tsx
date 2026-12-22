@@ -18,6 +18,7 @@ import {
   getLanguages,
   getMode,
   getProviderSource,
+  getSession,
   languagesItem,
   modeItem,
   providerSourceItem,
@@ -78,12 +79,25 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
 
+    const restoreDraft = (
+      draft: Awaited<ReturnType<typeof getAccountDraft>>,
+    ) => {
+      if (!draft) {
+        return;
+      }
+      setAccountForm(draft.form);
+      setUsername(draft.username);
+      setEmail(draft.email);
+      setPassword(draft.password);
+      setConfirmPassword(draft.confirmPassword);
+    };
+
     void Promise.all([
       getMode(),
       getLanguages(),
       getDebugOverlay(),
       getProviderSource(),
-      requestAuthSession(),
+      getSession(),
       getAccountDraft(),
     ]).then(
       ([
@@ -104,14 +118,20 @@ export default function App() {
           storedSource === 'remote' && !apiConfigured ? 'mock' : storedSource,
         );
         setSession(storedSession);
-        if (!storedSession && draft) {
-          setAccountForm(draft.form);
-          setUsername(draft.username);
-          setEmail(draft.email);
-          setPassword(draft.password);
-          setConfirmPassword(draft.confirmPassword);
+        if (!storedSession) {
+          restoreDraft(draft);
         }
         setAccountReady(true);
+
+        void requestAuthSession().then((freshSession) => {
+          if (cancelled) {
+            return;
+          }
+          setSession(freshSession);
+          if (!freshSession) {
+            restoreDraft(draft);
+          }
+        });
       },
     );
 

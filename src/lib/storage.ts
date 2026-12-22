@@ -55,6 +55,7 @@ export const DEFAULT_VOTES: Votes = {};
 export const DEFAULT_PROVIDER_SOURCE: ProviderSource = 'mock';
 export const DEFAULT_SESSION: Session | null = null;
 export const DEFAULT_ACCOUNT_DRAFT: AccountDraft | null = null;
+export const DEFAULT_AUTH_SESSION_CHECKED_AT: number | null = null;
 export const DEFAULT_MOCK_SUBMISSIONS: MockSubmissions = {
   regions: [],
   candidates: [],
@@ -149,6 +150,12 @@ function parseAccountForm(
   }
 
   return email.length > 0 || confirmPassword.length > 0 ? 'sign-up' : 'sign-in';
+}
+
+export function parseAuthSessionCheckedAt(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : null;
 }
 
 export function parseSession(value: unknown): Session | null {
@@ -341,6 +348,13 @@ export const accountDraftItem = storage.defineItem<AccountDraft | null>(
   },
 );
 
+export const authSessionCheckedAtItem = storage.defineItem<number | null>(
+  'session:authSessionCheckedAt',
+  {
+    fallback: DEFAULT_AUTH_SESSION_CHECKED_AT,
+  },
+);
+
 export const mockSubmissionsItem = storage.defineItem<MockSubmissions>(
   'local:mockSubmissions',
   {
@@ -392,6 +406,10 @@ export async function getSession(): Promise<Session | null> {
 
 export async function getAccountDraft(): Promise<AccountDraft | null> {
   return parseAccountDraft(await accountDraftItem.getValue());
+}
+
+export async function getAuthSessionCheckedAt(): Promise<number | null> {
+  return parseAuthSessionCheckedAt(await authSessionCheckedAtItem.getValue());
 }
 
 export async function getSessionToken(): Promise<string | null> {

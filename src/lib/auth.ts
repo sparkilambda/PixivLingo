@@ -1,5 +1,14 @@
 import { apiBaseUrl, apiFetch } from './api';
-import { getSession, sessionItem, type Session } from './storage';
+import {
+  authSessionCheckedAtItem,
+  getAuthSessionCheckedAt,
+  getSession,
+  sessionItem,
+  type Session,
+} from './storage';
+
+export const SESSION_REFRESH_DEBOUNCE_MS = 300;
+export const SESSION_REFRESH_MIN_INTERVAL_MS = 30_000;
 import { ROLES, type Role } from './types';
 
 export type AuthErrorCode =
@@ -113,7 +122,16 @@ function parseUser(
   };
 }
 
+type PendingRefresh = {
+  promise: Promise<Session | null>;
+  resolve: (session: Session | null) => void;
+  timer: ReturnType<typeof setTimeout>;
+};
+
 export class AuthClient {
+  private pendingRefresh: PendingRefresh | null = null;
+  private refreshInFlight: Promise<Session | null> | null = null;
+
   constructor(
     private readonly baseUrl: string | undefined = apiBaseUrl(),
     private readonly fetchImpl: FetchImpl = apiFetch,
@@ -159,6 +177,7 @@ export class AuthClient {
       }
 
       await sessionItem.setValue(session);
+      await authSessionCheckedAtItem.setValue(Date.now());
       return { ok: true, value: session };
     } catch {
       return { ok: false, error: 'unavailable' };
@@ -174,20 +193,82 @@ export class AuthClient {
       return stored;
     }
 
+    if (this.refreshInFlight) {
+      return this.refreshInFlight;
+    }
+
+    const checkedAt = await getAuthSessionCheckedAt();
+    if (
+      checkedAt !== null &&
+      Date.now() - checkedAt < SESSION_REFRESH_MIN_INTERVAL_MS
+    ) {
+      return stored;
+    }
+
+    return this.scheduleRefresh();
+  }
+
+  private scheduleRefresh(): Promise<Session | null> {
+    if (this.pendingRefresh) {
+      clearTimeout(this.pendingRefresh.timer);
+      this.pendingRefresh.timer = setTimeout(() => {
+        void this.runRefresh();
+      }, SESSION_REFRESH_DEBOUNCE_MS);
+      return this.pendingRefresh.promise;
+    }
+
+    let resolveRefresh: (session: Session | null) => void = () => undefined;
+    const promise = new Promise<Session | null>((resolve) => {
+      resolveRefresh = resolve;
+    });
+    this.pendingRefresh = {
+      promise,
+      resolve: resolveRefresh,
+      timer: setTimeout(() => {
+        void this.runRefresh();
+      }, SESSION_REFRESH_DEBOUNCE_MS),
+    };
+    return promise;
+  }
+
+  private async runRefresh(): Promise<void> {
+    const pending = this.pendingRefresh;
+    this.pendingRefresh = null;
+    this.refreshInFlight = this.fetchSession();
+    try {
+      const session = await this.refreshInFlight;
+      pending?.resolve(session);
+    } finally {
+      this.refreshInFlight = null;
+    }
+  }
+
+  private async fetchSession(): Promise<Session | null> {
+    const stored = await getSession();
+    if (!stored) {
+      return null;
+    }
+    if (!this.baseUrl) {
+      return stored;
+    }
+
     try {
       const response = await this.fetchImpl(`${this.baseUrl}/v1/auth/session`, {
         headers: { Authorization: `Bearer ${stored.token}` },
       });
       if (response.status === 401) {
         await sessionItem.setValue(null);
+        await authSessionCheckedAtItem.setValue(null);
         return null;
       }
       if (!response.ok) {
+        await authSessionCheckedAtItem.setValue(Date.now());
         return stored;
       }
 
       const user = parseUser(await readBody(response));
       if (!user) {
+        await authSessionCheckedAtItem.setValue(Date.now());
         return stored;
       }
 
@@ -199,6 +280,7 @@ export class AuthClient {
         role: user.role,
       };
       await sessionItem.setValue(next);
+      await authSessionCheckedAtItem.setValue(Date.now());
       return next;
     } catch {
       return stored;
@@ -208,6 +290,7 @@ export class AuthClient {
   async signOut(): Promise<void> {
     const stored = await getSession();
     await sessionItem.setValue(null);
+    await authSessionCheckedAtItem.setValue(null);
     if (!stored || !this.baseUrl) {
       return;
     }

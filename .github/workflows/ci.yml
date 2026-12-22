@@ -30,6 +30,12 @@ jobs:
       - run: pnpm build:firefox
         env:
           WXT_API_BASE_URL: ${{ vars.WXT_API_BASE_URL }}
+      - run: pnpm build:beta
+        env:
+          WXT_API_BASE_URL: ${{ vars.WXT_API_BASE_URL }}
+      - run: pnpm build:beta:firefox
+        env:
+          WXT_API_BASE_URL: ${{ vars.WXT_API_BASE_URL }}
       - run: pnpm check:bundle
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e

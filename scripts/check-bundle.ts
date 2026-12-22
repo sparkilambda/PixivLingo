@@ -4,6 +4,7 @@ import { FIXTURE_MARKER } from '../src/fixtures/posts.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const productionDirs = ['.output/chrome-mv3', '.output/firefox-mv2'];
+const betaDirs = ['.output/chrome-mv3-beta', '.output/firefox-mv2-beta'];
 const mockDirs = ['.output/chrome-mv3-mock', '.output/firefox-mv2-mock'];
 
 async function exists(dir: string): Promise<boolean> {
@@ -56,6 +57,20 @@ async function main(): Promise<void> {
     }
   }
 
+  for (const relative of betaDirs) {
+    const dir = path.join(root, relative);
+    if (!(await exists(dir))) {
+      continue;
+    }
+
+    const hit = await containsMarker(dir);
+    if (hit) {
+      failures.push(
+        `${relative} contains the fixture marker in ${path.relative(root, hit)}`,
+      );
+    }
+  }
+
   for (const relative of mockDirs) {
     const dir = path.join(root, relative);
     if (!(await exists(dir))) {
@@ -76,7 +91,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  console.log('Production bundles contain no fixture marker.');
+  console.log('Production and beta bundles contain no fixture marker.');
 }
 
 await main();

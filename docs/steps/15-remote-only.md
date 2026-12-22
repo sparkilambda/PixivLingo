@@ -1,7 +1,7 @@
 # Step 15: Remote-only builds
 
 - Branch: `step/15-remote-only`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

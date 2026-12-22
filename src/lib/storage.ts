@@ -1,12 +1,13 @@
 import { storage } from 'wxt/utils/storage';
+import {
+  isRecord,
+  oneOf,
+  parseNormalizedBox,
+  parseSession as parseStoredSession,
+} from './guards';
 import { isLanguageCode, type LanguageCode } from './languages';
 import { wilsonLowerBound } from './ranking';
-import {
-  ROLES,
-  type Role,
-  type TextRegion,
-  type TranslationCandidate,
-} from './types';
+import { type Role, type TextRegion, type TranslationCandidate } from './types';
 
 export const MODES = ['translation', 'study', 'disabled'] as const;
 export type Mode = (typeof MODES)[number];
@@ -53,7 +54,11 @@ export const DEFAULT_MOCK_SUBMISSIONS: MockSubmissions = {
 };
 
 export function parseMode(value: unknown): Mode {
-  return MODES.includes(value as Mode) ? (value as Mode) : DEFAULT_MODE;
+  return oneOfMode(value) ? value : DEFAULT_MODE;
+}
+
+function oneOfMode(value: unknown): value is Mode {
+  return oneOf(MODES, value);
 }
 
 export function parseLanguage(value: unknown): LanguageCode {
@@ -79,11 +84,11 @@ export function parseLanguages(value: unknown): LanguageCode[] {
 }
 
 export function parseAccountDraft(value: unknown): AccountDraft | null {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+  if (!isRecord(value)) {
     return null;
   }
 
-  const record = value as Record<string, unknown>;
+  const record = value;
   if (typeof record.username !== 'string' || typeof record.email !== 'string') {
     return null;
   }
@@ -116,55 +121,15 @@ export function parseAuthSessionCheckedAt(value: unknown): number | null {
 }
 
 export function parseSession(value: unknown): Session | null {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return null;
-  }
-
-  const record = value as Record<string, unknown>;
-  if (
-    typeof record.token !== 'string' ||
-    record.token.length === 0 ||
-    typeof record.userId !== 'string' ||
-    record.userId.length === 0 ||
-    typeof record.username !== 'string' ||
-    record.username.length === 0 ||
-    typeof record.email !== 'string' ||
-    record.email.length === 0 ||
-    typeof record.expiresAt !== 'string' ||
-    record.expiresAt.length === 0
-  ) {
-    return null;
-  }
-
-  return {
-    token: record.token,
-    userId: record.userId,
-    username: record.username,
-    email: record.email,
-    expiresAt: record.expiresAt,
-    role: ROLES.includes(record.role as Role) ? (record.role as Role) : 'user',
-  };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isNormalizedBox(value: unknown): boolean {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  return (
-    typeof value.x === 'number' &&
-    typeof value.y === 'number' &&
-    typeof value.width === 'number' &&
-    typeof value.height === 'number'
-  );
+  return parseStoredSession(value);
 }
 
 function parseStoredRegion(value: unknown): TextRegion | null {
-  if (!isRecord(value) || !isNormalizedBox(value.box)) {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const box = parseNormalizedBox(value.box);
+  if (!box) {
     return null;
   }
   if (
@@ -176,12 +141,11 @@ function parseStoredRegion(value: unknown): TextRegion | null {
     return null;
   }
 
-  const box = value.box as TextRegion['box'];
   const region: TextRegion = {
     id: value.id,
     illustId: value.illustId,
     pageIndex: value.pageIndex,
-    box: { x: box.x, y: box.y, width: box.width, height: box.height },
+    box,
     original: value.original,
   };
   if (typeof value.authorId === 'string' || value.authorId === null) {
@@ -245,7 +209,7 @@ export function parseMockSubmissions(value: unknown): MockSubmissions {
 }
 
 export function parseVotes(value: unknown): Votes {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+  if (!isRecord(value)) {
     return {};
   }
 

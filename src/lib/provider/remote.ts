@@ -12,26 +12,10 @@ import {
   type UserKnowledge,
 } from '../types';
 import { apiFetch } from '../api';
+import { isRecord, parseNormalizedBox } from '../guards';
 import type { TranslationProvider } from './types';
 
 type FetchImpl = typeof fetch;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function isNormalizedBox(value: unknown): boolean {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  return (
-    typeof value.x === 'number' &&
-    typeof value.y === 'number' &&
-    typeof value.width === 'number' &&
-    typeof value.height === 'number'
-  );
-}
 
 function isTextRegion(value: unknown): value is TextRegion {
   if (!isRecord(value)) {
@@ -42,7 +26,7 @@ function isTextRegion(value: unknown): value is TextRegion {
     typeof value.id === 'string' &&
     typeof value.illustId === 'string' &&
     typeof value.pageIndex === 'number' &&
-    isNormalizedBox(value.box) &&
+    parseNormalizedBox(value.box) !== null &&
     typeof value.original === 'string' &&
     (value.authorId === undefined ||
       value.authorId === null ||

@@ -1,20 +1,27 @@
 import { browser } from 'wxt/browser';
-import type { AuthClient, AuthErrorCode, AuthResult } from './auth';
+import {
+  AUTH_ERROR_CODES,
+  type AuthClient,
+  type AuthErrorCode,
+  type AuthResult,
+} from './auth';
+import { isRecord, oneOf, parseNormalizedBox, parseRole } from './guards';
 import type { TranslationProvider } from './provider/types';
 import type { PublicSession, Session, VoteValue } from './storage';
 import {
   isModerationError,
   isRateError,
   isSubmitError,
+  MODERATION_ERROR_CODES,
   MODERATION_FLAGS,
+  RATE_ERROR_CODES,
   RESTRICTION_KINDS,
-  ROLES,
+  SUBMIT_ERROR_CODES,
   type ModerationErrorCode,
   type ModerationFlag,
   type RateErrorCode,
   type RateResult,
   type RestrictionKind,
-  type Role,
   type SubmitErrorCode,
   type SubmitResult,
   type TextRegion,
@@ -161,10 +168,6 @@ function publicAuthResult(
   return { ok: true, value: withoutToken(result.value) };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
 export function isGetRegionsRequest(
   message: unknown,
 ): message is GetRegionsRequest {
@@ -231,20 +234,7 @@ export function isAuthGetSessionRequest(
 }
 
 function isModerationFlag(value: unknown): value is ModerationFlag {
-  return MODERATION_FLAGS.includes(value as ModerationFlag);
-}
-
-function isNormalizedBox(value: unknown): boolean {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  return (
-    typeof value.x === 'number' &&
-    typeof value.y === 'number' &&
-    typeof value.width === 'number' &&
-    typeof value.height === 'number'
-  );
+  return oneOf(MODERATION_FLAGS, value);
 }
 
 function isFlags(value: unknown): value is ModerationFlag[] {
@@ -260,7 +250,7 @@ function isTranslationDraft(value: unknown): value is TranslationDraft {
     if (
       typeof value.illustId !== 'string' ||
       typeof value.pageIndex !== 'number' ||
-      !isNormalizedBox(value.box) ||
+      parseNormalizedBox(value.box) === null ||
       typeof value.original !== 'string'
     ) {
       return false;
@@ -289,13 +279,7 @@ export function isSubmitRequest(message: unknown): message is SubmitRequest {
 }
 
 function isSubmitErrorCode(value: unknown): value is SubmitErrorCode {
-  return (
-    value === 'unauthorized' ||
-    value === 'invalid' ||
-    value === 'not_found' ||
-    value === 'unavailable' ||
-    value === 'restricted'
-  );
+  return oneOf(SUBMIT_ERROR_CODES, value);
 }
 
 function parseSubmitResponse(value: unknown): SubmitResponse {
@@ -342,13 +326,7 @@ export function isRateRequest(message: unknown): message is RateRequest {
 }
 
 function isRateErrorCode(value: unknown): value is RateErrorCode {
-  return (
-    value === 'unauthorized' ||
-    value === 'own_candidate' ||
-    value === 'rate_limited' ||
-    value === 'not_found' ||
-    value === 'unavailable'
-  );
+  return oneOf(RATE_ERROR_CODES, value);
 }
 
 function parseRateResponse(value: unknown): RateResponse {
@@ -368,7 +346,7 @@ function parseRateResponse(value: unknown): RateResponse {
 }
 
 function isRestrictionKind(value: unknown): value is RestrictionKind {
-  return RESTRICTION_KINDS.includes(value as RestrictionKind);
+  return oneOf(RESTRICTION_KINDS, value);
 }
 
 export function isDeleteRegionRequest(
@@ -413,14 +391,7 @@ export function isRestrictUserRequest(
 }
 
 function isModerationErrorCode(value: unknown): value is ModerationErrorCode {
-  return (
-    value === 'unauthorized' ||
-    value === 'forbidden' ||
-    value === 'has_translations' ||
-    value === 'not_found' ||
-    value === 'unsupported' ||
-    value === 'unavailable'
-  );
+  return oneOf(MODERATION_ERROR_CODES, value);
 }
 
 function parseModerationResponse(value: unknown): ModerationResponse {
@@ -434,10 +405,6 @@ function parseModerationResponse(value: unknown): ModerationResponse {
     };
   }
   return { ok: true };
-}
-
-function parseRole(value: unknown): Role {
-  return ROLES.includes(value as Role) ? (value as Role) : 'user';
 }
 
 /** Handle a popup auth message. Unknown messages are ignored. */
@@ -696,17 +663,7 @@ export async function sendRate(
 }
 
 function isAuthErrorCode(value: unknown): value is AuthErrorCode {
-  return (
-    value === 'invalid_username' ||
-    value === 'invalid_email' ||
-    value === 'invalid_password' ||
-    value === 'username_taken' ||
-    value === 'email_taken' ||
-    value === 'invalid_credentials' ||
-    value === 'locked' ||
-    value === 'unauthorized' ||
-    value === 'unavailable'
-  );
+  return oneOf(AUTH_ERROR_CODES, value);
 }
 
 function parseMessageSession(entry: unknown): PublicSession | undefined {

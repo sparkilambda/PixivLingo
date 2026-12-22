@@ -83,8 +83,15 @@ export type SubmitResult = {
   candidateId?: string;
 };
 
-export type SubmitErrorCode =
-  'unauthorized' | 'invalid' | 'not_found' | 'unavailable' | 'restricted';
+export const SUBMIT_ERROR_CODES = [
+  'unauthorized',
+  'invalid',
+  'not_found',
+  'unavailable',
+  'restricted',
+] as const;
+
+export type SubmitErrorCode = (typeof SUBMIT_ERROR_CODES)[number];
 
 export class SubmitError extends Error {
   readonly code: SubmitErrorCode;
@@ -106,12 +113,15 @@ export type RateResult = {
   counted: boolean;
 };
 
-export type RateErrorCode =
-  | 'unauthorized'
-  | 'own_candidate'
-  | 'rate_limited'
-  | 'not_found'
-  | 'unavailable';
+export const RATE_ERROR_CODES = [
+  'unauthorized',
+  'own_candidate',
+  'rate_limited',
+  'not_found',
+  'unavailable',
+] as const;
+
+export type RateErrorCode = (typeof RATE_ERROR_CODES)[number];
 
 export class RateError extends Error {
   readonly code: RateErrorCode;
@@ -127,13 +137,16 @@ export function isRateError(value: unknown): value is RateError {
   return value instanceof RateError;
 }
 
-export type ModerationErrorCode =
-  | 'unauthorized'
-  | 'forbidden'
-  | 'has_translations'
-  | 'not_found'
-  | 'unsupported'
-  | 'unavailable';
+export const MODERATION_ERROR_CODES = [
+  'unauthorized',
+  'forbidden',
+  'has_translations',
+  'not_found',
+  'unsupported',
+  'unavailable',
+] as const;
+
+export type ModerationErrorCode = (typeof MODERATION_ERROR_CODES)[number];
 
 export class ModerationError extends Error {
   readonly code: ModerationErrorCode;
@@ -148,6 +161,9 @@ export class ModerationError extends Error {
 export function isModerationError(value: unknown): value is ModerationError {
   return value instanceof ModerationError;
 }
+
+export type Result<T, E extends string = string> =
+  { ok: true; value: T } | { ok: false; error: E };
 
 export type KnowledgeEntry = {
   text: string;

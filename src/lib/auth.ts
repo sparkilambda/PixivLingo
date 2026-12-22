@@ -1,4 +1,5 @@
 import { apiBaseUrl, apiFetch } from './api';
+import { isRecord, oneOf, parseRole } from './guards';
 import {
   authSessionCheckedAtItem,
   getAuthSessionCheckedAt,
@@ -6,28 +7,12 @@ import {
   sessionItem,
   type Session,
 } from './storage';
+import type { Role } from './types';
 
 export const SESSION_REFRESH_DEBOUNCE_MS = 300;
 export const SESSION_REFRESH_MIN_INTERVAL_MS = 30_000;
-import { ROLES, type Role } from './types';
 
-export type AuthErrorCode =
-  | 'invalid_username'
-  | 'invalid_email'
-  | 'invalid_password'
-  | 'username_taken'
-  | 'email_taken'
-  | 'invalid_credentials'
-  | 'locked'
-  | 'unauthorized'
-  | 'unavailable';
-
-export type AuthResult<T> =
-  { ok: true; value: T } | { ok: false; error: AuthErrorCode };
-
-type FetchImpl = typeof fetch;
-
-const AUTH_ERROR_CODES: readonly AuthErrorCode[] = [
+export const AUTH_ERROR_CODES = [
   'invalid_username',
   'invalid_email',
   'invalid_password',
@@ -37,16 +22,17 @@ const AUTH_ERROR_CODES: readonly AuthErrorCode[] = [
   'locked',
   'unauthorized',
   'unavailable',
-];
+] as const;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
+export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
+
+export type AuthResult<T> =
+  { ok: true; value: T } | { ok: false; error: AuthErrorCode };
+
+type FetchImpl = typeof fetch;
 
 function isAuthErrorCode(value: unknown): value is AuthErrorCode {
-  return (
-    typeof value === 'string' && AUTH_ERROR_CODES.some((code) => code === value)
-  );
+  return oneOf(AUTH_ERROR_CODES, value);
 }
 
 function errorFromStatus(status: number, body: unknown): AuthErrorCode {
@@ -73,10 +59,6 @@ async function readBody(response: Response): Promise<unknown> {
   } catch {
     return null;
   }
-}
-
-function parseRole(value: unknown): Role {
-  return ROLES.includes(value as Role) ? (value as Role) : 'user';
 }
 
 function parseSessionPayload(value: unknown): Session | null {

@@ -1,7 +1,7 @@
 # Step 22: Display names
 
 - Branch: `step/22-display-names`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

@@ -480,7 +480,7 @@ describe('moderation API', () => {
     ]);
   });
 
-  it('includes author restriction only on a moderator read', async () => {
+  it('does not include author restriction on translation reads', async () => {
     expect(
       (
         await putJson(
@@ -514,12 +514,10 @@ describe('moderation API', () => {
     );
     const moderatorBody = readRecordList(await readJson(moderatorRead));
     expect(
-      moderatorBody.find((candidate) => candidate.id === '333-c-other')
-        ?.authorRestriction,
-    ).toEqual({ until: 'permanent' });
+      moderatorBody.find((candidate) => candidate.id === '333-c-other'),
+    ).not.toHaveProperty('authorRestriction');
     expect(
-      moderatorBody.find((candidate) => candidate.id === '333-c-own')
-        ?.authorRestriction,
-    ).toBeNull();
+      moderatorBody.find((candidate) => candidate.id === '333-c-own'),
+    ).not.toHaveProperty('authorRestriction');
   });
 });

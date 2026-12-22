@@ -37,8 +37,6 @@ export type TranslationCandidate = {
   authorId: string;
   /** Present on a signed-in remote read, or on a mock read. */
   myVote?: 1 | -1 | null;
-  /** Present on a moderator remote read. `until` is an ISO time or `permanent`. */
-  authorRestriction?: { until: string } | null;
 };
 
 export type TokenRole = 'target' | 'distractor';

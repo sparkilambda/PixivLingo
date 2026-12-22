@@ -2,7 +2,6 @@ import type { TextRegion, TranslationCandidate } from '../../src/lib/types';
 import type { SessionUser } from './auth';
 import type { Env } from './env';
 import { error, json } from './http';
-import { restrictionUntil } from './moderation';
 import { rankCandidates, wilsonLowerBound } from '../../src/lib/ranking';
 import { ACCOUNT_AGE_MS } from './votes';
 
@@ -27,8 +26,6 @@ type CandidateVoteRow = {
   upvotes: number | null;
   downvotes: number | null;
   my_vote: number | null;
-  author_timeout_until: string | null;
-  author_banned_at: string | null;
 };
 
 function toRegion(row: RegionRow): TextRegion {
@@ -54,14 +51,9 @@ function eligibleCutoff(now = Date.now()): string {
 function toCandidate(
   row: CandidateVoteRow,
   signedIn: boolean,
-  moderator: boolean,
 ): TranslationCandidate {
   const upvotes = row.upvotes ?? 0;
   const downvotes = row.downvotes ?? 0;
-  const until = restrictionUntil({
-    timeout_until: row.author_timeout_until,
-    banned_at: row.author_banned_at,
-  });
 
   return {
     id: row.id,
@@ -77,7 +69,6 @@ function toCandidate(
           myVote: row.my_vote === 1 || row.my_vote === -1 ? row.my_vote : null,
         }
       : {}),
-    ...(moderator ? { authorRestriction: until ? { until } : null } : {}),
   } satisfies TranslationCandidate;
 }
 
@@ -140,22 +131,18 @@ export async function getTranslations(
            ELSE 0
          END
        ) AS downvotes,
-       MAX(CASE WHEN v.user_id = ? THEN v.value END) AS my_vote,
-       author.timeout_until AS author_timeout_until,
-       author.banned_at AS author_banned_at
+       MAX(CASE WHEN v.user_id = ? THEN v.value END) AS my_vote
      FROM candidates c
      LEFT JOIN votes v ON v.candidate_id = c.id
      LEFT JOIN users u ON u.id = v.user_id
-     LEFT JOIN users author ON author.id = c.author_id
      WHERE c.region_id = ? AND c.deleted_at IS NULL
      GROUP BY c.id`,
   )
     .bind(cutoff, cutoff, user?.id ?? '', regionId)
     .all<CandidateVoteRow>();
 
-  const moderator = user?.role === 'moderator';
   const ranked = rankCandidates(
-    result.results.map((row) => toCandidate(row, user !== null, moderator)),
+    result.results.map((row) => toCandidate(row, user !== null)),
   );
 
   return json(ranked);

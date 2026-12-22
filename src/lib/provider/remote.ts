@@ -39,13 +39,6 @@ function isTextRegion(value: unknown): value is TextRegion {
   );
 }
 
-function isAuthorRestriction(value: unknown): boolean {
-  if (value === undefined || value === null) {
-    return true;
-  }
-  return isRecord(value) && typeof value.until === 'string';
-}
-
 function isCandidate(value: unknown): value is TranslationCandidate {
   if (!isRecord(value)) {
     return false;
@@ -63,8 +56,7 @@ function isCandidate(value: unknown): value is TranslationCandidate {
     (value.myVote === undefined ||
       value.myVote === null ||
       value.myVote === 1 ||
-      value.myVote === -1) &&
-    isAuthorRestriction(value.authorRestriction)
+      value.myVote === -1)
   );
 }
 

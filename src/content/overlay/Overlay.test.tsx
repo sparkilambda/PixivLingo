@@ -749,21 +749,14 @@ describe('Overlay', () => {
     expect(onDeleteCandidate).toHaveBeenCalledWith('mock-c-1');
   });
 
-  it('shows moderator restrict actions and Lift when a restriction is active', () => {
+  it('shows moderator restrict actions on a translation card', () => {
     const onRestrictUser = vi.fn();
     render(
       <Overlay
         regions={regions}
         ui="translation"
         languages={['en']}
-        translations={{
-          '111-r1': [
-            {
-              ...candidates[0]!,
-              authorRestriction: { until: 'permanent' },
-            },
-          ],
-        }}
+        translations={{ '111-r1': [candidates[0]!] }}
         openRegionId="111-r1"
         viewer={{ userId: 'mod-1', role: 'moderator', source: 'remote' }}
         onClose={() => undefined}
@@ -774,10 +767,8 @@ describe('Overlay', () => {
       />,
     );
 
-    expect(screen.getByText('Banned')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Lift' }));
-    expect(onRestrictUser).toHaveBeenCalledWith('author-a', null, '111-c-en');
-    expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ban' }));
+    expect(onRestrictUser).toHaveBeenCalledWith('author-a', 'ban', '111-c-en');
   });
 
   it('shows a vote error inside the card that caused it', () => {

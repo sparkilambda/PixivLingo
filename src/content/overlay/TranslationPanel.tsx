@@ -53,17 +53,6 @@ const DEFAULT_VIEWER: Viewer = {
 
 const PAGE_SIZE = 3;
 
-function restrictionLabel(until: string): string {
-  if (until === 'permanent') {
-    return 'Banned';
-  }
-  const date = new Date(until);
-  if (Number.isNaN(date.getTime())) {
-    return `Timed out until ${until}`;
-  }
-  return `Timed out until ${date.toLocaleString()}`;
-}
-
 function ThumbIcon({ down = false }: { down?: boolean }) {
   return (
     <svg
@@ -148,26 +137,6 @@ function ModeratorActions({
     candidateId: string,
   ) => void;
 }) {
-  const restriction = candidate.authorRestriction;
-  if (restriction) {
-    return (
-      <span className="pixiv-lingo-moderation">
-        <span className="pixiv-lingo-restriction">
-          {restrictionLabel(restriction.until)}
-        </span>
-        <button
-          type="button"
-          className="pl-button"
-          onClick={() => {
-            onRestrictUser(candidate.authorId, null, candidate.id);
-          }}
-        >
-          Lift
-        </button>
-      </span>
-    );
-  }
-
   return (
     <span className="pixiv-lingo-moderation">
       <button

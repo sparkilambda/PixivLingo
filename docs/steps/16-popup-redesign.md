@@ -6,9 +6,9 @@
 ## What changed
 
 - The popup has a header and three sections: **Mode**, **Languages**, and **Account**. Mode is a segmented radio group. The **Debug overlay** checkbox is gone.
-- Languages is an ordered list. Search adds a language from the shared catalogue. Each row can move up or down, including by drag, and can be removed. At least one language stays. The default is English.
-- `src/lib/languages.ts` is the catalogue for the popup, storage, the submit picker, language tags, and Worker validation. Names come from `Intl.DisplayNames`. Japanese is not in the list.
-- In Translation and Study, every region draws a faint outline that gets stronger on hover or keyboard focus. Region ids are not shown. Disabled still draws nothing.
+- Languages is an ordered list. Search adds a language from the shared catalogue. Each row can be reordered by drag, and can be removed. A dragged row follows the pointer. At least one language stays. The default is English.
+- `src/lib/languages.ts` is the catalogue for the popup, storage, the submit picker, language tags, and Worker validation. Names come from `Intl.DisplayNames` and start with a capital letter. Japanese is not in the list.
+- In Translation and Study, every region draws a visible outline that gets stronger on hover or keyboard focus. Region ids are not shown. Disabled still draws nothing.
 - The popup and the overlay share [docs/STYLEGUIDE.md](../STYLEGUIDE.md). Light and dark tokens follow `prefers-color-scheme`.
 
 ## Prerequisites
@@ -27,9 +27,9 @@
 1. Run `pnpm build`. Open `chrome://extensions`, enable Developer mode, and choose **Load unpacked**. Select `.output/chrome-mv3`.
 2. Open the popup. Confirm the header **PixivLingo** and the sections **Mode**, **Languages**, and **Account**. There is no **Debug overlay** checkbox.
 3. Switch Mode among Translation, Study, and Disabled. Reload the popup and confirm the last mode is still selected.
-4. In Languages, confirm English is listed and **Remove** is disabled while it is the only language. Search for `French` or `fr`, add it, then search for `port` and add Portuguese. Reorder with **Up** / **Down**, then drag a row by its handle. Remove one language. Reload the popup and confirm the order stuck.
+4. In Languages, confirm English is listed and **Remove** is disabled while it is the only language. There are no **Up** or **Down** buttons. Search for `French` or `fr`, add it, then search for `port` and add Portuguese. Names such as **Français** and **Português** start with a capital letter. Drag a row by its handle: the pill should follow the pointer. Remove one language. Reload the popup and confirm the order stuck. Long names should stay inside the popup without a horizontal scrollbar.
 5. Switch the browser or OS between light and dark. Reopen the popup. Surfaces, text, and the accent should follow the scheme. Tab through Mode, the language list, search, and Account. Each focused control should show a ring.
-6. Start `pnpm api:dev` if needed. Set Translation and open `https://www.pixiv.net/en/artworks/127177883`. Every region should show a faint outline and no id. Hover or Tab to a region: the outline should get stronger. Hover still shows the translation. Click or press Enter to open the panel. The tooltip and panel should match the popup colors in both schemes.
+6. Start `pnpm api:dev` if needed. Set Translation and open `https://www.pixiv.net/en/artworks/127177883`. Every region should show a visible outline and no id, even before hover. Hover or Tab to a region: the outline should get stronger and a light fill should appear. Hover still shows the translation. Click or press Enter to open the panel. The tooltip and panel should match the popup colors in both schemes.
 7. Open **Add translation**. The language picker should list your preferred languages first, then the rest of the catalogue.
 8. Switch to Study. Regions stay outlined. Hover does not reveal a translation. Click still opens the word-order game.
 9. Switch to **Disabled**. The overlay should disappear.
@@ -40,7 +40,7 @@
 1. Run `pnpm build:firefox`.
 2. Open `about:debugging#/runtime/this-firefox`.
 3. Choose **Load Temporary Add-on** and select `.output/firefox-mv2/manifest.json`.
-4. Repeat the Chrome checks: three popup sections, language search and reorder, both color schemes, faint region outlines, and Disabled drawing nothing.
+4. Repeat the Chrome checks: three popup sections, language search and reorder, both color schemes, visible region outlines, and Disabled drawing nothing.
 5. Optional fixture review: `pnpm build:mock:firefox` and load `.output/firefox-mv2-mock/manifest.json`.
 6. Firefox may warn that the add-on has no extension id, and the production build logs a data-collection warning. Temporary loading should still succeed.
 
@@ -55,7 +55,7 @@
 
 - The popup is easier to scan: Mode, Languages, and Account, with a searchable ordered language list.
 - Reloading the popup keeps the last mode and language order. At least one language stays. The default is English.
-- Translation and Study show faint region outlines with no ids. Hover or focus strengthens the outline. Disabled draws nothing.
+- Translation and Study show visible region outlines with no ids. Hover or focus strengthens the outline. Disabled draws nothing.
 - The popup, tooltip, panels, **Add region** button, and drawing preview share the style guide in both light and dark.
 - The submit picker and the Worker accept catalogue languages such as French, and reject codes outside the catalogue.
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm build:firefox`, `pnpm check:bundle`, and `pnpm e2e` exit 0. The two production builds need `WXT_API_BASE_URL`.

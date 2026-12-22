@@ -57,7 +57,7 @@ All Pixiv URL patterns live in `src/content/pixiv.ts`.
 
 ## Overlay
 
-On an artwork, Translation and Study mount one `<pixiv-lingo-overlay>` host with an open shadow root. Pixiv CSS cannot style the overlay, and the overlay does not style Pixiv. The host covers the viewport with `pointer-events: none`, so clicks still reach the page. Each region is a box with `data-region-id`. In Translation and Study every region draws a faint outline that gets stronger on hover or keyboard focus. Region ids are not shown. Disabled mode draws nothing.
+On an artwork, Translation and Study mount one `<pixiv-lingo-overlay>` host with an open shadow root. Pixiv CSS cannot style the overlay, and the overlay does not style Pixiv. The host covers the viewport with `pointer-events: none`, so clicks still reach the page. Each region is a box with `data-region-id`. In Translation and Study every region draws a visible outline that gets stronger on hover or keyboard focus. Region ids are not shown. Disabled mode draws nothing.
 
 In Translation and Study, regions receive the pointer and are keyboard reachable. In Translation, hover or focus shows a tooltip and click or Enter opens a details panel. In Study, hover shows nothing and click opens the word-order game. Both panels close on Escape, the close button, or a click outside the panel. A vote sends `rate` to the background worker. The panel updates the pressed button and the `+up −down` counts immediately, and keeps the current order until the panel closes. Closing the panel refetches that region's translations so hover and the next open use the new Wilson scores.
 

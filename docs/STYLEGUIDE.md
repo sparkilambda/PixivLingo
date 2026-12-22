@@ -24,8 +24,10 @@ Text meets WCAG AA contrast against its surface in both schemes. Muted text uses
 | `--pl-color-danger`         | Errors, destructive actions, unavailable translation  |
 | `--pl-color-success`        | Correct study result                                  |
 | `--pl-color-unavailable`    | "Translation unavailable"                             |
-| `--pl-region-idle`          | Faint 1px region outline                              |
+| `--pl-region-idle`          | Visible region outline at rest                        |
+| `--pl-region-idle-contrast` | Contrasting edge so the idle outline reads on artwork |
 | `--pl-region-active`        | Region outline on hover or keyboard focus             |
+| `--pl-region-active-fill`   | Light fill on hover or keyboard focus                 |
 | `--pl-region-draw`          | Draw-mode highlight, pending box, drawing preview     |
 | `--pl-region-pending`       | Fill behind a draw highlight or preview               |
 | `--pl-shadow-panel`         | Tooltip, panel, and **Add region** shadow             |
@@ -53,8 +55,8 @@ Disabled controls use reduced opacity and `cursor: default`. Every interactive e
 
 ## Surfaces
 
-- **Popup.** Header plus Mode, Languages, and Account. Mode is a segmented radio group. Languages is an ordered list with search, drag, move buttons, and remove.
+- **Popup.** Header plus Mode, Languages, and Account. Mode is a segmented radio group. Languages is an ordered list with search, drag, and remove. A dragged row follows the pointer.
 - **Tooltip and panels.** `.pl-surface` with the shared type and colors. Candidate cards and pagination stay in step 17.
 - **Add region.** Fixed button using the surface, border, and panel shadow.
-- **Regions.** In Translation and Study, every region has a faint outline that strengthens on hover or focus. Region ids are not shown. Disabled draws nothing.
+- **Regions.** In Translation and Study, every region has a visible outline that strengthens on hover or focus. Region ids are not shown. Disabled draws nothing.
 - **Drawing.** The preview and pending box use `--pl-region-draw` and `--pl-region-pending`.

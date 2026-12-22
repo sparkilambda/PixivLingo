@@ -57,7 +57,10 @@ describe('RemoteProvider', () => {
       async () => null,
     );
 
-    await expect(provider.getRegions('111')).resolves.toEqual([region]);
+    await expect(provider.getRegions('111')).resolves.toEqual({
+      ok: true,
+      value: [region],
+    });
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
@@ -75,10 +78,14 @@ describe('RemoteProvider', () => {
       fetchImpl as typeof fetch,
     );
 
-    expect(await provider.getRegions('111')).toEqual([region]);
-    expect(await provider.getTranslations('111', '111-r1')).toEqual([
-      candidate,
-    ]);
+    expect(await provider.getRegions('111')).toEqual({
+      ok: true,
+      value: [region],
+    });
+    expect(await provider.getTranslations('111', '111-r1')).toEqual({
+      ok: true,
+      value: [candidate],
+    });
     expect(fetchImpl).toHaveBeenNthCalledWith(
       1,
       'http://localhost:8787/v1/illusts/111/regions',
@@ -119,7 +126,7 @@ describe('RemoteProvider', () => {
     expect(signedInHeaders.get('Authorization')).toBe('Bearer session-token');
   });
 
-  it('throws when the response is not ok or the body is malformed', async () => {
+  it('returns unavailable when the response is not ok or the body is malformed', async () => {
     const failing = new RemoteProvider(
       'http://localhost:8787',
       async () => null,
@@ -131,12 +138,14 @@ describe('RemoteProvider', () => {
       (async () => jsonResponse({ id: '111-r1' })) as typeof fetch,
     );
 
-    await expect(failing.getRegions('111')).rejects.toThrow(
-      'Remote provider request failed: 500',
-    );
-    await expect(malformed.getRegions('111')).rejects.toThrow(
-      'malformed region list',
-    );
+    await expect(failing.getRegions('111')).resolves.toEqual({
+      ok: false,
+      error: 'unavailable',
+    });
+    await expect(malformed.getRegions('111')).resolves.toEqual({
+      ok: false,
+      error: 'unavailable',
+    });
   });
 
   it('returns empty knowledge', async () => {
@@ -156,8 +165,9 @@ describe('RemoteProvider', () => {
       (async () => jsonResponse({ counted: true })) as typeof fetch,
     );
 
-    await expect(provider.rate('111-c-en', 1)).rejects.toMatchObject({
-      code: 'unauthorized',
+    await expect(provider.rate('111-c-en', 1)).resolves.toEqual({
+      ok: false,
+      error: 'unauthorized',
     });
   });
 
@@ -178,10 +188,12 @@ describe('RemoteProvider', () => {
     );
 
     await expect(provider.rate('111-c-en', 1)).resolves.toEqual({
-      counted: false,
+      ok: true,
+      value: { counted: false },
     });
     await expect(provider.rate('111-c-en', null)).resolves.toEqual({
-      counted: true,
+      ok: true,
+      value: { counted: true },
     });
     expect(fetchImpl).toHaveBeenNthCalledWith(
       1,
@@ -228,20 +240,25 @@ describe('RemoteProvider', () => {
       (async () => jsonResponse({ error: 'nope' }, 500)) as typeof fetch,
     );
 
-    await expect(unauthorized.rate('111-c-en', 1)).rejects.toMatchObject({
-      code: 'unauthorized',
+    await expect(unauthorized.rate('111-c-en', 1)).resolves.toEqual({
+      ok: false,
+      error: 'unauthorized',
     });
-    await expect(own.rate('111-c-en', 1)).rejects.toMatchObject({
-      code: 'own_candidate',
+    await expect(own.rate('111-c-en', 1)).resolves.toEqual({
+      ok: false,
+      error: 'own_candidate',
     });
-    await expect(missing.rate('111-c-en', 1)).rejects.toMatchObject({
-      code: 'not_found',
+    await expect(missing.rate('111-c-en', 1)).resolves.toEqual({
+      ok: false,
+      error: 'not_found',
     });
-    await expect(limited.rate('111-c-en', 1)).rejects.toMatchObject({
-      code: 'rate_limited',
+    await expect(limited.rate('111-c-en', 1)).resolves.toEqual({
+      ok: false,
+      error: 'rate_limited',
     });
-    await expect(failed.rate('111-c-en', 1)).rejects.toMatchObject({
-      code: 'unavailable',
+    await expect(failed.rate('111-c-en', 1)).resolves.toEqual({
+      ok: false,
+      error: 'unavailable',
     });
   });
 
@@ -252,8 +269,9 @@ describe('RemoteProvider', () => {
       (async () => jsonResponse({ regionId: 'r1' }, 201)) as typeof fetch,
     );
 
-    await expect(provider.submit(draft)).rejects.toMatchObject({
-      code: 'unauthorized',
+    await expect(provider.submit(draft)).resolves.toEqual({
+      ok: false,
+      error: 'unauthorized',
     });
   });
 
@@ -272,7 +290,8 @@ describe('RemoteProvider', () => {
     );
 
     await expect(provider.submit(draft)).resolves.toEqual({
-      regionId: 'r1',
+      ok: true,
+      value: { regionId: 'r1' },
     });
     expect(fetchImpl).toHaveBeenCalledWith(
       'http://localhost:8787/v1/illusts/111/regions',
@@ -322,17 +341,21 @@ describe('RemoteProvider', () => {
       flags: [],
     };
 
-    await expect(unauthorized.submit(candidate)).rejects.toMatchObject({
-      code: 'unauthorized',
+    await expect(unauthorized.submit(candidate)).resolves.toEqual({
+      ok: false,
+      error: 'unauthorized',
     });
-    await expect(invalid.submit(candidate)).rejects.toMatchObject({
-      code: 'invalid',
+    await expect(invalid.submit(candidate)).resolves.toEqual({
+      ok: false,
+      error: 'invalid',
     });
-    await expect(missing.submit(candidate)).rejects.toMatchObject({
-      code: 'not_found',
+    await expect(missing.submit(candidate)).resolves.toEqual({
+      ok: false,
+      error: 'not_found',
     });
-    await expect(failed.submit(candidate)).rejects.toMatchObject({
-      code: 'unavailable',
+    await expect(failed.submit(candidate)).resolves.toEqual({
+      ok: false,
+      error: 'unavailable',
     });
   });
 
@@ -347,9 +370,23 @@ describe('RemoteProvider', () => {
         )) as typeof fetch,
     );
 
-    await expect(provider.submit(draft)).rejects.toMatchObject({
-      code: 'restricted',
+    await expect(provider.submit(draft)).resolves.toEqual({
+      ok: false,
+      error: 'restricted',
       until: 'permanent',
+    });
+  });
+
+  it('maps a 403 that is not a restriction to forbidden', async () => {
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      async () => 'session-token',
+      (async () => jsonResponse({ error: 'forbidden' }, 403)) as typeof fetch,
+    );
+
+    await expect(provider.submit(draft)).resolves.toEqual({
+      ok: false,
+      error: 'forbidden',
     });
   });
 
@@ -369,11 +406,12 @@ describe('RemoteProvider', () => {
         )) as typeof fetch,
     );
 
-    await expect(
-      deleted.deleteRegion('111', '111-r1'),
-    ).resolves.toBeUndefined();
-    await expect(blocked.deleteRegion('111', '111-r1')).rejects.toMatchObject({
-      code: 'has_translations',
+    await expect(deleted.deleteRegion('111', '111-r1')).resolves.toEqual({
+      ok: true,
+    });
+    await expect(blocked.deleteRegion('111', '111-r1')).resolves.toEqual({
+      ok: false,
+      error: 'has_translations',
     });
   });
 
@@ -393,12 +431,12 @@ describe('RemoteProvider', () => {
       fetchImpl as typeof fetch,
     );
 
-    await expect(
-      provider.restrictUser('user-2', 'ban'),
-    ).resolves.toBeUndefined();
-    await expect(
-      provider.restrictUser('user-2', null),
-    ).resolves.toBeUndefined();
+    await expect(provider.restrictUser('user-2', 'ban')).resolves.toEqual({
+      ok: true,
+    });
+    await expect(provider.restrictUser('user-2', null)).resolves.toEqual({
+      ok: true,
+    });
     expect(fetchImpl).toHaveBeenNthCalledWith(
       1,
       'http://localhost:8787/v1/users/user-2/restriction',

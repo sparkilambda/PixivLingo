@@ -71,21 +71,24 @@ Leaving an artwork, switching to Disabled, or invalidating the content script re
 
 `MockProvider` is backed by fixtures in `src/fixtures/posts.ts`. `RemoteProvider` calls the Worker API in `worker/`. Signed-out users may read. Remote writes need a signed-in user.
 
-`MockProvider` serves three posts: `111` (one page, matching the saved single-image Playwright fixture), `333` (three pages, matching the saved multi-page fixture), and `127177883` (a real two-page artwork whose region text and boxes are placeholders). An unknown illust or region returns an empty list unless a mock submission created it. Candidates for a region come back in every language, ordered by Wilson score descending, then fewer downvotes, then candidate id. `submit` stores the region and optional candidate in `local:mockSubmissions` with author `you` and zero votes. A candidate for an unknown region rejects with `not_found`. `rate` writes `local:votes`, rejects a vote on author `you`, and always reports `{ counted: true }`. `getKnowledge` returns `{ entries: [] }`. The constructor can take a custom post list, a submission store, and a vote store for tests.
+`MockProvider` serves three posts: `111` (one page, matching the saved single-image Playwright fixture), `333` (three pages, matching the saved multi-page fixture), and `127177883` (a real two-page artwork whose region text and boxes are placeholders). An unknown illust or region returns an empty list unless a mock submission created it. Candidates for a region come back in every language, ordered by Wilson score descending, then fewer downvotes, then candidate id. `submit` stores the region and optional candidate in `local:mockSubmissions` with author `you` and zero votes. A candidate for an unknown region returns `{ ok: false, error: 'not_found' }`. `rate` writes `local:votes`, rejects a vote on author `you`, and always reports `{ counted: true }`. `getKnowledge` returns `{ entries: [] }`. The constructor can take a custom post list, a submission store, and a vote store for tests.
 
-`RemoteProvider.getRegions` and `getTranslations` `fetch` the Worker, encode ids, and reject a non-2xx or malformed body. The content-script helpers turn that failure into an empty list. A stored session token is sent as `Authorization: Bearer` when present. `submit` POSTs to the Worker write routes and maps 401, 400, and 404 to `unauthorized`, `invalid`, and `not_found`. A missing token is `unauthorized`. `rate` PUTs or DELETEs `/v1/candidates/:candidateId/vote` and maps 401, 403, 404, and 429 to `unauthorized`, `own_candidate`, `not_found`, and `rate_limited`. `getKnowledge` returns empty.
+`RemoteProvider.getRegions` and `getTranslations` `fetch` the Worker, encode ids, and return `{ ok: false, error: 'unavailable' }` for a non-2xx or malformed body. A stored session token is sent as `Authorization: Bearer` when present. `submit` POSTs to the Worker write routes and maps 401, 400, 403, and 404 to `unauthorized`, `invalid`, `forbidden` or `restricted`, and `not_found`. A missing token is `unauthorized`. `rate` PUTs or DELETEs `/v1/candidates/:candidateId/vote` and maps 401, 403, 404, and 429 to `unauthorized`, `own_candidate`, `not_found`, and `rate_limited`. `getKnowledge` returns empty. Reads and writes return a `Result`.
 
 The background worker picks the provider from the compile-time `WXT_USE_MOCK` flag. Production builds always use `RemoteProvider`. Unit tests, Playwright, and the mock scripts set the flag so they keep using `MockProvider`. A production bundle must not contain the fixture marker; `pnpm check:bundle` verifies that.
 
 ```typescript
 interface TranslationProvider {
-  getRegions(illustId: string): Promise<TextRegion[]>;
+  getRegions(illustId: string): Promise<Result<TextRegion[], 'unavailable'>>;
   getTranslations(
     illustId: string,
     regionId: string,
-  ): Promise<TranslationCandidate[]>;
-  submit(draft: TranslationDraft): Promise<SubmitResult>;
-  rate(candidateId: string, value: 1 | -1 | null): Promise<RateResult>;
+  ): Promise<Result<TranslationCandidate[], 'unavailable'>>;
+  submit(draft: TranslationDraft): Promise<SubmitResponse>;
+  rate(
+    candidateId: string,
+    value: 1 | -1 | null,
+  ): Promise<Result<RateResult, RateErrorCode>>;
   getKnowledge(): Promise<UserKnowledge>;
 }
 ```

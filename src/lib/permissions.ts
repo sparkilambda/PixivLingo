@@ -1,6 +1,8 @@
 import type { ProviderSource } from './build-flags';
 import type { Role, TextRegion, TranslationCandidate } from './types';
 
+export const MOCK_AUTHOR_ID = 'you';
+
 export type Viewer = {
   userId: string | null;
   role: Role;
@@ -11,7 +13,7 @@ export function isOwnAuthor(
   authorId: string | null | undefined,
   viewer: Viewer,
 ): boolean {
-  if (authorId === 'you') {
+  if (authorId === MOCK_AUTHOR_ID) {
     return true;
   }
   return viewer.userId !== null && authorId === viewer.userId;

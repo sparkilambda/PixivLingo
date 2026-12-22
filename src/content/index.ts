@@ -59,6 +59,9 @@ function submitErrorMessage(code: SubmitErrorCode, until?: string): string {
   if (code === 'invalid') {
     return 'The submission is invalid.';
   }
+  if (code === 'forbidden') {
+    return 'You cannot do that.';
+  }
   if (code === 'restricted') {
     if (until === 'permanent') {
       return 'Your account can no longer submit translations.';

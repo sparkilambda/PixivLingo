@@ -1,0 +1,113 @@
+import type { AuthClient, AuthResult } from '../auth';
+import type { TranslationProvider } from '../provider/types';
+import type { PublicSession, Session } from '../storage';
+import {
+  isAuthGetSessionRequest,
+  isAuthSignInRequest,
+  isAuthSignOutRequest,
+  isAuthSignUpRequest,
+  isDeleteCandidateRequest,
+  isDeleteRegionRequest,
+  isGetRegionsRequest,
+  isGetTranslationsRequest,
+  isRateRequest,
+  isRestrictUserRequest,
+  isSubmitRequest,
+} from './guards';
+import type { AuthResponse, ProviderResponse } from './protocol';
+
+export function isExtensionPageSender(
+  sender: { tab?: unknown; url?: string },
+  extensionRoot: string,
+): boolean {
+  return (
+    sender.tab === undefined &&
+    typeof sender.url === 'string' &&
+    sender.url.startsWith(extensionRoot)
+  );
+}
+
+function withoutToken(session: Session): PublicSession {
+  return {
+    userId: session.userId,
+    username: session.username,
+    email: session.email,
+    expiresAt: session.expiresAt,
+    role: session.role,
+  };
+}
+
+function publicAuthResult(
+  result: AuthResult<Session>,
+): AuthResult<PublicSession> {
+  if (!result.ok) {
+    return result;
+  }
+  return { ok: true, value: withoutToken(result.value) };
+}
+
+/** Handle a popup auth message. Unknown messages are ignored. */
+export async function handleAuthMessage(
+  auth: AuthClient,
+  message: unknown,
+): Promise<AuthResponse> {
+  if (isAuthSignInRequest(message)) {
+    return publicAuthResult(
+      await auth.signIn(message.username, message.password),
+    );
+  }
+
+  if (isAuthSignUpRequest(message)) {
+    return publicAuthResult(
+      await auth.signUp(message.username, message.email, message.password),
+    );
+  }
+
+  if (isAuthSignOutRequest(message)) {
+    await auth.signOut();
+    return undefined;
+  }
+
+  if (isAuthGetSessionRequest(message)) {
+    const session = await auth.getSession();
+    return session ? withoutToken(session) : null;
+  }
+
+  return undefined;
+}
+
+/** Handle a content-script message. Unknown messages are ignored. */
+export async function handleMessage(
+  provider: TranslationProvider,
+  message: unknown,
+): Promise<ProviderResponse> {
+  if (isGetRegionsRequest(message)) {
+    return provider.getRegions(message.illustId);
+  }
+
+  if (isGetTranslationsRequest(message)) {
+    return provider.getTranslations(message.illustId, message.regionId);
+  }
+
+  if (isRateRequest(message)) {
+    return provider.rate(message.candidateId, message.value);
+  }
+
+  if (isSubmitRequest(message)) {
+    return provider.submit(message.draft);
+  }
+
+  if (isDeleteRegionRequest(message)) {
+    return provider.deleteRegion(message.illustId, message.regionId);
+  }
+
+  if (isDeleteCandidateRequest(message)) {
+    return provider.deleteCandidate(message.candidateId);
+  }
+
+  if (isRestrictUserRequest(message)) {
+    return provider.restrictUser(message.userId, message.kind);
+  }
+
+  return undefined;
+}

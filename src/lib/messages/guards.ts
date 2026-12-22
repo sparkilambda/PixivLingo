@@ -1,0 +1,188 @@
+import { isRecord, oneOf, parseNormalizedBox } from '../guards';
+import {
+  MODERATION_FLAGS,
+  RESTRICTION_KINDS,
+  type ModerationFlag,
+  type RestrictionKind,
+  type TranslationDraft,
+} from '../types';
+import type {
+  AuthGetSessionRequest,
+  AuthSignInRequest,
+  AuthSignOutRequest,
+  AuthSignUpRequest,
+  DeleteCandidateRequest,
+  DeleteRegionRequest,
+  GetRegionsRequest,
+  GetTranslationsRequest,
+  RateRequest,
+  RestrictUserRequest,
+  SubmitRequest,
+} from './protocol';
+
+export function isGetRegionsRequest(
+  message: unknown,
+): message is GetRegionsRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return message.type === 'getRegions' && typeof message.illustId === 'string';
+}
+
+export function isGetTranslationsRequest(
+  message: unknown,
+): message is GetTranslationsRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return (
+    message.type === 'getTranslations' &&
+    typeof message.illustId === 'string' &&
+    typeof message.regionId === 'string'
+  );
+}
+
+export function isAuthSignInRequest(
+  message: unknown,
+): message is AuthSignInRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return (
+    message.type === 'authSignIn' &&
+    typeof message.username === 'string' &&
+    typeof message.password === 'string'
+  );
+}
+
+export function isAuthSignUpRequest(
+  message: unknown,
+): message is AuthSignUpRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return (
+    message.type === 'authSignUp' &&
+    typeof message.username === 'string' &&
+    typeof message.email === 'string' &&
+    typeof message.password === 'string'
+  );
+}
+
+export function isAuthSignOutRequest(
+  message: unknown,
+): message is AuthSignOutRequest {
+  return isRecord(message) && message.type === 'authSignOut';
+}
+
+export function isAuthGetSessionRequest(
+  message: unknown,
+): message is AuthGetSessionRequest {
+  return isRecord(message) && message.type === 'authGetSession';
+}
+
+function isModerationFlag(value: unknown): value is ModerationFlag {
+  return oneOf(MODERATION_FLAGS, value);
+}
+
+function isFlags(value: unknown): value is ModerationFlag[] {
+  return Array.isArray(value) && value.every(isModerationFlag);
+}
+
+function isTranslationDraft(value: unknown): value is TranslationDraft {
+  if (!isRecord(value) || !isFlags(value.flags)) {
+    return false;
+  }
+
+  if (value.kind === 'region') {
+    if (
+      typeof value.illustId !== 'string' ||
+      typeof value.pageIndex !== 'number' ||
+      parseNormalizedBox(value.box) === null ||
+      typeof value.original !== 'string'
+    ) {
+      return false;
+    }
+    return value.translation === undefined;
+  }
+
+  if (value.kind === 'translation') {
+    return (
+      typeof value.illustId === 'string' &&
+      typeof value.regionId === 'string' &&
+      typeof value.language === 'string' &&
+      typeof value.text === 'string'
+    );
+  }
+
+  return false;
+}
+
+export function isSubmitRequest(message: unknown): message is SubmitRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return message.type === 'submit' && isTranslationDraft(message.draft);
+}
+
+export function isRateRequest(message: unknown): message is RateRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return (
+    message.type === 'rate' &&
+    typeof message.candidateId === 'string' &&
+    (message.value === 1 || message.value === -1 || message.value === null)
+  );
+}
+
+function isRestrictionKind(value: unknown): value is RestrictionKind {
+  return oneOf(RESTRICTION_KINDS, value);
+}
+
+export function isDeleteRegionRequest(
+  message: unknown,
+): message is DeleteRegionRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return (
+    message.type === 'deleteRegion' &&
+    typeof message.illustId === 'string' &&
+    typeof message.regionId === 'string'
+  );
+}
+
+export function isDeleteCandidateRequest(
+  message: unknown,
+): message is DeleteCandidateRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return (
+    message.type === 'deleteCandidate' &&
+    typeof message.candidateId === 'string'
+  );
+}
+
+export function isRestrictUserRequest(
+  message: unknown,
+): message is RestrictUserRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return (
+    message.type === 'restrictUser' &&
+    typeof message.userId === 'string' &&
+    (message.kind === null || isRestrictionKind(message.kind))
+  );
+}

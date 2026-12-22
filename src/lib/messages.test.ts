@@ -266,9 +266,10 @@ describe('handleMessage', () => {
 
   it('returns unavailable when a region read throws', async () => {
     const failing = {
-      getRegions: async () => {
-        throw new Error('down');
-      },
+      getRegions: async () => ({
+        ok: false as const,
+        error: 'unavailable' as const,
+      }),
     } as unknown as MockProvider;
 
     expect(
@@ -360,11 +361,14 @@ describe('handleMessage', () => {
       text: 'Hi',
       flags: [],
     });
+    if (!submitted.ok) {
+      throw new Error(submitted.error);
+    }
 
     expect(
       await handleMessage(mock, {
         type: 'deleteCandidate',
-        candidateId: submitted.candidateId,
+        candidateId: submitted.value.candidateId,
       }),
     ).toEqual({ ok: true });
   });

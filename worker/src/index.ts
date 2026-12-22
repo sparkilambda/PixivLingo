@@ -24,7 +24,14 @@ export async function handleRequest(
   request: Request,
   env: Env,
 ): Promise<Response> {
-  return withCors(await routeRequest(request, env));
+  try {
+    return withCors(await routeRequest(request, env));
+  } catch (caught) {
+    if (caught instanceof URIError) {
+      return withCors(error('bad_request', 400));
+    }
+    return withCors(error('internal', 500));
+  }
 }
 
 async function routeRequest(request: Request, env: Env): Promise<Response> {

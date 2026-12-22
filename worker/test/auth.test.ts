@@ -44,6 +44,7 @@ async function signUp(
 describe('auth API', () => {
   beforeEach(async () => {
     await workerEnv.DB.batch([
+      workerEnv.DB.prepare('DELETE FROM vote_writes'),
       workerEnv.DB.prepare('DELETE FROM votes'),
       workerEnv.DB.prepare('DELETE FROM moderation_actions'),
       workerEnv.DB.prepare('DELETE FROM sessions'),
@@ -192,6 +193,31 @@ describe('auth API', () => {
       .bind('reader')
       .first<{ failures: number; locked_until: string | null }>();
     expect(row).toEqual({ failures: 1, locked_until: null });
+  });
+
+  it('locks the username when failed sign-ins arrive together', async () => {
+    expect((await signUp()).status).toBe(200);
+
+    const attempts = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        postJson('/v1/auth/sign-in', {
+          username: 'reader',
+          password: 'wrong horse!!',
+        }),
+      ),
+    );
+    expect(
+      attempts.every(
+        (response) => response.status === 401 || response.status === 429,
+      ),
+    ).toBe(true);
+
+    const locked = await postJson('/v1/auth/sign-in', {
+      username: 'reader',
+      password: PASSWORD,
+    });
+    expect(locked.status).toBe(429);
+    expect(((await locked.json()) as { error: string }).error).toBe('locked');
   });
 
   it('rejects an account row without a username and password hash', async () => {

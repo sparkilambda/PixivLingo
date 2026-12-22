@@ -54,6 +54,17 @@ describe('worker health', () => {
     );
   });
 
+  it('returns JSON and CORS headers for a malformed path', async () => {
+    const response = await worker.fetch(
+      new Request('https://example.com/v1/illusts/%zz/regions'),
+      workerEnv,
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'bad_request' });
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+  });
+
   it('adds CORS headers to a health response', async () => {
     const response = await worker.fetch(
       new Request('https://example.com/health'),

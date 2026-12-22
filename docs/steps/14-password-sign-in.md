@@ -9,7 +9,7 @@
 - The username is 3 to 32 characters of `a-z`, `0-9`, and `_`. The username field shows lowercase as you type. The email is required, lowercased, and unique, and it is not verified. A password is 6 to 128 characters.
 - Passwords are hashed with PBKDF2-SHA256 through Web Crypto: 100,000 iterations, a per-user salt, and the iteration count stored with the hash. That count is the highest the runtime accepts. It is below the usual recommendation. [ADR 0010](../adr/0010-password-sign-in.md) records that as technical debt, paid down when a mail provider is added.
 - A wrong username or password returns the same message. After 5 failed sign-ins, that username is locked for 15 minutes.
-- The session stores the username and still stores the email. A stored session without a username is ignored. `local:pendingSignIn` is removed. Create-account fields are kept in `session:accountDraft` until sign-up or until the browser closes, because the popup closes when it loses focus.
+- The session stores the username and still stores the email. A stored session without a username is ignored. `local:pendingSignIn` is removed. Sign-in and create-account fields are kept in `session:accountDraft` until sign-in, sign-up, sign-out, or the browser closes, because the popup closes when it loses focus.
 - The migration deletes every existing account, session, vote, and moderation action. It rebuilds `users` so `username` and `password_hash` are required, adds `sign_in_failures`, and drops `login_codes`. Regions and translations stay. `MAIL_SENDER` and `AUTH_SECRET` are removed.
 - `pnpm api:hash-password` prints the SQL an operator runs to set a new password. The password is read from stdin, not from the command line.
 
@@ -26,7 +26,7 @@
 
 1. `pnpm build`. Open `chrome://extensions`, enable Developer mode, and choose **Load unpacked**. Select `.output/chrome-mv3`.
 2. Open the popup. **Account** should show username and password fields, **Sign in**, **Create account**, and a line that a forgotten password is reset by the operator. There should be no email-code field.
-3. Choose **Create account**. Type a username with capitals. The field should show it in lowercase as you type. Enter an email, a password of at least 6 characters, and the same password again. Close the popup and open it again. The create-account fields should still be filled. They stay until the account is created or the browser closes. Submit. The popup should say **Signed in as** that username.
+3. Type a username with capitals and a password. The username should show in lowercase as you type. Close the popup and open it again. The sign-in fields should still be filled. They stay until you sign in or the browser closes. Choose **Create account**. Enter an email, a password of at least 6 characters, and the same password again. Close the popup and open it again. The create-account fields should still be filled. They stay until the account is created or the browser closes. Submit. The popup should say **Signed in as** that username.
 4. Close the popup and open it again. You should still be signed in. There is no saved "waiting for a code" state.
 5. **Sign out**. Sign in again with the same username in a different case and the same password. That should succeed.
 6. Sign out. Sign in with the right username and a wrong password. The popup should say the username or password is wrong. It should not say which one.
@@ -64,7 +64,7 @@
 1. `pnpm build:firefox`.
 2. Open `about:debugging#/runtime/this-firefox`.
 3. Choose **Load Temporary Add-on** and select `.output/firefox-mv2/manifest.json`.
-4. Repeat the Chrome checks: create an account, stay signed in after reopening the popup, sign in with a different case, reject a wrong password, a taken username, a taken email, and a mismatched confirmation, and confirm Disabled draws nothing.
+4. Repeat the Chrome checks: keep sign-in and create-account fields after reopening the popup, create an account, stay signed in after reopening the popup, sign in with a different case, reject a wrong password, a taken username, a taken email, and a mismatched confirmation, and confirm Disabled draws nothing.
 5. Firefox may warn that the add-on has no extension id, and the production build logs a data-collection warning. Temporary loading should still succeed.
 
 ## Pixiv URLs

@@ -267,6 +267,7 @@ describe('App', () => {
 
     await vi.waitFor(async () => {
       expect(await accountDraftItem.getValue()).toEqual({
+        form: 'sign-up',
         username: 'reader',
         email: 'reader@example.com',
         password: 'horses',
@@ -287,6 +288,34 @@ describe('App', () => {
       'value',
       'horses',
     );
+  });
+
+  it('restores the sign-in fields after the popup closes', async () => {
+    const { unmount } = render(<App />);
+    fireEvent.change(await screen.findByLabelText('Username'), {
+      target: { value: 'ReaDer' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'horses' },
+    });
+
+    await vi.waitFor(async () => {
+      expect(await accountDraftItem.getValue()).toEqual({
+        form: 'sign-in',
+        username: 'reader',
+        email: '',
+        password: 'horses',
+        confirmPassword: '',
+      });
+    });
+
+    unmount();
+    render(<App />);
+
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy();
+    expect(screen.getByLabelText('Username')).toHaveProperty('value', 'reader');
+    expect(screen.getByLabelText('Password')).toHaveProperty('value', 'horses');
+    expect(screen.queryByLabelText('Email')).toBeNull();
   });
 
   it('does not submit a sign-up when the passwords differ', async () => {

@@ -32,7 +32,10 @@ export type Session = {
   role: Role;
 };
 
+export type AccountForm = 'sign-in' | 'sign-up';
+
 export type AccountDraft = {
+  form: AccountForm;
   username: string;
   email: string;
   password: string;
@@ -121,12 +124,31 @@ export function parseAccountDraft(value: unknown): AccountDraft | null {
     return null;
   }
 
+  const form = parseAccountForm(
+    record.form,
+    record.email,
+    record.confirmPassword,
+  );
+
   return {
+    form,
     username: record.username.toLowerCase(),
     email: record.email,
     password: record.password,
     confirmPassword: record.confirmPassword,
   };
+}
+
+function parseAccountForm(
+  form: unknown,
+  email: string,
+  confirmPassword: string,
+): AccountForm {
+  if (form === 'sign-in' || form === 'sign-up') {
+    return form;
+  }
+
+  return email.length > 0 || confirmPassword.length > 0 ? 'sign-up' : 'sign-in';
 }
 
 export function parseSession(value: unknown): Session | null {

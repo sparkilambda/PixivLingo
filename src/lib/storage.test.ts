@@ -186,8 +186,9 @@ describe('settings storage', () => {
     expect(await getSession()).toBeNull();
   });
 
-  it('keeps a create-account draft and drops a malformed one', async () => {
+  it('keeps a sign-in or create-account draft and drops a malformed one', async () => {
     await accountDraftItem.setValue({
+      form: 'sign-up',
       username: 'Reader',
       email: 'reader@example.com',
       password: 'horses',
@@ -195,10 +196,25 @@ describe('settings storage', () => {
     });
 
     expect(await getAccountDraft()).toEqual({
+      form: 'sign-up',
       username: 'reader',
       email: 'reader@example.com',
       password: 'horses',
       confirmPassword: 'horses',
+    });
+
+    await storage.setItem('session:accountDraft', {
+      username: 'Reader',
+      email: '',
+      password: 'horses',
+      confirmPassword: '',
+    });
+    expect(await getAccountDraft()).toEqual({
+      form: 'sign-in',
+      username: 'reader',
+      email: '',
+      password: 'horses',
+      confirmPassword: '',
     });
 
     await storage.setItem('session:accountDraft', { username: 'reader' });

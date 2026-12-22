@@ -21,6 +21,7 @@ import {
   languagesItem,
   modeItem,
   providerSourceItem,
+  type AccountForm,
   type LanguageCode,
   type Mode,
   type ProviderSource,
@@ -50,8 +51,6 @@ const AUTH_ERRORS: Record<AuthErrorCode, string> = {
   unauthorized: 'Sign in again.',
   unavailable: 'Could not reach the sign-in server.',
 };
-
-type AccountForm = 'sign-in' | 'sign-up';
 
 function languageLabel(code: LanguageCode): string {
   return LANGUAGES.find((language) => language.code === code)?.label ?? code;
@@ -105,7 +104,7 @@ export default function App() {
         );
         setSession(storedSession);
         if (!storedSession && draft) {
-          setAccountForm('sign-up');
+          setAccountForm(draft.form);
           setUsername(draft.username);
           setEmail(draft.email);
           setPassword(draft.password);
@@ -124,9 +123,6 @@ export default function App() {
     if (!accountReady || session) {
       return;
     }
-    if (accountForm !== 'sign-up') {
-      return;
-    }
 
     const empty =
       username.length === 0 &&
@@ -134,7 +130,9 @@ export default function App() {
       password.length === 0 &&
       confirmPassword.length === 0;
     void accountDraftItem.setValue(
-      empty ? null : { username, email, password, confirmPassword },
+      empty
+        ? null
+        : { form: accountForm, username, email, password, confirmPassword },
     );
   }, [
     accountReady,

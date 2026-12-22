@@ -69,7 +69,7 @@ Disabled controls use reduced opacity and `cursor: default`. Every interactive e
 
 ## Icon
 
-The extension icon is a white lowercase "p" whose bowl is a speech bubble, on an indigo rounded square. The tile uses `#4338ca`, the light-theme accent, and keeps that color in dark mode.
+The extension icon is a white lowercase "p" whose bowl is a speech bubble with a very round right side, and whose descending leg is the bubble's short tail, on an indigo rounded square. Small dents mark where the bowl meets the flatter top and where the tail joins the bowl. The tile uses `#4338ca`, the light-theme accent, and keeps that color in dark mode.
 
 - Source: [`assets/icon.svg`](../assets/icon.svg). The 16px toolbar size uses [`assets/icon-16.svg`](../assets/icon-16.svg), which drops the text lines and thickens the stroke.
 - PNGs: `public/icon/16.png`, `32.png`, `48.png`, and `128.png`. WXT copies them into the manifest `icons` map.

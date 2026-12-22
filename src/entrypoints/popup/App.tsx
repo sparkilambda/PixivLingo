@@ -133,7 +133,7 @@ export default function App() {
 
   if (mode === null || languages === null || session === undefined) {
     return (
-      <main className="w-80 bg-pl-surface p-4 text-pl-text">
+      <main className="w-80 max-w-full overflow-x-hidden bg-pl-surface p-4 text-pl-text">
         <h1 className="text-lg font-semibold">PixivLingo</h1>
       </main>
     );
@@ -199,7 +199,7 @@ export default function App() {
   };
 
   return (
-    <main className="w-80 bg-pl-surface p-4 text-pl-text">
+    <main className="w-80 max-w-full overflow-x-hidden bg-pl-surface p-4 text-pl-text">
       <h1 className="text-lg font-semibold">PixivLingo</h1>
       <ModeSection
         mode={mode}

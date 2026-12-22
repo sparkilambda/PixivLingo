@@ -4,6 +4,21 @@ import { createShadowRootUi } from 'wxt/utils/content-script-ui/shadow-root';
 import { Overlay, type OverlayProps } from './Overlay';
 
 export const OVERLAY_HOST_NAME = 'pixiv-lingo-overlay';
+export const OVERLAY_Z_INDEX = 2_147_483_646;
+
+// WXT resets the shadow host with `:host { all: initial !important }`, which
+// drops the inline z-index that `createShadowRootUi` writes. Pixiv's manga
+// reader is `position: fixed; z-index: 12`, so the host has to restore its
+// stacking from inside the shadow tree, where `!important` can beat that reset.
+const OVERLAY_HOST_CSS = `:host {
+  position: relative !important;
+  z-index: ${OVERLAY_Z_INDEX} !important;
+  display: block !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+}`;
 
 export type OverlayHandle = {
   update: (state: OverlayProps) => void;
@@ -23,7 +38,8 @@ export async function mountOverlay(
   const ui = await createShadowRootUi<MountedOverlay>(ctx, {
     name: OVERLAY_HOST_NAME,
     position: 'modal',
-    zIndex: 2_147_483_646,
+    zIndex: OVERLAY_Z_INDEX,
+    css: OVERLAY_HOST_CSS,
     onMount(uiContainer, _shadow, shadowHost) {
       shadowHost.style.pointerEvents = 'none';
       uiContainer.style.pointerEvents = 'none';

@@ -1,6 +1,11 @@
 import { isRecord, parseNormalizedBox } from '../../src/lib/guards';
 import { isLanguageCode } from '../../src/lib/languages';
-import { MODERATION_FLAGS, type NormalizedBox } from '../../src/lib/types';
+import { LONG_TEXT_LIMIT } from '../../src/lib/moderation';
+import {
+  MODERATION_FLAGS,
+  type ModerationFlag,
+  type NormalizedBox,
+} from '../../src/lib/types';
 import type { SessionUser } from './auth';
 import { randomId } from './crypto';
 import type { Env } from './env';
@@ -26,6 +31,26 @@ function parseFlags(value: unknown): string[] | null {
     }
   }
   return flags;
+}
+
+function mergeFlags(
+  clientFlags: string[],
+  text: string,
+  kind: 'region' | 'translation',
+): ModerationFlag[] {
+  const flags = new Set<ModerationFlag>();
+  for (const flag of MODERATION_FLAGS) {
+    if (clientFlags.includes(flag)) {
+      flags.add(flag);
+    }
+  }
+  if (text.length > LONG_TEXT_LIMIT) {
+    flags.add('long_text');
+  }
+  if (kind === 'region') {
+    flags.add('no_translation');
+  }
+  return MODERATION_FLAGS.filter((flag) => flags.has(flag));
 }
 
 function parseText(value: unknown): string | null {
@@ -133,7 +158,7 @@ export async function createRegion(
       original,
       nowIso(),
       user.id,
-      JSON.stringify(flags),
+      JSON.stringify(mergeFlags(flags, original, 'region')),
     )
     .run();
 
@@ -188,7 +213,7 @@ export async function createTranslation(
       text,
       user.id,
       nowIso(),
-      JSON.stringify(flags),
+      JSON.stringify(mergeFlags(flags, text, 'translation')),
     )
     .run();
 

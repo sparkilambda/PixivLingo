@@ -42,3 +42,7 @@ This record covers the write routes, the flag set and how it is stored, and the 
 - A flags table was rejected because a JSON column is enough until a review UI exists.
 - In-memory Mock submissions were rejected because a refetch after a worker restart would lose the new region.
 - Requiring Remote for every submit was rejected so Mock and Playwright can exercise the overlay without a Worker.
+
+## Addendum (2026-12-22)
+
+Step 20 makes the Worker compute `no_translation` and `long_text` itself, using the 300-character limit from `src/lib/moderation.ts`. A region submit always stores `no_translation`. Either submit stores `long_text` when the trimmed text is longer than 300 characters. Those server flags are merged with the known flags the client sent. `duplicate` is still client-computed. GET routes still do not return flags.

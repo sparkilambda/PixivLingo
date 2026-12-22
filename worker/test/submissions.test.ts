@@ -272,6 +272,43 @@ describe('submissions API', () => {
 
     expect(created.status).toBe(201);
     const flags: unknown = JSON.parse(row?.flags ?? '[]');
-    expect(flags).toEqual(['long_text', 'duplicate']);
+    expect(flags).toEqual(['long_text', 'no_translation', 'duplicate']);
+  });
+
+  it('adds no_translation and long_text even when the client omits them', async () => {
+    const original = `あ${'い'.repeat(300)}`;
+    const created = await postJson('/v1/illusts/333/regions', {
+      pageIndex: 0,
+      box: { x: 0.1, y: 0.6, width: 0.2, height: 0.1 },
+      original,
+      flags: [],
+    });
+    const body = readRecord(await readJson(created));
+    const regionId = readString(body.regionId);
+    const region = await workerEnv.DB.prepare(
+      `SELECT flags FROM regions WHERE id = ?`,
+    )
+      .bind(regionId)
+      .first<{ flags: string }>();
+
+    expect(created.status).toBe(201);
+    expect(JSON.parse(region?.flags ?? '[]')).toEqual([
+      'long_text',
+      'no_translation',
+    ]);
+
+    const translated = await postJson(
+      `/v1/illusts/333/regions/${regionId}/translations`,
+      { language: 'en', text: `A${'b'.repeat(300)}`, flags: [] },
+    );
+    const translatedBody = readRecord(await readJson(translated));
+    const candidate = await workerEnv.DB.prepare(
+      `SELECT flags FROM candidates WHERE id = ?`,
+    )
+      .bind(readString(translatedBody.candidateId))
+      .first<{ flags: string }>();
+
+    expect(translated.status).toBe(201);
+    expect(JSON.parse(candidate?.flags ?? '[]')).toEqual(['long_text']);
   });
 });

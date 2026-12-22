@@ -30,8 +30,8 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 | [21 User profiles](#21-user-profiles)                                           | `step/21-user-profiles`       | Done    |
 | [22 Display names](#22-display-names)                                           | `step/22-display-names`       | Done    |
 | [23 Extension icon](#23-extension-icon)                                         | `step/23-icon`                | Done    |
-| [24 Landing page](#24-landing-page)                                             | `step/24-landing-page`        | Planned |
-| [25 Release prep](#25-release-prep)                                             | `step/25-release`             | Planned |
+| [24 Test builds](#24-test-builds)                                               | `step/24-test-builds`         | Planned |
+| [25 Landing page](#25-landing-page)                                             | `step/25-landing-page`        | Planned |
 
 ## 00 Bootstrap
 
@@ -348,32 +348,40 @@ A signed-in user can pick a public display name. Until they do, translations sho
 
 ## 23 Extension icon
 
-The extension has an icon in the toolbar, the store listing, and the popup.
+The extension has an icon in the toolbar, the store listing, and the popup. Step 24 packages those icons into the tester builds.
 
 **Acceptance**
 
 - An SVG source and PNG sizes 16, 32, 48, and 128, wired through WXT.
 - The popup header uses the same icon.
 
-## 24 Landing page
+## 24 Test builds
 
-A public site on GitHub Pages introduces the extension and hosts the privacy policy the stores will link to.
+Limited tester packages for Chrome and Firefox. No new product behavior. Icons come from step 23. The privacy policy lives in the repo until the landing page republishes it. Distribution choices are [ADR 0012](adr/0012-test-distribution.md).
+
+**Acceptance**
+
+- The extension version comes from `package.json`. This step sets it to `0.1.0`. WXT copies that value into both manifests.
+- `WXT_RELEASE_CHANNEL=beta` is a compile-time flag. A beta build names the extension `PixivLingo BETA` and adds `THIS EXTENSION IS FOR BETA TESTING` to the description. Output goes to `.output/chrome-mv3-beta` and `.output/firefox-mv2-beta`, so a beta build does not overwrite a production folder.
+- `pnpm build:beta`, `pnpm build:beta:firefox`, `pnpm zip:beta`, and `pnpm zip:beta:firefox` exist. Beta builds fail when `WXT_API_BASE_URL` is unset, the same as production builds.
+- The Firefox manifest sets `browser_specific_settings.gecko`: an add-on id (a different id for beta than for the future public listing), `strict_min_version`, and `data_collection_permissions` that match what the extension sends.
+- `pnpm check:bundle` also fails when a beta output folder contains the fixture marker. Unit tests cover the beta name, description, and output folder.
+- Beta builds talk to the staging Worker. The step guide covers deploying and migrating that Worker. Release instructions do not use the local `http://localhost:8787` default.
+- [docs/PRIVACY.md](PRIVACY.md) matches what the extension stores and sends, including the stored email address, password hashes, and display names. Chrome uses the GitHub URL of that file. The repository must be public for that URL to open.
+- [docs/STORE.md](STORE.md) has the short and long store descriptions, the single-purpose statement, permission justifications, Chrome data-use disclosures, Firefox data-collection answers, and the fields still pasted in by hand.
+- The step guide lists the Chrome private-listing upload and the Firefox unlisted signing. Chrome testers install from the private store URL. Firefox testers install a signed `.xpi` and reinstall each new version. Each new tester build needs a higher version number.
+
+## 25 Landing page
+
+A public site on GitHub Pages introduces the extension and hosts the privacy policy the stores will link to. This step also covers the public store launch. Icons come from step 23. The privacy policy and store copy come from step 24.
 
 **Acceptance**
 
 - A static `site/` (plain HTML and CSS, no new framework) deploys with a GitHub Actions Pages workflow on `*.github.io`.
-- The site has the pitch, screenshots without Pixiv images, install links (placeholders until the store listing exists), and a **privacy policy** page.
+- The site has the pitch, screenshots without Pixiv images, install links that point at the real store listings, and a **privacy policy** page that republishes [docs/PRIVACY.md](PRIVACY.md).
 - Screenshots do not re-host Pixiv images.
-
-## 25 Release prep
-
-Store packaging. No new product behavior. Icons come from step 23. The privacy policy comes from step 24.
-
-**Acceptance**
-
-- A short store description, and a privacy policy that matches what the extension actually stores and sends, including the stored email address, password hashes, and display names.
-- Chrome and Firefox packages build with a version number.
-- The step guide lists the store fields you still have to paste in by hand.
+- Public Chrome and Firefox packages build against the production Worker.
+- The step guide covers switching the Chrome listing to public and submitting a listed Firefox add-on.
 
 ## Future
 
@@ -425,7 +433,9 @@ Not scheduled. Do not open a branch for these.
 - Theme-specific extension icons, including Firefox `theme_icons`.
 - A dimmed toolbar icon while the extension is in Disabled mode.
 - A badge on the toolbar icon for development builds.
-- Store screenshots.
+- Store screenshots. The landing page may pick them up.
+- Automated store upload from CI.
+- A self-hosted Firefox update manifest for tester builds.
 
 ## Open items
 

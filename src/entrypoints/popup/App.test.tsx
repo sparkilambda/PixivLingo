@@ -28,6 +28,9 @@ describe('App', () => {
     fakeBrowser.reset();
     vi.stubEnv('WXT_API_BASE_URL', '');
     vi.spyOn(browser.runtime, 'sendMessage').mockResolvedValue(undefined);
+    vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(
+      () => undefined,
+    );
   });
 
   afterEach(() => {
@@ -339,9 +342,14 @@ describe('App', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
-    expect(
-      await screen.findByText('Those passwords do not match.'),
-    ).toBeTruthy();
+    const error = await screen.findByText('Those passwords do not match.');
+    expect(error).toBeTruthy();
+    await vi.waitFor(() => {
+      expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
+      expect(
+        vi.mocked(HTMLElement.prototype.scrollIntoView).mock.instances,
+      ).toContain(error);
+    });
     expect(sendMessage).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: 'authSignUp' }),
     );
@@ -370,8 +378,15 @@ describe('App', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    expect(
-      await screen.findByText('That username or password is wrong.'),
-    ).toBeTruthy();
+    const error = await screen.findByText(
+      'That username or password is wrong.',
+    );
+    expect(error).toBeTruthy();
+    await vi.waitFor(() => {
+      expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
+      expect(
+        vi.mocked(HTMLElement.prototype.scrollIntoView).mock.instances,
+      ).toContain(error);
+    });
   });
 });

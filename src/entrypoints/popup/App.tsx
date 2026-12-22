@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { hasApi } from '../../lib/api';
 import type { AuthErrorCode } from '../../lib/auth';
 import {
@@ -73,6 +73,7 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
   const [accountReady, setAccountReady] = useState(false);
+  const authErrorRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -143,6 +144,13 @@ export default function App() {
     password,
     confirmPassword,
   ]);
+
+  useLayoutEffect(() => {
+    if (!authError) {
+      return;
+    }
+    authErrorRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [authError]);
 
   if (
     mode === null ||
@@ -529,7 +537,9 @@ export default function App() {
           </form>
         )}
         {authError ? (
-          <p className="mt-2 text-xs text-red-700">{authError}</p>
+          <p ref={authErrorRef} className="mt-2 text-xs text-red-700">
+            {authError}
+          </p>
         ) : null}
       </fieldset>
       <label className="mt-4 flex items-center gap-2 text-sm">

@@ -8,7 +8,7 @@
 - Email codes are gone. The popup Account section has **Sign in** and **Create account**. Sign-up takes a username, an email, and a password. No mail is sent. See [ADR 0010](../adr/0010-password-sign-in.md).
 - The username is 3 to 32 characters of `a-z`, `0-9`, and `_`. The username field shows lowercase as you type. The email is required, lowercased, and unique, and it is not verified. A password is 6 to 128 characters.
 - Passwords are hashed with PBKDF2-SHA256 through Web Crypto: 100,000 iterations, a per-user salt, and the iteration count stored with the hash. That count is the highest the runtime accepts. It is below the usual recommendation. [ADR 0010](../adr/0010-password-sign-in.md) records that as technical debt, paid down when a mail provider is added.
-- A wrong username or password returns the same message. After 5 failed sign-ins, that username is locked for 15 minutes.
+- A wrong username or password returns the same message. After 5 failed sign-ins, that username is locked for 15 minutes. A sign-in or sign-up error scrolls into view.
 - The session stores the username and still stores the email. A stored session without a username is ignored. `local:pendingSignIn` is removed. Sign-in and create-account fields are kept in `session:accountDraft` until sign-in, sign-up, sign-out, or the browser closes, because the popup closes when it loses focus.
 - The migration deletes every existing account, session, vote, and moderation action. It rebuilds `users` so `username` and `password_hash` are required, adds `sign_in_failures`, and drops `login_codes`. Regions and translations stay. `MAIL_SENDER` and `AUTH_SECRET` are removed.
 - `pnpm api:hash-password` prints the SQL an operator runs to set a new password. The password is read from stdin, not from the command line.
@@ -29,9 +29,9 @@
 3. Type a username with capitals and a password. The username should show in lowercase as you type. Close the popup and open it again. The sign-in fields should still be filled. They stay until you sign in or the browser closes. Choose **Create account**. Enter an email, a password of at least 6 characters, and the same password again. Close the popup and open it again. The create-account fields should still be filled. They stay until the account is created or the browser closes. Submit. The popup should say **Signed in as** that username.
 4. Close the popup and open it again. You should still be signed in. There is no saved "waiting for a code" state.
 5. **Sign out**. Sign in again with the same username in a different case and the same password. That should succeed.
-6. Sign out. Sign in with the right username and a wrong password. The popup should say the username or password is wrong. It should not say which one.
+6. Sign out. Sign in with the right username and a wrong password. The popup should say the username or password is wrong, and it should scroll to that message. It should not say which one.
 7. Choose **Create account** and reuse the username with a different email. The popup should say the username is taken. Reuse the email with a different username. The popup should say the email is already used.
-8. On **Create account**, type two different passwords. The popup should say those passwords do not match, and you should stay signed out.
+8. On **Create account**, type two different passwords. The popup should say those passwords do not match, scroll to that message, and you should stay signed out.
 9. Sign in with the wrong password five times, then try the right password. The popup should say there were too many attempts and to try again in 15 minutes. Wait, or clear the lock locally:
 
    ```sh

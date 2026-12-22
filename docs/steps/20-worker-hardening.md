@@ -1,7 +1,7 @@
 # Step 20: Worker hardening
 
 - Branch: `step/20-worker-hardening`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

@@ -251,13 +251,17 @@ The popup is easier to scan. Languages are an ordered list the user can search, 
 
 ## 17 Region panel polish
 
-The Translation click panel stays readable when a region has many candidates. Errors sit next to the action that caused them.
+The Translation click panel stays readable when a region has many candidates. Errors sit next to the action that caused them. Vote controls, Study controls, and language chips are easier to tell apart.
 
 **Acceptance**
 
-- Each candidate in `TranslationPanel.tsx` is a separated card showing the language tag, author, and score.
-- Pagination shows a fixed page size (for example 3 candidates) with previous and next buttons and "page x of y". The shown translation is always first on page 1. The step 06 ordering is kept.
-- Vote, delete, and sign-in errors appear inside the card that triggered them, not at the top of the panel.
+- Each candidate in `TranslationPanel.tsx` is a separated card showing the language chip, author, and score.
+- Pagination shows a fixed page size of 3 candidates, with Previous and Next buttons and "Page x of y". The shown translation is always first on page 1. The step 06 ordering is kept. The pager appears only when there is more than one page.
+- Vote, delete, moderator, and sign-in errors appear inside the card that triggered them, not at the top of the panel. A region-delete error appears under the panel header.
+- Vote buttons sit in a footer row on the card. They are thumbs-up and thumbs-down icon buttons, and each one shows its count. The labels "Up" and "Down" are gone. The separate `+up −down` text leaves the author line. A pressed vote uses the accent fill. The accessible names stay "Upvote" and "Downvote".
+- In Study, word tiles, the answer area, and the action buttons look different from each other. The answer area is a dashed drop zone with a placeholder. Visible labels mark "Your sentence" and "Word bank". **Check** is the primary action. **Clear** and **Show answer** are secondary. **Close** is a ghost icon button. **Add translation** sits in a separated footer.
+- The language chip uses its own tokens so the pill stays visible in the light theme, with AA contrast for the text. Popup language rows are unchanged.
+- Panel buttons use the shared `.pl-button` variants from [docs/STYLEGUIDE.md](STYLEGUIDE.md). Surfaces do not hard-code hex colors.
 - Study mode still never reveals other translations.
 
 ## 18 Region tags

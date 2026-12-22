@@ -5,7 +5,7 @@
 
 ## Context
 
-[ADR 0009](0009-mail-provider.md) replaced email one-time codes with username and password sign-in. Sign-up still collects an email address, no mail is sent, and an operator resets a forgotten password. Step 14 of [docs/ROADMAP.md](../ROADMAP.md) implements that choice. This record is the API contract and the hashing parameters. It supersedes the auth parts of [ADR 0005](0005-remote-api-and-sessions.md): the `/v1/auth/code` and `/v1/auth/verify` routes, login-code hashing, `MailSender`, `MAIL_SENDER`, `mail_unavailable`, `local:pendingSignIn`, and `AUTH_SECRET`. Sessions, the host permission, and the mock/remote setting in that record still stand.
+[ADR 0009](0009-mail-provider.md) replaced email one-time codes with username and password sign-in. Sign-up still collects an email address, no mail is sent, and an operator resets a forgotten password. Step 14 of [docs/ROADMAP.md](../ROADMAP.md) implements that choice. This record is the API contract and the hashing parameters. It supersedes the auth parts of [ADR 0005](0005-remote-api-and-sessions.md): the `/v1/auth/code` and `/v1/auth/verify` routes, login-code hashing, `MailSender`, `MAIL_SENDER`, `mail_unavailable`, `local:pendingSignIn`, and `AUTH_SECRET`. Sessions and the host permission in that record still stand. The mock/remote setting is superseded by [ADR 0011](0011-remote-only-builds.md).
 
 On 2026-12-21, while planning step 14, the user decided three points that [ADR 0009](0009-mail-provider.md) had left open or the other way: email is unique, PBKDF2 uses 100,000 iterations, and `AUTH_SECRET` is removed.
 

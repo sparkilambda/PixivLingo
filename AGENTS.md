@@ -6,25 +6,30 @@ PixivLingo is a Chrome and Firefox extension that puts translations on Pixiv art
 
 WXT, TypeScript, React, and Tailwind. One codebase builds a Chrome MV3 extension and a Firefox extension. Package manager is pnpm. Tests are Vitest (unit) and Playwright (end to end). Lint and format with ESLint and Prettier.
 
-The backend is Cloudflare Workers with D1, chosen in step 08. The Worker lives in `worker/`. The extension defaults to `MockProvider`. Remote reads need `WXT_API_BASE_URL` and the popup data-source setting. Do not choose a different database, cloud, or auth vendor.
+The backend is Cloudflare Workers with D1, chosen in step 08. The Worker lives in `worker/`. Production builds always use `RemoteProvider` and require `WXT_API_BASE_URL`. Mock stays available for unit tests, e2e, and local review through `WXT_USE_MOCK=true`. Do not choose a different database, cloud, or auth vendor.
 
 ## Commands
 
 These commands are available after `pnpm install`:
 
-| Command                  | Purpose                                             |
-| ------------------------ | --------------------------------------------------- |
-| `pnpm dev`               | Chrome dev build with reload                        |
-| `pnpm dev:firefox`       | Firefox dev build                                   |
-| `pnpm build`             | Production Chrome build (`.output/chrome-mv3`)      |
-| `pnpm build:firefox`     | Production Firefox build (`.output/firefox-mv2`)    |
-| `pnpm test`              | Vitest                                              |
-| `pnpm e2e`               | Playwright against saved fixtures, never live Pixiv |
-| `pnpm lint`              | ESLint                                              |
-| `pnpm typecheck`         | `tsc --noEmit` for the extension and the Worker     |
-| `pnpm api:dev`           | Local Worker on port 8787                           |
-| `pnpm api:migrate:local` | Apply D1 migrations to local Wrangler               |
-| `pnpm api:seed:local`    | Seed local D1 from the fixture posts                |
+| Command                   | Purpose                                                                |
+| ------------------------- | ---------------------------------------------------------------------- |
+| `pnpm dev`                | Chrome dev build with reload                                           |
+| `pnpm dev:firefox`        | Firefox dev build                                                      |
+| `pnpm dev:mock`           | Chrome dev build with fixtures                                         |
+| `pnpm dev:mock:firefox`   | Firefox dev build with fixtures                                        |
+| `pnpm build`              | Production Chrome build (`.output/chrome-mv3`)                         |
+| `pnpm build:firefox`      | Production Firefox build (`.output/firefox-mv2`)                       |
+| `pnpm build:mock`         | Chrome mock build (`.output/chrome-mv3-mock`)                          |
+| `pnpm build:mock:firefox` | Firefox mock build (`.output/firefox-mv2-mock`)                        |
+| `pnpm check:bundle`       | Fail if production output still contains fixtures                      |
+| `pnpm test`               | Vitest                                                                 |
+| `pnpm e2e`                | Playwright against the mock build and saved fixtures, never live Pixiv |
+| `pnpm lint`               | ESLint                                                                 |
+| `pnpm typecheck`          | `tsc --noEmit` for the extension and the Worker                        |
+| `pnpm api:dev`            | Local Worker on port 8787                                              |
+| `pnpm api:migrate:local`  | Apply D1 migrations to local Wrangler                                  |
+| `pnpm api:seed:local`     | Seed local D1 from the fixture posts                                   |
 
 ## Layout
 
@@ -38,6 +43,7 @@ src/
   lib/
     types.ts        Translation, TextRegion, TranslationCandidate, Token
     provider/       TranslationProvider, MockProvider, RemoteProvider
+    build-flags.ts  Compile-time mock or remote data source
     storage.ts      WXT storage for mode, language, session, and local progress
     study/          Minigame interface, word-order game, tokenizer
   fixtures/         Mock posts and saved Pixiv HTML

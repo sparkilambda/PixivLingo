@@ -290,6 +290,31 @@ describe('Overlay', () => {
     expect(shown.getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('shows vote counts on the thumbs buttons', () => {
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+        votes={{ '111-c-en': 1 }}
+        openRegionId="111-r1"
+        onClose={() => undefined}
+        onVote={() => undefined}
+      />,
+    );
+
+    const shown = document.querySelector('.pixiv-lingo-shown');
+    const upvote = shown?.querySelector('[aria-label="Upvote"]');
+    const downvote = shown?.querySelector('[aria-label="Downvote"]');
+    expect(upvote?.textContent).toContain('10');
+    expect(downvote?.textContent).toContain('0');
+    expect(upvote?.getAttribute('aria-pressed')).toBe('true');
+    expect(downvote?.getAttribute('aria-pressed')).toBe('false');
+    expect(upvote?.getAttribute('aria-describedby')).toBeTruthy();
+    expect(downvote?.getAttribute('aria-describedby')).toBeTruthy();
+  });
+
   it('disables votes on a locked candidate', () => {
     render(
       <Overlay

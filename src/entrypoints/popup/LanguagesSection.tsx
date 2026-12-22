@@ -14,15 +14,18 @@ import {
   type LanguageCode,
 } from '../../lib/languages';
 
+const DRAG_SHIFT_X = 8;
+
 type DragState = {
   code: LanguageCode;
   pointerId: number;
-  offsetX: number;
   offsetY: number;
-  x: number;
   y: number;
   width: number;
   height: number;
+  listLeft: number;
+  listTop: number;
+  listBottom: number;
 };
 
 function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
@@ -38,6 +41,24 @@ function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
   return next;
 }
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function DragHandleIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      className="h-4 w-4"
+      fill="currentColor"
+    >
+      <rect x="2" y="5" width="12" height="1.75" rx="0.875" />
+      <rect x="2" y="9.25" width="12" height="1.75" rx="0.875" />
+    </svg>
+  );
+}
+
 function LanguagePill({
   code,
   index,
@@ -45,8 +66,6 @@ function LanguagePill({
   dragging,
   onRemove,
   onPointerDown,
-  onPointerMove,
-  onPointerUp,
   onKeyDown,
 }: {
   code: LanguageCode;
@@ -55,8 +74,6 @@ function LanguagePill({
   dragging: boolean;
   onRemove: () => void;
   onPointerDown: (event: PointerEvent<HTMLButtonElement>) => void;
-  onPointerMove: (event: PointerEvent<HTMLButtonElement>) => void;
-  onPointerUp: (event: PointerEvent<HTMLButtonElement>) => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
 }) {
   const names = languageNames(code);
@@ -70,15 +87,12 @@ function LanguagePill({
     >
       <button
         type="button"
-        className="pl-button pl-button-ghost pl-button-icon shrink-0 cursor-grab touch-none"
+        className="pl-button pl-button-ghost pl-button-icon shrink-0 cursor-grab touch-none text-pl-text-muted"
         aria-label={`Drag ${names.native}`}
         onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
         onKeyDown={onKeyDown}
       >
-        ⋮⋮
+        <DragHandleIcon />
       </button>
       <span className="w-4 shrink-0 text-pl-text-muted">{index + 1}.</span>
       <span className="min-w-0 flex-1 overflow-hidden">
@@ -112,12 +126,18 @@ export function LanguagesSection({
   const [activeIndex, setActiveIndex] = useState(0);
   const [drag, setDrag] = useState<DragState | null>(null);
   const languagesRef = useRef(languages);
+  const onChangeRef = useRef(onChange);
   const dragRef = useRef<DragState | null>(null);
+  const listRef = useRef<HTMLOListElement>(null);
   const listId = 'language-search-results';
 
   useEffect(() => {
     languagesRef.current = languages;
   }, [languages]);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
 
   const results = useMemo(() => {
     return LANGUAGE_CODES.filter(
@@ -150,27 +170,95 @@ export function LanguagesSection({
     onChange(moveItem(languages, index, target));
   };
 
-  const rowIndexFromPoint = (clientY: number): number | null => {
-    const rows = document.querySelectorAll<HTMLElement>('[data-language-row]');
-    for (const row of rows) {
-      const rect = row.getBoundingClientRect();
-      if (clientY >= rect.top && clientY <= rect.bottom) {
-        const index = Number(row.dataset.languageIndex);
-        return Number.isInteger(index) ? index : null;
+  useEffect(() => {
+    const rowIndexFromPoint = (clientY: number): number | null => {
+      const rows = [
+        ...document.querySelectorAll<HTMLElement>('[data-language-row]'),
+      ];
+      if (rows.length === 0) {
+        return null;
       }
-    }
-    return null;
-  };
 
-  const endDrag = () => {
-    dragRef.current = null;
-    setDrag(null);
-  };
+      let nearestIndex: number | null = null;
+      let nearestDistance = Number.POSITIVE_INFINITY;
+      for (const row of rows) {
+        const rect = row.getBoundingClientRect();
+        const index = Number(row.dataset.languageIndex);
+        if (!Number.isInteger(index)) {
+          continue;
+        }
+        if (clientY >= rect.top && clientY <= rect.bottom) {
+          return index;
+        }
+        const distance = Math.abs(clientY - (rect.top + rect.bottom) / 2);
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearestIndex = index;
+        }
+      }
+      return nearestIndex;
+    };
+
+    const onPointerMove = (event: globalThis.PointerEvent) => {
+      const active = dragRef.current;
+      const list = listRef.current;
+      if (!active || !list || active.pointerId !== event.pointerId) {
+        return;
+      }
+
+      const listRect = list.getBoundingClientRect();
+      const nextDrag = {
+        ...active,
+        y: event.clientY,
+        listLeft: listRect.left,
+        listTop: listRect.top,
+        listBottom: listRect.bottom,
+      };
+      dragRef.current = nextDrag;
+      setDrag(nextDrag);
+
+      const current = languagesRef.current;
+      const from = current.indexOf(active.code);
+      const target = rowIndexFromPoint(event.clientY);
+      if (from < 0 || target === null || target === from) {
+        return;
+      }
+      const nextLanguages = moveItem(current, from, target);
+      languagesRef.current = nextLanguages;
+      onChangeRef.current(nextLanguages);
+    };
+
+    const onPointerUp = (event: globalThis.PointerEvent) => {
+      const active = dragRef.current;
+      if (!active || active.pointerId !== event.pointerId) {
+        return;
+      }
+      dragRef.current = null;
+      setDrag(null);
+    };
+
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, []);
+
+  const dragTop = drag
+    ? clamp(
+        drag.y - drag.offsetY,
+        drag.listTop,
+        Math.max(drag.listTop, drag.listBottom - drag.height),
+      )
+    : 0;
 
   return (
     <fieldset className="mt-4 min-w-0">
       <legend className="text-sm font-medium text-pl-text">Languages</legend>
-      <ol className="mt-2 flex min-w-0 flex-col gap-1">
+      <ol ref={listRef} className="mt-2 flex min-w-0 flex-col gap-1">
         {languages.map((code, index) => (
           <LanguagePill
             key={code}
@@ -183,47 +271,27 @@ export function LanguagesSection({
             }}
             onPointerDown={(event) => {
               const row = event.currentTarget.closest('[data-language-row]');
-              if (!(row instanceof HTMLElement)) {
+              const list = listRef.current;
+              if (!(row instanceof HTMLElement) || !list) {
                 return;
               }
+              event.preventDefault();
               const rect = row.getBoundingClientRect();
-              event.currentTarget.setPointerCapture(event.pointerId);
+              const listRect = list.getBoundingClientRect();
               const nextDrag = {
                 code,
                 pointerId: event.pointerId,
-                offsetX: event.clientX - rect.left,
                 offsetY: event.clientY - rect.top,
-                x: event.clientX,
                 y: event.clientY,
                 width: rect.width,
                 height: rect.height,
+                listLeft: listRect.left,
+                listTop: listRect.top,
+                listBottom: listRect.bottom,
               };
               dragRef.current = nextDrag;
               setDrag(nextDrag);
             }}
-            onPointerMove={(event) => {
-              const active = dragRef.current;
-              if (!active || active.pointerId !== event.pointerId) {
-                return;
-              }
-              const nextDrag = {
-                ...active,
-                x: event.clientX,
-                y: event.clientY,
-              };
-              dragRef.current = nextDrag;
-              setDrag(nextDrag);
-              const current = languagesRef.current;
-              const from = current.indexOf(active.code);
-              const target = rowIndexFromPoint(event.clientY);
-              if (from < 0 || target === null || target === from) {
-                return;
-              }
-              const nextLanguages = moveItem(current, from, target);
-              languagesRef.current = nextLanguages;
-              onChange(nextLanguages);
-            }}
-            onPointerUp={endDrag}
             onKeyDown={(event) => {
               if (event.key === 'ArrowUp') {
                 event.preventDefault();
@@ -242,13 +310,15 @@ export function LanguagesSection({
             <div
               className="pointer-events-none fixed z-50 flex items-center gap-2 rounded-pl-sm border border-pl-accent bg-pl-surface px-2 py-1 text-sm shadow-pl-panel"
               style={{
-                left: drag.x - drag.offsetX,
-                top: drag.y - drag.offsetY,
+                left: drag.listLeft + DRAG_SHIFT_X,
+                top: dragTop,
                 width: drag.width,
                 minHeight: drag.height,
               }}
             >
-              <span className="shrink-0 text-pl-text-muted">⋮⋮</span>
+              <span className="shrink-0 text-pl-text-muted">
+                <DragHandleIcon />
+              </span>
               <span className="min-w-0 flex-1 overflow-hidden">
                 <span className="block truncate text-pl-text">
                   {languageNames(drag.code).native}

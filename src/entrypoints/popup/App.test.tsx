@@ -140,15 +140,30 @@ describe('App', () => {
     const english = await screen.findByRole('button', {
       name: 'Drag English',
     });
+    const list = document.querySelector('ol');
+    expect(list).toBeInstanceOf(HTMLElement);
+    vi.spyOn(list as HTMLElement, 'getBoundingClientRect').mockReturnValue({
+      x: 16,
+      y: 0,
+      top: 0,
+      bottom: 84,
+      left: 16,
+      right: 216,
+      width: 200,
+      height: 84,
+      toJSON() {
+        return {};
+      },
+    });
     const rows = document.querySelectorAll<HTMLElement>('[data-language-row]');
     rows.forEach((row, index) => {
       vi.spyOn(row, 'getBoundingClientRect').mockReturnValue({
-        x: 0,
-        y: index * 40,
-        top: index * 40,
-        bottom: index * 40 + 40,
-        left: 0,
-        right: 200,
+        x: 16,
+        y: index * 44,
+        top: index * 44,
+        bottom: index * 44 + 40,
+        left: 16,
+        right: 216,
         width: 200,
         height: 40,
         toJSON() {
@@ -159,21 +174,21 @@ describe('App', () => {
 
     fireEvent.pointerDown(english, {
       pointerId: 1,
-      clientX: 12,
+      clientX: 28,
       clientY: 10,
     });
-    fireEvent.pointerMove(english, {
+    fireEvent.pointerMove(window, {
       pointerId: 1,
-      clientX: 18,
-      clientY: 50,
+      clientX: 180,
+      clientY: 70,
     });
 
     const floating = document.body.querySelector('.fixed');
     expect(floating).toBeInstanceOf(HTMLElement);
-    expect((floating as HTMLElement).style.left).toBe('6px');
-    expect((floating as HTMLElement).style.top).toBe('40px');
+    expect((floating as HTMLElement).style.left).toBe('24px');
+    expect((floating as HTMLElement).style.top).toBe('44px');
 
-    fireEvent.pointerUp(english, { pointerId: 1, clientY: 50 });
+    fireEvent.pointerUp(window, { pointerId: 1, clientY: 70 });
 
     await vi.waitFor(async () => {
       expect(await languagesItem.getValue()).toEqual(['pt', 'en']);

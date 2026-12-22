@@ -29,7 +29,12 @@ describe('language catalogue', () => {
       native: 'English',
       english: 'English',
     });
-    expect(languageNames('es').english).toBe('Spanish');
+    expect(languageNames('es')).toEqual({
+      native: 'Español',
+      english: 'Spanish',
+    });
+    expect(languageNames('pt').native).toBe('Português');
+    expect(languageNames('fr').native).toBe('Français');
     expect(languageLabel('en')).toBe('English');
   });
 
@@ -38,7 +43,7 @@ describe('language catalogue', () => {
       throw new Error('unsupported');
     });
 
-    expect(languageNames('fr')).toEqual({ native: 'fr', english: 'fr' });
+    expect(languageNames('fr')).toEqual({ native: 'Fr', english: 'Fr' });
     spy.mockRestore();
   });
 

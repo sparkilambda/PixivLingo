@@ -166,7 +166,7 @@ describe('Overlay', () => {
     expect(dialog.querySelectorAll('.pixiv-lingo-language-tag')).toHaveLength(
       3,
     );
-    expect(dialog.textContent).toContain('español');
+    expect(dialog.textContent).toContain('Español');
     expect(dialog.textContent).toContain('English');
     expect(dialog.textContent).toContain('+10 −0');
   });

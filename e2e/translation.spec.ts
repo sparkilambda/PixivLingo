@@ -92,8 +92,8 @@ test('click lists other translations and keeps a vote after reload', async ({
     'Hello',
   ]);
   await expect(dialog.locator('.pixiv-lingo-language-tag')).toHaveText([
-    'português',
-    'español',
+    'Português',
+    'Español',
     'English',
   ]);
 

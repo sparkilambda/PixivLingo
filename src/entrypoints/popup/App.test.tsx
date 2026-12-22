@@ -70,7 +70,7 @@ describe('App', () => {
     render(<App />);
 
     fireEvent.click(await screen.findByRole('radio', { name: 'Study' }));
-    await addLanguage('port', /português/i);
+    await addLanguage('port', /Português/i);
 
     await vi.waitFor(async () => {
       expect(await modeItem.getValue()).toBe('study');
@@ -87,7 +87,7 @@ describe('App', () => {
     fireEvent.focus(search);
     fireEvent.change(search, { target: { value: 'French' } });
 
-    expect(screen.getByRole('option', { name: /français/i })).toBeTruthy();
+    expect(screen.getByRole('option', { name: /Français/i })).toBeTruthy();
     expect(screen.queryByRole('option', { name: /Deutsch/i })).toBeNull();
 
     fireEvent.keyDown(search, { key: 'Enter' });
@@ -101,7 +101,7 @@ describe('App', () => {
     render(<App />);
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Remove português' }),
+      await screen.findByRole('button', { name: 'Remove Português' }),
     );
     await vi.waitFor(async () => {
       expect(await languagesItem.getValue()).toEqual(['en']);
@@ -114,8 +114,8 @@ describe('App', () => {
   it('reorders languages with the move buttons', async () => {
     render(<App />);
 
-    await addLanguage('port', /português/i);
-    fireEvent.click(screen.getByRole('button', { name: 'Move português up' }));
+    await addLanguage('port', /Português/i);
+    fireEvent.click(screen.getByRole('button', { name: 'Move Português up' }));
 
     await vi.waitFor(async () => {
       expect(await languagesItem.getValue()).toEqual(['pt', 'en']);
@@ -162,8 +162,8 @@ describe('App', () => {
     const { unmount } = render(<App />);
     await screen.findByRole('radio', { name: 'Translation' });
     expect(radio('Translation').checked).toBe(true);
-    expect(screen.getByText('español')).toBeTruthy();
-    expect(screen.getByText('português')).toBeTruthy();
+    expect(screen.getByText('Español')).toBeTruthy();
+    expect(screen.getByText('Português')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Remove English' })).toBeNull();
 
     unmount();
@@ -171,8 +171,8 @@ describe('App', () => {
 
     await screen.findByRole('radio', { name: 'Translation' });
     expect(radio('Translation').checked).toBe(true);
-    expect(screen.getByText('español')).toBeTruthy();
-    expect(screen.getByText('português')).toBeTruthy();
+    expect(screen.getByText('Español')).toBeTruthy();
+    expect(screen.getByText('Português')).toBeTruthy();
   });
 
   it('does not show a data source control', async () => {

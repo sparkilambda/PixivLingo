@@ -97,8 +97,8 @@ export async function setMode(
 
 const LANGUAGE_LABELS = {
   en: 'English',
-  es: 'español',
-  pt: 'português',
+  es: 'Español',
+  pt: 'Português',
 } as const;
 
 const LANGUAGE_QUERIES = {

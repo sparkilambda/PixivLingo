@@ -64,10 +64,18 @@ function displayName(locale: string, code: string): string {
   }
 }
 
+function capitalizeLanguageName(name: string, locale: string): string {
+  const first = [...name][0];
+  if (first === undefined) {
+    return name;
+  }
+  return first.toLocaleUpperCase(locale) + name.slice(first.length);
+}
+
 export function languageNames(code: string): LanguageNames {
   return {
-    native: displayName(code, code),
-    english: displayName('en', code),
+    native: capitalizeLanguageName(displayName(code, code), code),
+    english: capitalizeLanguageName(displayName('en', code), 'en'),
   };
 }
 

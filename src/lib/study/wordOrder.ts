@@ -1,5 +1,6 @@
 import type { Token } from '../types';
 import { wordListDistractors } from './distractors';
+import { shuffle } from './random';
 import { annotateWords, wordTokenizer } from './tokenizer';
 import type { CheckResult, Minigame, MinigameInput } from './types';
 
@@ -36,17 +37,6 @@ export function bankDisplays(puzzle: WordOrderPuzzle): string[] {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
-}
-
-function shuffle<T>(items: readonly T[], random: () => number): T[] {
-  const next = [...items];
-  for (let index = next.length - 1; index > 0; index -= 1) {
-    const swap = Math.floor(random() * (index + 1));
-    const current = next[index]!;
-    next[index] = next[swap]!;
-    next[swap] = current;
-  }
-  return next;
 }
 
 function normalize(word: string): string {

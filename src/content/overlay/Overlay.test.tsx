@@ -868,4 +868,72 @@ describe('Overlay', () => {
     expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Time out 1 day' })).toBeNull();
   });
+
+  it('moves focus into the panel and back to the region', () => {
+    function Harness() {
+      const [openRegionId, setOpenRegionId] = useState<string | null>(null);
+      return (
+        <Overlay
+          regions={regions}
+          ui="translation"
+          languages={['en']}
+          translations={{ '111-r1': candidates }}
+          openRegionId={openRegionId}
+          onOpen={setOpenRegionId}
+          onClose={() => {
+            setOpenRegionId(null);
+          }}
+          onVote={() => undefined}
+        />
+      );
+    }
+
+    render(<Harness />);
+    const box = screen.getByRole('button', {
+      name: 'Text region: こんにちは',
+    });
+    box.focus();
+    fireEvent.click(box);
+
+    const dialog = screen.getByRole('dialog', { name: 'Translation details' });
+    expect(document.activeElement).toBe(dialog);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(document.activeElement).toBe(box);
+  });
+
+  it('cancels an in-progress draw on pointercancel', () => {
+    const onDrawn = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        drawing
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        onStartDraw={() => undefined}
+        onCancelDraw={() => undefined}
+        onDrawn={onDrawn}
+      />,
+    );
+
+    const layer = screen.getByTestId('draw-layer');
+    fireEvent.pointerDown(layer, {
+      pointerId: 1,
+      clientX: 40,
+      clientY: 40,
+    });
+    fireEvent.pointerMove(layer, {
+      pointerId: 1,
+      clientX: 120,
+      clientY: 120,
+    });
+    fireEvent.pointerCancel(layer, { pointerId: 1 });
+    fireEvent.pointerUp(layer, {
+      pointerId: 1,
+      clientX: 120,
+      clientY: 120,
+    });
+
+    expect(onDrawn).not.toHaveBeenCalled();
+  });
 });

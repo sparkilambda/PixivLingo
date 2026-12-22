@@ -82,9 +82,7 @@ export function trackImages(
     signal: abort.signal,
   });
 
-  const resizeObserver = new ResizeObserver(() => {
-    schedule();
-  });
+  const resizeObserver = new ResizeObserver(schedule);
 
   for (const image of images) {
     resizeObserver.observe(image.element);

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  isLanguageCode,
   languageLabel,
   orderedPickerLanguages,
   type LanguageCode,
 } from '../../lib/languages';
 import type { Rect } from '../geometry';
 import { bindOverlayKeyboardIsolation } from './keyboard';
+import { PanelShell } from './PanelShell';
 
 export type SubmitFormKind = 'region' | 'translation';
 
@@ -42,12 +44,6 @@ export function SubmitForm({
   const [localError, setLocalError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
-  const width = 280;
-  const left = Math.max(
-    8,
-    Math.min(box.x, (globalThis.innerWidth || width) - width - 8),
-  );
-  const top = Math.max(8, box.y + box.height);
   const shownError = localError ?? error;
 
   useEffect(() => {
@@ -59,11 +55,13 @@ export function SubmitForm({
   }, []);
 
   return (
-    <form
+    <PanelShell
+      as="form"
       ref={formRef}
-      className="pixiv-lingo-panel pixiv-lingo-submit pl-surface"
-      aria-label={kind === 'region' ? 'Add region' : 'Add translation'}
-      style={{ left, top, width }}
+      box={box}
+      width={280}
+      label={kind === 'region' ? 'Add region' : 'Add translation'}
+      className="pixiv-lingo-submit"
       onSubmit={(event) => {
         event.preventDefault();
         const trimmedOriginal = original.trim();
@@ -115,7 +113,9 @@ export function SubmitForm({
               aria-label="Language"
               value={language}
               onChange={(event) => {
-                setLanguage(event.target.value as LanguageCode);
+                if (isLanguageCode(event.target.value)) {
+                  setLanguage(event.target.value);
+                }
               }}
             >
               {orderedPickerLanguages(preferredLanguages).map((code) => (
@@ -139,7 +139,9 @@ export function SubmitForm({
         </>
       )}
       {shownError ? (
-        <p className="pixiv-lingo-unavailable">{shownError}</p>
+        <p className="pixiv-lingo-unavailable" aria-live="polite">
+          {shownError}
+        </p>
       ) : null}
       <div className="pixiv-lingo-submit-actions">
         <button
@@ -157,6 +159,6 @@ export function SubmitForm({
           Cancel
         </button>
       </div>
-    </form>
+    </PanelShell>
   );
 }

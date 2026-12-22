@@ -5,6 +5,7 @@ import { bankDisplays, wordOrderGame } from '../../lib/study/wordOrder';
 import { pickCandidate } from '../../lib/translation';
 import type { TranslationCandidate } from '../../lib/types';
 import type { Rect } from '../geometry';
+import { PanelShell } from './PanelShell';
 
 export type StudyPanelProps = {
   box: Rect;
@@ -31,13 +32,6 @@ export function StudyPanel({
   const [result, setResult] = useState<'correct' | 'wrong' | null>(null);
   const [showAnswer, setShowAnswer] = useState(false);
 
-  const width = 320;
-  const left = Math.max(
-    8,
-    Math.min(box.x, (globalThis.innerWidth || width) - width - 8),
-  );
-  const top = Math.max(8, box.y + box.height);
-
   const remaining =
     puzzle?.bank
       .map((_, index) => index)
@@ -51,11 +45,11 @@ export function StudyPanel({
   };
 
   return (
-    <div
-      className="pixiv-lingo-panel pixiv-lingo-study pl-surface"
-      role="dialog"
-      aria-label="Word order game"
-      style={{ left, top, width }}
+    <PanelShell
+      box={box}
+      width={320}
+      label="Word order game"
+      className="pixiv-lingo-study"
     >
       <div className="pixiv-lingo-panel-header">
         <p className="pixiv-lingo-original">{original}</p>
@@ -144,17 +138,26 @@ export function StudyPanel({
             ) : null}
           </div>
           {result === 'correct' ? (
-            <p className="pixiv-lingo-study-result is-correct">Correct</p>
+            <p
+              className="pixiv-lingo-study-result is-correct"
+              aria-live="polite"
+            >
+              Correct
+            </p>
           ) : null}
           {result === 'wrong' ? (
-            <p className="pixiv-lingo-study-result is-wrong">Not quite</p>
+            <p className="pixiv-lingo-study-result is-wrong" aria-live="polite">
+              Not quite
+            </p>
           ) : null}
           {showAnswer ? (
-            <p className="pixiv-lingo-study-answer">{puzzle.sentence}</p>
+            <p className="pixiv-lingo-study-answer" aria-live="polite">
+              {puzzle.sentence}
+            </p>
           ) : null}
         </>
       ) : (
-        <p className="pixiv-lingo-unavailable">
+        <p className="pixiv-lingo-unavailable" aria-live="polite">
           No translation to practice in your languages
         </p>
       )}
@@ -169,6 +172,6 @@ export function StudyPanel({
           </button>
         </div>
       ) : null}
-    </div>
+    </PanelShell>
   );
 }

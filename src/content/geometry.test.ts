@@ -5,6 +5,7 @@ import {
   contentBox,
   layoutRegions,
   pageAtPoint,
+  panelPosition,
   pixelsToRegion,
   regionToPixels,
   type Rect,
@@ -180,5 +181,24 @@ describe('layoutRegions', () => {
     );
 
     expect(laidOut.map((entry) => entry.region.id)).toEqual(['r1']);
+  });
+});
+
+describe('panelPosition', () => {
+  it('places the panel under the region and clamps it to the viewport', () => {
+    expect(
+      panelPosition({ x: 10, y: 20, width: 80, height: 40 }, 280, 400),
+    ).toEqual({
+      left: 10,
+      top: 60,
+      width: 280,
+    });
+    expect(
+      panelPosition({ x: 300, y: 20, width: 80, height: 40 }, 280, 400),
+    ).toEqual({
+      left: 112,
+      top: 60,
+      width: 280,
+    });
   });
 });

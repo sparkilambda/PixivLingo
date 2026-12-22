@@ -168,7 +168,10 @@ describe('Overlay', () => {
     );
     expect(dialog.textContent).toContain('Español');
     expect(dialog.textContent).toContain('English');
-    expect(dialog.textContent).toContain('+10 −0');
+    const shownUpvote = dialog.querySelector(
+      '.pixiv-lingo-shown [aria-label="Upvote"]',
+    );
+    expect(shownUpvote?.textContent).toContain('8');
   });
 
   it('toggles a vote from the panel', () => {

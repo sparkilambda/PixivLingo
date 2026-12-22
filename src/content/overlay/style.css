@@ -100,23 +100,42 @@
 }
 
 .pixiv-lingo-shown {
-  margin-top: 10px;
+  margin-top: var(--pl-space-2);
 }
 
 .pixiv-lingo-candidate {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  flex-direction: column;
   gap: var(--pl-space-2);
+  box-sizing: border-box;
+  padding: var(--pl-space-2);
+  border: 1px solid var(--pl-color-border);
+  border-radius: var(--pl-radius-sm);
+  background: var(--pl-color-surface-raised);
 }
 
 .pixiv-lingo-candidate-body {
   display: flex;
   min-width: 0;
-  flex: 1;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
+  gap: var(--pl-space-1);
+}
+
+.pixiv-lingo-candidate-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pl-space-2);
+}
+
+.pixiv-lingo-candidate-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pl-space-1);
 }
 
 .pixiv-lingo-tooltip-text,
@@ -142,6 +161,11 @@
   gap: var(--pl-space-1);
 }
 
+.pixiv-lingo-vote-icon {
+  display: block;
+  flex-shrink: 0;
+}
+
 .pixiv-lingo-vote-error,
 .pixiv-lingo-vote-notice {
   margin: 8px 0 0;
@@ -158,12 +182,11 @@
 
 .pixiv-lingo-others {
   list-style: none;
-  margin: 10px 0 0;
-  padding: 10px 0 0;
-  border-top: 1px solid var(--pl-color-border);
+  margin: var(--pl-space-2) 0 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--pl-space-2);
 }
 
 .pixiv-lingo-study .pl-chip {

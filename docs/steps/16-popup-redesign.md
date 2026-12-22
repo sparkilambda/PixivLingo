@@ -6,7 +6,7 @@
 ## What changed
 
 - The popup has a header and three sections: **Mode**, **Languages**, and **Account**. Mode is a segmented radio group. The **Debug overlay** checkbox is gone.
-- Languages is an ordered list. Search adds a language from the shared catalogue. Each row can be reordered by drag, and can be removed. A dragged row follows the pointer. At least one language stays. The default is English.
+- Languages is an ordered list. Search adds a language from the shared catalogue. Each row can be reordered by drag, and can be removed. A dragged row shifts slightly right and moves vertically within the list. At least one language stays. The default is English.
 - `src/lib/languages.ts` is the catalogue for the popup, storage, the submit picker, language tags, and Worker validation. Names come from `Intl.DisplayNames` and start with a capital letter. Japanese is not in the list.
 - In Translation and Study, every region draws a visible outline that gets stronger on hover or keyboard focus. Region ids are not shown. Disabled still draws nothing.
 - The popup and the overlay share [docs/STYLEGUIDE.md](../STYLEGUIDE.md). Light and dark tokens follow `prefers-color-scheme`.
@@ -27,7 +27,7 @@
 1. Run `pnpm build`. Open `chrome://extensions`, enable Developer mode, and choose **Load unpacked**. Select `.output/chrome-mv3`.
 2. Open the popup. Confirm the header **PixivLingo** and the sections **Mode**, **Languages**, and **Account**. There is no **Debug overlay** checkbox.
 3. Switch Mode among Translation, Study, and Disabled. Reload the popup and confirm the last mode is still selected.
-4. In Languages, confirm English is listed and **Remove** is disabled while it is the only language. There are no **Up** or **Down** buttons. Search for `French` or `fr`, add it, then search for `port` and add Portuguese. Names such as **Français** and **Português** start with a capital letter. Drag a row by its handle: the pill should follow the pointer. Remove one language. Reload the popup and confirm the order stuck. Long names should stay inside the popup without a horizontal scrollbar.
+4. In Languages, confirm English is listed and **Remove** is disabled while it is the only language. There are no **Up** or **Down** buttons. Search for `French` or `fr`, add it, then search for `port` and add Portuguese. Names such as **Français** and **Português** start with a capital letter. Drag a row by its two-bar handle: the pill should shift slightly right and move up or down inside the list. Moving the pointer quickly should keep the drag until you release. Remove one language. Reload the popup and confirm the order stuck. Long names should stay inside the popup without a horizontal scrollbar.
 5. Switch the browser or OS between light and dark. Reopen the popup. Surfaces, text, and the accent should follow the scheme. Tab through Mode, the language list, search, and Account. Each focused control should show a ring.
 6. Start `pnpm api:dev` if needed. Set Translation and open `https://www.pixiv.net/en/artworks/127177883`. Every region should show a visible outline and no id, even before hover. Hover or Tab to a region: the outline should get stronger and a light fill should appear. Hover still shows the translation. Click or press Enter to open the panel. The tooltip and panel should match the popup colors in both schemes.
 7. Open **Add translation**. The language picker should list your preferred languages first, then the rest of the catalogue.

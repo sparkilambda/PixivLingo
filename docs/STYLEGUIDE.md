@@ -55,7 +55,7 @@ Disabled controls use reduced opacity and `cursor: default`. Every interactive e
 
 ## Surfaces
 
-- **Popup.** Header plus Mode, Languages, and Account. Mode is a segmented radio group. Languages is an ordered list with search, drag, and remove. A dragged row follows the pointer.
+- **Popup.** Header plus Mode, Languages, and Account. Mode is a segmented radio group. Languages is an ordered list with search, drag, and remove. A dragged row shifts slightly right and moves vertically within the list.
 - **Tooltip and panels.** `.pl-surface` with the shared type and colors. Candidate cards and pagination stay in step 17.
 - **Add region.** Fixed button using the surface, border, and panel shadow.
 - **Regions.** In Translation and Study, every region has a visible outline that strengthens on hover or focus. Region ids are not shown. Disabled draws nothing.

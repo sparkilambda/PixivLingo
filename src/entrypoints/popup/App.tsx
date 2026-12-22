@@ -13,6 +13,15 @@ import { LanguagesSection } from './LanguagesSection';
 import { ModeSection } from './ModeSection';
 import { useAccount } from './useAccount';
 
+function PopupHeader() {
+  return (
+    <div className="flex items-center gap-2">
+      <img src="/icon/128.png" alt="" className="h-6 w-6" />
+      <h1 className="text-lg font-semibold">PixivLingo</h1>
+    </div>
+  );
+}
+
 export default function App() {
   const [mode, setMode] = useState<Mode | null>(null);
   const [languages, setLanguages] = useState<LanguageCode[] | null>(null);
@@ -39,7 +48,7 @@ export default function App() {
   if (mode === null || languages === null || account.session === undefined) {
     return (
       <main className="w-80 max-w-full overflow-x-hidden bg-pl-surface p-4 text-pl-text">
-        <h1 className="text-lg font-semibold">PixivLingo</h1>
+        <PopupHeader />
       </main>
     );
   }
@@ -51,7 +60,7 @@ export default function App() {
 
   return (
     <main className="w-80 max-w-full overflow-x-hidden bg-pl-surface p-4 text-pl-text">
-      <h1 className="text-lg font-semibold">PixivLingo</h1>
+      <PopupHeader />
       <ModeSection
         mode={mode}
         onChange={(next) => {

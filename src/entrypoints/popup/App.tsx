@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { browser } from 'wxt/browser';
 import type { LanguageCode } from '../../lib/languages';
 import {
   getLanguages,
@@ -82,6 +83,14 @@ export default function App() {
         }}
         onSignOut={() => {
           void account.signOut();
+        }}
+        onOpenProfile={() => {
+          if (!account.session) {
+            return;
+          }
+          void browser.tabs.create({
+            url: `${browser.runtime.getURL('')}profile.html?user=${encodeURIComponent(account.session.userId)}`,
+          });
         }}
       />
     </main>

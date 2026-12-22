@@ -21,6 +21,7 @@ export function AccountSection({
   onSignIn,
   onSignUp,
   onSignOut,
+  onOpenProfile,
 }: {
   session: PublicSession | null;
   accountForm: AccountForm;
@@ -39,6 +40,7 @@ export function AccountSection({
   onSignIn: () => void;
   onSignUp: () => void;
   onSignOut: () => void;
+  onOpenProfile: () => void;
 }) {
   return (
     <fieldset className="mt-4">
@@ -46,6 +48,13 @@ export function AccountSection({
       {session ? (
         <div className="mt-2 flex flex-col gap-2 text-sm text-pl-text">
           <p>Signed in as {session.username}</p>
+          <button
+            type="button"
+            className="pl-button pl-button-secondary"
+            onClick={onOpenProfile}
+          >
+            My profile
+          </button>
           <button
             type="button"
             className="pl-button pl-button-secondary"

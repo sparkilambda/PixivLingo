@@ -2,13 +2,16 @@ import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { storage } from 'wxt/utils/storage';
 import {
+  accountDraftItem,
+  authSessionCheckedAtItem,
   debugOverlayItem,
+  getAccountDraft,
+  getAuthSessionCheckedAt,
   getDebugOverlay,
   getLanguage,
   getLanguages,
   getMode,
   getMockSubmissions,
-  getPendingSignIn,
   getProviderSource,
   getSession,
   getVotes,
@@ -16,7 +19,6 @@ import {
   languagesItem,
   modeItem,
   mockSubmissionsItem,
-  pendingSignInItem,
   providerSourceItem,
   sessionItem,
   votesItem,
@@ -35,7 +37,8 @@ describe('settings storage', () => {
     expect(votesItem.key).toBe('local:votes');
     expect(providerSourceItem.key).toBe('local:providerSource');
     expect(sessionItem.key).toBe('local:session');
-    expect(pendingSignInItem.key).toBe('local:pendingSignIn');
+    expect(accountDraftItem.key).toBe('session:accountDraft');
+    expect(authSessionCheckedAtItem.key).toBe('session:authSessionCheckedAt');
     expect(mockSubmissionsItem.key).toBe('local:mockSubmissions');
   });
 
@@ -47,7 +50,7 @@ describe('settings storage', () => {
     expect(await getVotes()).toEqual({});
     expect(await getProviderSource()).toBe('mock');
     expect(await getSession()).toBeNull();
-    expect(await getPendingSignIn()).toBeNull();
+    expect(await getAccountDraft()).toBeNull();
     expect(await getMockSubmissions()).toEqual({
       regions: [],
       candidates: [],
@@ -145,6 +148,7 @@ describe('settings storage', () => {
     await sessionItem.setValue({
       token: 'abc',
       userId: 'user-1',
+      username: 'reader',
       email: 'reader@example.com',
       expiresAt: '2026-12-20T00:00:00.000Z',
       role: 'user',
@@ -153,6 +157,23 @@ describe('settings storage', () => {
     expect(await getSession()).toEqual({
       token: 'abc',
       userId: 'user-1',
+      username: 'reader',
+      email: 'reader@example.com',
+      expiresAt: '2026-12-20T00:00:00.000Z',
+      role: 'user',
+    });
+
+    await storage.setItem('local:session', {
+      token: 'abc',
+      userId: 'user-1',
+      username: 'reader',
+      email: 'reader@example.com',
+      expiresAt: '2026-12-20T00:00:00.000Z',
+    });
+    expect(await getSession()).toEqual({
+      token: 'abc',
+      userId: 'user-1',
+      username: 'reader',
       email: 'reader@example.com',
       expiresAt: '2026-12-20T00:00:00.000Z',
       role: 'user',
@@ -163,26 +184,54 @@ describe('settings storage', () => {
       userId: 'user-1',
       email: 'reader@example.com',
       expiresAt: '2026-12-20T00:00:00.000Z',
-    });
-    expect(await getSession()).toEqual({
-      token: 'abc',
-      userId: 'user-1',
-      email: 'reader@example.com',
-      expiresAt: '2026-12-20T00:00:00.000Z',
       role: 'user',
     });
-
-    await storage.setItem('local:session', { token: 'abc' });
     expect(await getSession()).toBeNull();
   });
 
-  it('round-trips a pending sign-in email and drops a malformed one', async () => {
-    await pendingSignInItem.setValue({ email: ' reader@example.com ' });
+  it('keeps a sign-in or create-account draft and drops a malformed one', async () => {
+    await accountDraftItem.setValue({
+      form: 'sign-up',
+      username: 'Reader',
+      email: 'reader@example.com',
+      password: 'horses',
+      confirmPassword: 'horses',
+    });
 
-    expect(await getPendingSignIn()).toEqual({ email: 'reader@example.com' });
+    expect(await getAccountDraft()).toEqual({
+      form: 'sign-up',
+      username: 'reader',
+      email: 'reader@example.com',
+      password: 'horses',
+      confirmPassword: 'horses',
+    });
 
-    await storage.setItem('local:pendingSignIn', { email: '' });
-    expect(await getPendingSignIn()).toBeNull();
+    await storage.setItem('session:accountDraft', {
+      username: 'Reader',
+      email: '',
+      password: 'horses',
+      confirmPassword: '',
+    });
+    expect(await getAccountDraft()).toEqual({
+      form: 'sign-in',
+      username: 'reader',
+      email: '',
+      password: 'horses',
+      confirmPassword: '',
+    });
+
+    await storage.setItem('session:accountDraft', { username: 'reader' });
+    expect(await getAccountDraft()).toBeNull();
+  });
+
+  it('keeps a session check timestamp and drops a malformed one', async () => {
+    expect(await getAuthSessionCheckedAt()).toBeNull();
+
+    await authSessionCheckedAtItem.setValue(1_767_000_000_000);
+    expect(await getAuthSessionCheckedAt()).toBe(1_767_000_000_000);
+
+    await storage.setItem('session:authSessionCheckedAt', 'soon');
+    expect(await getAuthSessionCheckedAt()).toBeNull();
   });
 
   it('drops malformed mock submissions', async () => {

@@ -1,47 +1,56 @@
-import {
-  hmacSha256Hex,
-  randomDigits,
-  randomId,
-  randomToken,
-  sha256Hex,
-  timingSafeEqual,
-} from './crypto';
+import { normalizeUsername } from './credentials';
+import { randomId, randomToken, sha256Hex } from './crypto';
 import type { Env } from './env';
 import { empty, error, json } from './http';
-import type { MailSender } from './mail';
+import { normalizePassword, verifyPassword, hashPassword } from './password';
 
-const CODE_TTL_MS = 10 * 60 * 1000;
-const CODE_THROTTLE_MS = 60 * 1000;
-const MAX_ATTEMPTS = 5;
+const LOCK_WINDOW_MS = 15 * 60 * 1000;
+const MAX_FAILURES = 5;
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const SESSION_SLIDE_MS = 15 * 24 * 60 * 60 * 1000;
+
+/**
+ * Hash of a password that is not a real account. Sign-in checks this when the
+ * username is missing or has no hash, so both cases take one PBKDF2.
+ */
+const DUMMY_PASSWORD_HASH =
+  'pbkdf2-sha256$100000$3VclENNbLE4TbyVO6QvVPw==$D5HRDdBlhjUd0n7blgGFlsLzMm36c4318RYbVFLV8AU=';
 
 export type UserRole = 'user' | 'moderator';
 
 export type AuthUser = {
   id: string;
+  username: string;
   email: string;
   role: UserRole;
 };
 
-export type SessionUser = AuthUser & {
+export type SessionUser = Omit<AuthUser, 'username'> & {
+  username: string | null;
   created_at: string;
   timeout_until: string | null;
   banned_at: string | null;
 };
 
-type LoginCodeRow = {
-  email: string;
-  code_hash: string;
-  expires_at: string;
-  attempts: number;
-  sent_at: string;
+type FailureRow = {
+  username: string;
+  failures: number;
+  locked_until: string | null;
+  updated_at: string;
 };
 
 type SessionRow = {
   token_hash: string;
   user_id: string;
   expires_at: string;
+};
+
+type UserCredentialRow = {
+  id: string;
+  username: string | null;
+  email: string;
+  role: string;
+  password_hash: string | null;
 };
 
 function nowIso(now = Date.now()): string {
@@ -68,6 +77,12 @@ async function readJson(request: Request): Promise<unknown> {
   }
 }
 
+function recordBody(body: unknown): Record<string, unknown> | null {
+  return body && typeof body === 'object'
+    ? (body as Record<string, unknown>)
+    : null;
+}
+
 function bearerToken(request: Request): string | null {
   const header = request.headers.get('Authorization');
   if (!header) {
@@ -75,6 +90,112 @@ function bearerToken(request: Request): string | null {
   }
   const match = /^Bearer\s+(\S+)$/i.exec(header);
   return match?.[1] ?? null;
+}
+
+function asRole(role: string): UserRole {
+  return role === 'moderator' ? 'moderator' : 'user';
+}
+
+function lockStillActive(row: FailureRow, now: number): boolean {
+  if (!row.locked_until) {
+    return false;
+  }
+  const until = Date.parse(row.locked_until);
+  return Number.isFinite(until) && until > now;
+}
+
+/** Failures older than the window, and an expired lock, stop counting. */
+function failureWindowExpired(row: FailureRow, now: number): boolean {
+  if (row.locked_until) {
+    const until = Date.parse(row.locked_until);
+    return !Number.isFinite(until) || until <= now;
+  }
+
+  const updatedAt = Date.parse(row.updated_at);
+  return !Number.isFinite(updatedAt) || now - updatedAt >= LOCK_WINDOW_MS;
+}
+
+async function failureRow(
+  env: Env,
+  username: string,
+): Promise<FailureRow | null> {
+  return env.DB.prepare(
+    `SELECT username, failures, locked_until, updated_at
+     FROM sign_in_failures WHERE username = ?`,
+  )
+    .bind(username)
+    .first<FailureRow>();
+}
+
+async function recordFailure(
+  env: Env,
+  username: string,
+  now: number,
+): Promise<void> {
+  const existing = await failureRow(env, username);
+  if (!existing || failureWindowExpired(existing, now)) {
+    await env.DB.prepare(
+      `INSERT INTO sign_in_failures (username, failures, locked_until, updated_at)
+       VALUES (?, 1, NULL, ?)
+       ON CONFLICT(username) DO UPDATE SET
+         failures = 1,
+         locked_until = NULL,
+         updated_at = excluded.updated_at`,
+    )
+      .bind(username, nowIso(now))
+      .run();
+    return;
+  }
+
+  const failures = existing.failures + 1;
+  const lockedUntil =
+    failures >= MAX_FAILURES ? nowIso(now + LOCK_WINDOW_MS) : null;
+  await env.DB.prepare(
+    `UPDATE sign_in_failures
+     SET failures = ?, locked_until = ?, updated_at = ?
+     WHERE username = ?`,
+  )
+    .bind(failures, lockedUntil, nowIso(now), username)
+    .run();
+}
+
+async function clearFailures(env: Env, username: string): Promise<void> {
+  await env.DB.prepare(`DELETE FROM sign_in_failures WHERE username = ?`)
+    .bind(username)
+    .run();
+}
+
+function uniqueColumn(error: unknown): 'username' | 'email' | null {
+  const message = error instanceof Error ? error.message : String(error);
+  if (!message.includes('UNIQUE')) {
+    return null;
+  }
+  if (message.includes('username')) {
+    return 'username';
+  }
+  if (message.includes('email')) {
+    return 'email';
+  }
+  return null;
+}
+
+async function createSession(env: Env, user: AuthUser): Promise<Response> {
+  const token = randomToken();
+  const tokenHash = await sha256Hex(token);
+  const now = Date.now();
+  const expiresAt = nowIso(now + SESSION_TTL_MS);
+  await env.DB.prepare(
+    `INSERT INTO sessions (token_hash, user_id, created_at, expires_at)
+     VALUES (?, ?, ?, ?)`,
+  )
+    .bind(tokenHash, user.id, nowIso(now), expiresAt)
+    .run();
+
+  return json({
+    token,
+    user,
+    expiresAt,
+  });
 }
 
 /** Resolve a session user. An invalid or missing token reads as signed out. */
@@ -116,7 +237,7 @@ export async function findUser(
   }
 
   const user = await env.DB.prepare(
-    `SELECT id, email, created_at, role, timeout_until, banned_at
+    `SELECT id, username, email, created_at, role, timeout_until, banned_at
      FROM users WHERE id = ?`,
   )
     .bind(session.user_id)
@@ -128,7 +249,7 @@ export async function findUser(
 
   return {
     ...user,
-    role: user.role === 'moderator' ? 'moderator' : 'user',
+    role: asRole(user.role),
   };
 }
 
@@ -157,147 +278,102 @@ export async function requireModerator(
   return user;
 }
 
-export async function requestCode(
-  request: Request,
-  env: Env,
-  mail: MailSender | null,
-): Promise<Response> {
-  if (!mail) {
-    return error('mail_unavailable', 503);
+export async function signUp(request: Request, env: Env): Promise<Response> {
+  const body = recordBody(await readJson(request));
+  const username = normalizeUsername(body?.username);
+  if (!username) {
+    return error('invalid_username', 400);
   }
-
-  const body = await readJson(request);
-  const email = normalizeEmail(
-    body && typeof body === 'object' && 'email' in body
-      ? (body as { email: unknown }).email
-      : null,
-  );
+  const email = normalizeEmail(body?.email);
   if (!email) {
     return error('invalid_email', 400);
   }
-
-  const existing = await env.DB.prepare(
-    `SELECT email, code_hash, expires_at, attempts, sent_at
-     FROM login_codes WHERE email = ?`,
-  )
-    .bind(email)
-    .first<LoginCodeRow>();
-
-  const now = Date.now();
-  if (existing) {
-    const sentAt = Date.parse(existing.sent_at);
-    if (Number.isFinite(sentAt) && now - sentAt < CODE_THROTTLE_MS) {
-      return error('throttled', 429);
-    }
+  const password = normalizePassword(body?.password);
+  if (!password) {
+    return error('invalid_password', 400);
   }
 
-  const code = randomDigits(6);
-  const codeHash = await hmacSha256Hex(env.AUTH_SECRET, `${email}:${code}`);
-  await env.DB.prepare(
-    `INSERT INTO login_codes (email, code_hash, expires_at, attempts, sent_at)
-     VALUES (?, ?, ?, 0, ?)
-     ON CONFLICT(email) DO UPDATE SET
-       code_hash = excluded.code_hash,
-       expires_at = excluded.expires_at,
-       attempts = 0,
-       sent_at = excluded.sent_at`,
+  const takenUsername = await env.DB.prepare(
+    `SELECT id FROM users WHERE username = ?`,
   )
-    .bind(email, codeHash, nowIso(now + CODE_TTL_MS), nowIso(now))
-    .run();
+    .bind(username)
+    .first<{ id: string }>();
+  if (takenUsername) {
+    return error('username_taken', 409);
+  }
 
-  await mail.sendSignInCode(email, code);
-  return empty();
+  const takenEmail = await env.DB.prepare(
+    `SELECT id FROM users WHERE email = ?`,
+  )
+    .bind(email)
+    .first<{ id: string }>();
+  if (takenEmail) {
+    return error('email_taken', 409);
+  }
+
+  const user: AuthUser = {
+    id: randomId(),
+    username,
+    email,
+    role: 'user',
+  };
+  const passwordHash = await hashPassword(password);
+
+  try {
+    await env.DB.prepare(
+      `INSERT INTO users (id, username, email, password_hash, created_at, role)
+       VALUES (?, ?, ?, ?, ?, 'user')`,
+    )
+      .bind(user.id, user.username, user.email, passwordHash, nowIso())
+      .run();
+  } catch (caught) {
+    const column = uniqueColumn(caught);
+    if (column === 'username') {
+      return error('username_taken', 409);
+    }
+    if (column === 'email') {
+      return error('email_taken', 409);
+    }
+    throw caught;
+  }
+
+  return createSession(env, user);
 }
 
-export async function verifyCode(
-  request: Request,
-  env: Env,
-): Promise<Response> {
-  const body = await readJson(request);
-  const record =
-    body && typeof body === 'object' ? (body as Record<string, unknown>) : null;
-  const email = normalizeEmail(record?.email);
-  const code = typeof record?.code === 'string' ? record.code.trim() : '';
-  if (!email || !/^[0-9]{6}$/.test(code)) {
-    return error('invalid_code', 401);
+export async function signIn(request: Request, env: Env): Promise<Response> {
+  const body = recordBody(await readJson(request));
+  const username = normalizeUsername(body?.username);
+  const password = normalizePassword(body?.password);
+  if (!username || !password) {
+    return error('invalid_credentials', 401);
   }
 
-  const stored = await env.DB.prepare(
-    `SELECT email, code_hash, expires_at, attempts, sent_at
-     FROM login_codes WHERE email = ?`,
+  const now = Date.now();
+  const failures = await failureRow(env, username);
+  if (failures && lockStillActive(failures, now)) {
+    return json({ error: 'locked', until: failures.locked_until }, 429);
+  }
+
+  const account = await env.DB.prepare(
+    `SELECT id, username, email, role, password_hash
+     FROM users WHERE username = ?`,
   )
-    .bind(email)
-    .first<LoginCodeRow>();
+    .bind(username)
+    .first<UserCredentialRow>();
 
-  if (!stored) {
-    return error('invalid_code', 401);
+  const passwordHash = account?.password_hash ?? DUMMY_PASSWORD_HASH;
+  const matches = await verifyPassword(password, passwordHash);
+  if (!account?.username || !account.password_hash || !matches) {
+    await recordFailure(env, username, now);
+    return error('invalid_credentials', 401);
   }
 
-  const expiresAt = Date.parse(stored.expires_at);
-  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
-    await env.DB.prepare(`DELETE FROM login_codes WHERE email = ?`)
-      .bind(email)
-      .run();
-    return error('invalid_code', 401);
-  }
-
-  if (stored.attempts >= MAX_ATTEMPTS) {
-    return error('invalid_code', 401);
-  }
-
-  const codeHash = await hmacSha256Hex(env.AUTH_SECRET, `${email}:${code}`);
-  if (!timingSafeEqual(stored.code_hash, codeHash)) {
-    const attempts = stored.attempts + 1;
-    await env.DB.prepare(`UPDATE login_codes SET attempts = ? WHERE email = ?`)
-      .bind(attempts, email)
-      .run();
-    return error('invalid_code', 401);
-  }
-
-  await env.DB.prepare(`DELETE FROM login_codes WHERE email = ?`)
-    .bind(email)
-    .run();
-
-  const existingUser = await env.DB.prepare(
-    `SELECT id, email, role FROM users WHERE email = ?`,
-  )
-    .bind(email)
-    .first<{ id: string; email: string; role: string }>();
-
-  const user: AuthUser = existingUser
-    ? {
-        id: existingUser.id,
-        email: existingUser.email,
-        role: existingUser.role === 'moderator' ? 'moderator' : 'user',
-      }
-    : {
-        id: randomId(),
-        email,
-        role: 'user',
-      };
-
-  if (!existingUser) {
-    await env.DB.prepare(
-      `INSERT INTO users (id, email, created_at, role) VALUES (?, ?, ?, 'user')`,
-    )
-      .bind(user.id, user.email, nowIso())
-      .run();
-  }
-
-  const token = randomToken();
-  const tokenHash = await sha256Hex(token);
-  const expiresAtIso = nowIso(Date.now() + SESSION_TTL_MS);
-  await env.DB.prepare(
-    `INSERT INTO sessions (token_hash, user_id, created_at, expires_at)
-     VALUES (?, ?, ?, ?)`,
-  )
-    .bind(tokenHash, user.id, nowIso(), expiresAtIso)
-    .run();
-
-  return json({
-    token,
-    user,
-    expiresAt: expiresAtIso,
+  await clearFailures(env, username);
+  return createSession(env, {
+    id: account.id,
+    username: account.username,
+    email: account.email,
+    role: asRole(account.role),
   });
 }
 
@@ -309,7 +385,12 @@ export async function getSession(
   if (user instanceof Response) {
     return user;
   }
-  return json({ id: user.id, email: user.email, role: user.role });
+  return json({
+    id: user.id,
+    username: user.username,
+    email: user.email,
+    role: user.role,
+  });
 }
 
 export async function signOut(request: Request, env: Env): Promise<Response> {

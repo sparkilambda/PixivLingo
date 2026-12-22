@@ -3,11 +3,12 @@ import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { browser } from 'wxt/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  accountDraftItem,
   debugOverlayItem,
   languagesItem,
   modeItem,
-  pendingSignInItem,
   providerSourceItem,
+  sessionItem,
 } from '../../lib/storage';
 import App from './App';
 
@@ -28,6 +29,9 @@ describe('App', () => {
     fakeBrowser.reset();
     vi.stubEnv('WXT_API_BASE_URL', '');
     vi.spyOn(browser.runtime, 'sendMessage').mockResolvedValue(undefined);
+    vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(
+      () => undefined,
+    );
   });
 
   afterEach(() => {
@@ -149,7 +153,20 @@ describe('App', () => {
     });
   });
 
-  it('signs in with an emailed code and then signs out', async () => {
+  it('shows the stored session before the Worker refresh returns', async () => {
+    await sessionItem.setValue({
+      token: 'session-token',
+      userId: 'user-1',
+      username: 'reader',
+      email: 'reader@example.com',
+      expiresAt: '2027-01-19T00:00:00.000Z',
+      role: 'user',
+    });
+
+    let finishRefresh: ((value: unknown) => void) | undefined;
+    const refresh = new Promise<unknown>((resolve) => {
+      finishRefresh = resolve;
+    });
     const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
     sendMessage.mockImplementation(async (message: unknown) => {
       if (
@@ -158,139 +175,263 @@ describe('App', () => {
         'type' in message &&
         message.type === 'authGetSession'
       ) {
-        return null;
+        return refresh;
       }
+      return null;
+    });
+
+    render(<App />);
+    expect(await screen.findByText('Signed in as reader')).toBeTruthy();
+    await vi.waitFor(() => {
+      expect(finishRefresh).toEqual(expect.any(Function));
+    });
+
+    finishRefresh?.({
+      token: 'session-token',
+      userId: 'user-1',
+      username: 'writer',
+      email: 'reader@example.com',
+      expiresAt: '2027-01-19T00:00:00.000Z',
+      role: 'user',
+    });
+    expect(await screen.findByText('Signed in as writer')).toBeTruthy();
+  });
+
+  it('signs in and then signs out', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    sendMessage.mockImplementation(async (message: unknown) => {
       if (
         typeof message === 'object' &&
         message !== null &&
         'type' in message &&
-        message.type === 'authRequestCode'
-      ) {
-        return { ok: true, value: undefined };
-      }
-      if (
-        typeof message === 'object' &&
-        message !== null &&
-        'type' in message &&
-        message.type === 'authVerifyCode'
+        message.type === 'authSignIn'
       ) {
         return {
           ok: true,
           value: {
             token: 'session-token',
             userId: 'user-1',
+            username: 'reader',
             email: 'reader@example.com',
             expiresAt: '2027-01-19T00:00:00.000Z',
             role: 'user',
           },
         };
       }
-      return undefined;
+      return null;
     });
 
     render(<App />);
-    fireEvent.change(await screen.findByLabelText('Email'), {
-      target: { value: 'reader@example.com' },
+    fireEvent.change(await screen.findByLabelText('Username'), {
+      target: { value: 'reader' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
-    fireEvent.change(await screen.findByLabelText('Code'), {
-      target: { value: '123456' },
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'correct horse' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    expect(
-      await screen.findByText('Signed in as reader@example.com'),
-    ).toBeTruthy();
+    expect(await screen.findByText('Signed in as reader')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(
-      await screen.findByRole('button', { name: 'Send code' }),
+      await screen.findByRole('button', { name: 'Create account' }),
     ).toBeTruthy();
   });
 
-  it('keeps the code field after the popup remounts', async () => {
+  it('creates an account from the sign-up form', async () => {
     const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
     sendMessage.mockImplementation(async (message: unknown) => {
       if (
         typeof message === 'object' &&
         message !== null &&
         'type' in message &&
-        message.type === 'authGetSession'
+        message.type === 'authSignUp'
       ) {
-        return null;
+        return {
+          ok: true,
+          value: {
+            token: 'session-token',
+            userId: 'user-1',
+            username: 'reader',
+            email: 'reader@example.com',
+            expiresAt: '2027-01-19T00:00:00.000Z',
+            role: 'user',
+          },
+        };
       }
-      if (
-        typeof message === 'object' &&
-        message !== null &&
-        'type' in message &&
-        message.type === 'authRequestCode'
-      ) {
-        return { ok: true, value: undefined };
-      }
-      return undefined;
+      return null;
     });
 
-    const { unmount } = render(<App />);
-    fireEvent.change(await screen.findByLabelText('Email'), {
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Create account' }),
+    );
+    fireEvent.change(screen.getByLabelText('Username'), {
+      target: { value: 'reader' },
+    });
+    fireEvent.change(screen.getByLabelText('Email'), {
       target: { value: 'reader@example.com' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
-    expect(await screen.findByLabelText('Code')).toBeTruthy();
-    expect(
-      screen.getByText(
-        'Local sign-in prints the six-digit code in the terminal running `pnpm api:dev`. This build does not send email.',
-      ),
-    ).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'correct horse' },
+    });
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
+      target: { value: 'correct horse' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+    expect(await screen.findByText('Signed in as reader')).toBeTruthy();
+  });
+
+  it('shows the username in lowercase as it is typed', async () => {
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Create account' }),
+    );
+    fireEvent.change(screen.getByLabelText('Username'), {
+      target: { value: 'ReaDer' },
+    });
+
+    expect(screen.getByLabelText('Username')).toHaveProperty('value', 'reader');
+  });
+
+  it('restores the create-account fields after the popup closes', async () => {
+    const { unmount } = render(<App />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Create account' }),
+    );
+    fireEvent.change(screen.getByLabelText('Username'), {
+      target: { value: 'ReaDer' },
+    });
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: { value: 'reader@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'horses' },
+    });
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
+      target: { value: 'horses' },
+    });
+
     await vi.waitFor(async () => {
-      expect(await pendingSignInItem.getValue()).toEqual({
+      expect(await accountDraftItem.getValue()).toEqual({
+        form: 'sign-up',
+        username: 'reader',
         email: 'reader@example.com',
+        password: 'horses',
+        confirmPassword: 'horses',
       });
     });
 
     unmount();
     render(<App />);
 
-    expect(await screen.findByLabelText('Code')).toBeTruthy();
-    expect(screen.getByLabelText('Email')).toHaveProperty(
+    expect(await screen.findByLabelText('Email')).toHaveProperty(
       'value',
       'reader@example.com',
     );
+    expect(screen.getByLabelText('Username')).toHaveProperty('value', 'reader');
+    expect(screen.getByLabelText('Password')).toHaveProperty('value', 'horses');
+    expect(screen.getByLabelText('Confirm password')).toHaveProperty(
+      'value',
+      'horses',
+    );
   });
 
-  it('shows an error when the code is rejected', async () => {
+  it('restores the sign-in fields after the popup closes', async () => {
+    const { unmount } = render(<App />);
+    fireEvent.change(await screen.findByLabelText('Username'), {
+      target: { value: 'ReaDer' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'horses' },
+    });
+
+    await vi.waitFor(async () => {
+      expect(await accountDraftItem.getValue()).toEqual({
+        form: 'sign-in',
+        username: 'reader',
+        email: '',
+        password: 'horses',
+        confirmPassword: '',
+      });
+    });
+
+    unmount();
+    render(<App />);
+
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy();
+    expect(screen.getByLabelText('Username')).toHaveProperty('value', 'reader');
+    expect(screen.getByLabelText('Password')).toHaveProperty('value', 'horses');
+    expect(screen.queryByLabelText('Email')).toBeNull();
+  });
+
+  it('does not submit a sign-up when the passwords differ', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Create account' }),
+    );
+    fireEvent.change(screen.getByLabelText('Username'), {
+      target: { value: 'reader' },
+    });
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: { value: 'reader@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'correct horse' },
+    });
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
+      target: { value: 'other horse!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+    const error = await screen.findByText('Those passwords do not match.');
+    expect(error).toBeTruthy();
+    await vi.waitFor(() => {
+      expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
+      expect(
+        vi.mocked(HTMLElement.prototype.scrollIntoView).mock.instances,
+      ).toContain(error);
+    });
+    expect(sendMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'authSignUp' }),
+    );
+  });
+
+  it('shows an error when the password is rejected', async () => {
     const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
     sendMessage.mockImplementation(async (message: unknown) => {
       if (
         typeof message === 'object' &&
         message !== null &&
         'type' in message &&
-        message.type === 'authRequestCode'
+        message.type === 'authSignIn'
       ) {
-        return { ok: true, value: undefined };
-      }
-      if (
-        typeof message === 'object' &&
-        message !== null &&
-        'type' in message &&
-        message.type === 'authVerifyCode'
-      ) {
-        return { ok: false, error: 'invalid_code' };
+        return { ok: false, error: 'invalid_credentials' };
       }
       return null;
     });
 
     render(<App />);
-    fireEvent.change(await screen.findByLabelText('Email'), {
-      target: { value: 'reader@example.com' },
+    fireEvent.change(await screen.findByLabelText('Username'), {
+      target: { value: 'reader' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
-    fireEvent.change(await screen.findByLabelText('Code'), {
-      target: { value: '000000' },
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'wrong horse!!' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    expect(
-      await screen.findByText('That code is wrong or expired.'),
-    ).toBeTruthy();
+    const error = await screen.findByText(
+      'That username or password is wrong.',
+    );
+    expect(error).toBeTruthy();
+    await vi.waitFor(() => {
+      expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
+      expect(
+        vi.mocked(HTMLElement.prototype.scrollIntoView).mock.instances,
+      ).toContain(error);
+    });
   });
 });

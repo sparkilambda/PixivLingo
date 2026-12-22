@@ -1,8 +1,7 @@
-import { getSession, requestCode, signOut, verifyCode } from './auth';
+import { getSession, signIn, signOut, signUp } from './auth';
 import { corsPreflight, withCors } from './cors';
 import type { Env } from './env';
 import { error, isNumericId } from './http';
-import { mailSenderFromEnv, type MailSender } from './mail';
 import { getRegions, getTranslations, methodNotAllowed } from './regions';
 import {
   deleteCandidate,
@@ -24,16 +23,11 @@ const RESTRICTION_PATH = /^\/v1\/users\/([^/]+)\/restriction$/;
 export async function handleRequest(
   request: Request,
   env: Env,
-  mail: MailSender | null = mailSenderFromEnv(env),
 ): Promise<Response> {
-  return withCors(await routeRequest(request, env, mail));
+  return withCors(await routeRequest(request, env));
 }
 
-async function routeRequest(
-  request: Request,
-  env: Env,
-  mail: MailSender | null,
-): Promise<Response> {
+async function routeRequest(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const { pathname } = url;
 
@@ -133,18 +127,18 @@ async function routeRequest(
     return methodNotAllowed();
   }
 
-  if (pathname === '/v1/auth/code') {
+  if (pathname === '/v1/auth/sign-up') {
     if (request.method !== 'POST') {
       return methodNotAllowed();
     }
-    return requestCode(request, env, mail);
+    return signUp(request, env);
   }
 
-  if (pathname === '/v1/auth/verify') {
+  if (pathname === '/v1/auth/sign-in') {
     if (request.method !== 'POST') {
       return methodNotAllowed();
     }
-    return verifyCode(request, env);
+    return signIn(request, env);
   }
 
   if (pathname === '/v1/auth/session') {

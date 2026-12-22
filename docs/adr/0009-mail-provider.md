@@ -115,7 +115,7 @@ Step 14 implements username and password sign-in. Until that step ships, the liv
 - Step 14 removes `MailSender`, `MAIL_SENDER`, and `mail_unavailable` from the Worker, the popup, and the tests.
 - No domain, mail account, or new host permission is required.
 - An operator resets a forgotten password with a documented `wrangler d1 execute` command. The popup does not offer recovery.
-- The stored email is required and unverified. It is not unique, so one person cannot block another person's address. Uniqueness waits for confirmation.
+- The stored email is required and unverified. [ADR 0010](0010-password-sign-in.md) makes it unique: sign-up returns `email_taken` when the address is already stored.
 - Step 23's privacy policy names the stored email address and the password hashes. It names no mail processor.
 - A custom API domain and the landing-page domain stay follow-ups. Neither is required for sign-in.
 
@@ -133,7 +133,7 @@ Answered on 2026-12-21:
 Step 14 still records these in its own ADR:
 
 1. Password hashing parameters: PBKDF2-SHA256 through Web Crypto, a per-user salt, and the iteration count stored with the hash.
-2. Email uniqueness: not unique until a later confirmation step.
+2. Email uniqueness: unique, recorded in [ADR 0010](0010-password-sign-in.md). An unconfirmed address can be claimed by the first sign-up.
 3. Username rules, password length, and the sign-in lockout.
 
 ## Alternatives rejected

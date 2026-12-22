@@ -1,22 +1,23 @@
 # Architecture
 
-Living overview of PixivLingo. Update this file when a step changes the shape of the extension. The backend choice is [ADR 0004](adr/0004-backend-and-sign-in.md): Cloudflare Workers with D1 and an Asia-Pacific D1 location hint. Email-code sign-in is still live until step 14 replaces it with username and password, per [ADR 0009](adr/0009-mail-provider.md). The step 09 API, session, and mock/remote setting are [ADR 0005](adr/0005-remote-api-and-sessions.md). Submissions and moderation flags are [ADR 0006](adr/0006-submissions-and-moderation-flags.md). Votes and ranking are [ADR 0007](adr/0007-votes-and-ranking.md).
+Living overview of PixivLingo. Update this file when a step changes the shape of the extension. The backend choice is [ADR 0004](adr/0004-backend-and-sign-in.md): Cloudflare Workers with D1 and an Asia-Pacific D1 location hint. Sign-in is a username and password, per [ADR 0009](adr/0009-mail-provider.md) and [ADR 0010](adr/0010-password-sign-in.md). Email is required, unique, and not verified. No mail is sent. The step 09 API, session, and mock/remote setting are [ADR 0005](adr/0005-remote-api-and-sessions.md); its auth routes are superseded by ADR 0010. Submissions and moderation flags are [ADR 0006](adr/0006-submissions-and-moderation-flags.md). Votes and ranking are [ADR 0007](adr/0007-votes-and-ranking.md).
 
 ## Modes
 
-The popup stores the mode, the ordered language list, the debug overlay flag, mock votes, the data source, the signed-in session, and mock submissions in WXT `local` storage. See [ADR 0002](adr/0002-settings-storage.md), [ADR 0003](adr/0003-language-priority-and-votes.md), [ADR 0005](adr/0005-remote-api-and-sessions.md), [ADR 0006](adr/0006-submissions-and-moderation-flags.md), and [ADR 0007](adr/0007-votes-and-ranking.md).
+The popup stores the mode, the ordered language list, the debug overlay flag, mock votes, the data source, the signed-in session, and mock submissions in WXT `local` storage. See [ADR 0002](adr/0002-settings-storage.md), [ADR 0003](adr/0003-language-priority-and-votes.md), [ADR 0005](adr/0005-remote-api-and-sessions.md), [ADR 0006](adr/0006-submissions-and-moderation-flags.md), [ADR 0007](adr/0007-votes-and-ranking.md), and [ADR 0010](adr/0010-password-sign-in.md).
 
-| Key                        | Default     | Notes                                                                                                                                    |
-| -------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `local:mode`               | `disabled`  | One of `translation`, `study`, `disabled`. An unknown value reads as `disabled`.                                                         |
-| `local:preferredLanguages` | `['en']`    | Ordered BCP-47 codes. The popup offers `en`, `es`, and `pt`. Unknown codes and duplicates are dropped. An empty list reads as `['en']`.  |
-| `local:preferredLanguage`  | `en`        | Legacy single code from step 02. Read once as a one-item list when `local:preferredLanguages` is missing. The popup no longer writes it. |
-| `local:debugOverlay`       | `false`     | When true, the overlay outlines every region and labels it with its id.                                                                  |
-| `local:votes`              | `{}`        | Map of candidate id to `1` or `-1`. Mock votes stay on this device. Remote votes live in D1.                                             |
-| `local:providerSource`     | `mock`      | `mock` or `remote`. Remote is used only when this is `remote` and the build has `WXT_API_BASE_URL`. An unknown value reads as `mock`.    |
-| `local:session`            | `null`      | `{ token, userId, email, expiresAt }` after sign-in. A malformed value reads as signed out.                                              |
-| `local:pendingSignIn`      | `null`      | `{ email }` after a code is requested. The popup restores the code field from this value if it closes before sign-in.                    |
-| `local:mockSubmissions`    | empty lists | `{ regions, candidates }` submitted while the data source is Mock. Malformed entries are dropped. Mock reads merge these with fixtures.  |
+| Key                            | Default     | Notes                                                                                                                                                                     |
+| ------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `local:mode`                   | `disabled`  | One of `translation`, `study`, `disabled`. An unknown value reads as `disabled`.                                                                                          |
+| `local:preferredLanguages`     | `['en']`    | Ordered BCP-47 codes. The popup offers `en`, `es`, and `pt`. Unknown codes and duplicates are dropped. An empty list reads as `['en']`.                                   |
+| `local:preferredLanguage`      | `en`        | Legacy single code from step 02. Read once as a one-item list when `local:preferredLanguages` is missing. The popup no longer writes it.                                  |
+| `local:debugOverlay`           | `false`     | When true, the overlay outlines every region and labels it with its id.                                                                                                   |
+| `local:votes`                  | `{}`        | Map of candidate id to `1` or `-1`. Mock votes stay on this device. Remote votes live in D1.                                                                              |
+| `local:providerSource`         | `mock`      | `mock` or `remote`. Remote is used only when this is `remote` and the build has `WXT_API_BASE_URL`. An unknown value reads as `mock`.                                     |
+| `local:session`                | `null`      | `{ token, userId, username, email, expiresAt, role }` after sign-in. A value without a username, and any other malformed value, reads as signed out.                      |
+| `session:accountDraft`         | `null`      | Sign-in or create-account fields, including which form was open. Kept until sign-up, sign-in, sign-out, or the browser closes. An empty or malformed value reads as none. |
+| `session:authSessionCheckedAt` | `null`      | Milliseconds when the Worker last confirmed the stored session. A popup open within 30 seconds reuses that check. An empty or malformed value reads as none.              |
+| `local:mockSubmissions`        | empty lists | `{ regions, candidates }` submitted while the data source is Mock. Malformed entries are dropped. Mock reads merge these with fixtures.                                   |
 
 The content script matches `https://www.pixiv.net/*` and watches `local:mode`, `local:debugOverlay`, `local:preferredLanguages`, `local:session`, and `local:providerSource`. Translation and Study set `data-pixiv-lingo-mode` on `<html>`. On an artwork page they also set `data-pixiv-lingo-illust` to the artwork id and `data-pixiv-lingo-pages` to the number of collected artwork images, and they draw the overlay. Disabled removes those markers, unmounts the overlay, and does not edit anything else. Changing the data source refetches regions for the current artwork.
 
@@ -44,7 +45,7 @@ flowchart LR
   Remote --> Worker["Cloudflare Worker + D1"]
 ```
 
-The content script asks the background worker for data. Only the worker talks to `TranslationProvider` and to the API, so a remote call does not leak into the page. The content script sends `{ type: 'getRegions', illustId }`, `{ type: 'getTranslations', illustId, regionId }`, `{ type: 'rate', candidateId, value }`, and `{ type: 'submit', draft }`. The popup sends `authRequestCode`, `authVerifyCode`, `authSignOut`, and `authGetSession`. The worker answers region and translation requests from `MockProvider` or `RemoteProvider`. A submit or a vote answers `{ ok: true, value }` or `{ ok: false, error }`. An unknown message is ignored. In Translation, translations are fetched on the first hover or click of a region. In Study they are fetched on the first click. They are cached for the current artwork. A response that arrives after the artwork id changed is dropped. After a successful submit, the content script refetches regions and the affected region's translations.
+The content script asks the background worker for data. Only the worker talks to `TranslationProvider` and to the API, so a remote call does not leak into the page. The content script sends `{ type: 'getRegions', illustId }`, `{ type: 'getTranslations', illustId, regionId }`, `{ type: 'rate', candidateId, value }`, and `{ type: 'submit', draft }`. The popup sends `authSignIn`, `authSignUp`, `authSignOut`, and `authGetSession`. The worker answers region and translation requests from `MockProvider` or `RemoteProvider`. A submit or a vote answers `{ ok: true, value }` or `{ ok: false, error }`. An unknown message is ignored. In Translation, translations are fetched on the first hover or click of a region. In Study they are fetched on the first click. They are cached for the current artwork. A response that arrives after the artwork id changed is dropped. After a successful submit, the content script refetches regions and the affected region's translations.
 
 When `WXT_API_BASE_URL` is set, the manifest gains a host permission for that host. The match pattern omits the port, because Firefox ignores a pattern that includes one. A localhost URL also grants `127.0.0.1`, and the reverse. Without the env var, the manifest still requests only `storage`. The Worker answers CORS preflight for those extension requests.
 
@@ -103,14 +104,14 @@ The Worker in `worker/` serves:
 - `POST /v1/illusts/:illustId/regions/:regionId/translations`
 - `PUT /v1/candidates/:candidateId/vote`
 - `DELETE /v1/candidates/:candidateId/vote`
-- `POST /v1/auth/code`
-- `POST /v1/auth/verify`
+- `POST /v1/auth/sign-up`
+- `POST /v1/auth/sign-in`
 - `GET /v1/auth/session`
 - `POST /v1/auth/sign-out`
 
 The POST region and translation routes and the vote routes require a signed-in user. A new region needs `pageIndex`, a box inside 0..1, and `original`. A translation is submitted on the region translations route after the region exists. Flags are stored as JSON. Unknown flags are dropped. GET routes do not return flags. Translation reads compute `upvotes`, `downvotes`, and the Wilson `score` from eligible votes. A signed-in read also returns `myVote`. Apply `pnpm api:migrate:local` again after pulling this step so D1 gains the `votes` table.
 
-D1 stores `users`, `login_codes`, `sessions`, `regions`, `candidates`, and `votes`. Login codes are HMAC-hashed. Session tokens are stored as SHA-256 hashes. Local development prints the sign-in code to the Wrangler console. A deployed Worker with no mail sender returns `503`. Email-code sign-in is still live until step 14 replaces it with username and password, per [ADR 0009](adr/0009-mail-provider.md). `pnpm api:migrate:local` and `pnpm api:seed:local` prepare local D1 from the same fixtures `MockProvider` uses. Staging and production D1 ids live in `worker/wrangler.toml` after those databases are created with the `apac` location hint. Those ids are resource identifiers and they are committed with the rest of the Wrangler config.
+D1 stores `users`, `sign_in_failures`, `sessions`, `regions`, `candidates`, and `votes`. A password is PBKDF2-SHA256 with a per-user salt, and the iteration count is stored in the hash. Session tokens are stored as SHA-256 hashes. Sign-up takes a username, an email, and a password and returns a session. Sign-in takes a username and a password. Five failed sign-ins lock that username for 15 minutes. No mail is sent. A forgotten password is reset by an operator with `pnpm api:hash-password` and `wrangler d1 execute`. Both columns are required. The migration deletes every account that existed before this step. See [ADR 0010](adr/0010-password-sign-in.md). `pnpm api:migrate:local` and `pnpm api:seed:local` prepare local D1 from the same fixtures `MockProvider` uses. Staging and production D1 ids live in `worker/wrangler.toml` after those databases are created with the `apac` location hint. Those ids are resource identifiers and they are committed with the rest of the Wrangler config.
 
 ## Data the overlay needs
 
@@ -140,4 +141,4 @@ If no listed language has a translation, or the picked text has no words, the di
 ## What stays out of the repo
 
 - Pixiv image bytes. The overlay positions itself over images already on the page.
-- Account secrets, session tokens, `AUTH_SECRET`, and `.env` files.
+- Account secrets, session tokens, and `.env` files. Passwords are hashed before they are stored.

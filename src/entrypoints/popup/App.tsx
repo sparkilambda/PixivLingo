@@ -1,26 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { hasApi } from '../../lib/api';
 import type { AuthErrorCode } from '../../lib/auth';
 import {
-  requestAuthCode,
   requestAuthSession,
+  signInAuth,
   signOutAuth,
-  verifyAuthCode,
+  signUpAuth,
 } from '../../lib/messages';
 import {
   LANGUAGES,
   MODES,
   PROVIDER_SOURCES,
+  accountDraftItem,
   debugOverlayItem,
+  getAccountDraft,
   getDebugOverlay,
   getLanguages,
   getMode,
-  getPendingSignIn,
   getProviderSource,
+  getSession,
   languagesItem,
   modeItem,
-  pendingSignInItem,
   providerSourceItem,
+  type AccountForm,
   type LanguageCode,
   type Mode,
   type ProviderSource,
@@ -39,10 +41,14 @@ const PROVIDER_LABELS: Record<ProviderSource, string> = {
 };
 
 const AUTH_ERRORS: Record<AuthErrorCode, string> = {
+  invalid_username:
+    'Usernames are 3 to 32 characters: letters, numbers, and underscores.',
   invalid_email: 'Enter a valid email address.',
-  invalid_code: 'That code is wrong or expired.',
-  throttled: 'Wait a minute before requesting another code.',
-  mail_unavailable: 'Sign-in mail is not configured on this server.',
+  invalid_password: 'Use a password of 6 to 128 characters.',
+  username_taken: 'That username is already taken.',
+  email_taken: 'That email address is already used.',
+  invalid_credentials: 'That username or password is wrong.',
+  locked: 'Too many sign-in attempts. Try again in 15 minutes.',
   unauthorized: 'Sign in again.',
   unavailable: 'Could not reach the sign-in server.',
 };
@@ -60,22 +66,39 @@ export default function App() {
     null,
   );
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [accountForm, setAccountForm] = useState<AccountForm>('sign-in');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [codeSent, setCodeSent] = useState(false);
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+  const [accountReady, setAccountReady] = useState(false);
+  const authErrorRef = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
     let cancelled = false;
+
+    const restoreDraft = (
+      draft: Awaited<ReturnType<typeof getAccountDraft>>,
+    ) => {
+      if (!draft) {
+        return;
+      }
+      setAccountForm(draft.form);
+      setUsername(draft.username);
+      setEmail(draft.email);
+      setPassword(draft.password);
+      setConfirmPassword(draft.confirmPassword);
+    };
 
     void Promise.all([
       getMode(),
       getLanguages(),
       getDebugOverlay(),
       getProviderSource(),
-      requestAuthSession(),
-      getPendingSignIn(),
+      getSession(),
+      getAccountDraft(),
     ]).then(
       ([
         storedMode,
@@ -83,7 +106,7 @@ export default function App() {
         storedDebug,
         storedSource,
         storedSession,
-        pendingSignIn,
+        draft,
       ]) => {
         if (cancelled) {
           return;
@@ -95,10 +118,20 @@ export default function App() {
           storedSource === 'remote' && !apiConfigured ? 'mock' : storedSource,
         );
         setSession(storedSession);
-        if (!storedSession && pendingSignIn) {
-          setEmail(pendingSignIn.email);
-          setCodeSent(true);
+        if (!storedSession) {
+          restoreDraft(draft);
         }
+        setAccountReady(true);
+
+        void requestAuthSession().then((freshSession) => {
+          if (cancelled) {
+            return;
+          }
+          setSession(freshSession);
+          if (!freshSession) {
+            restoreDraft(draft);
+          }
+        });
       },
     );
 
@@ -106,6 +139,38 @@ export default function App() {
       cancelled = true;
     };
   }, [apiConfigured]);
+
+  useEffect(() => {
+    if (!accountReady || session) {
+      return;
+    }
+
+    const empty =
+      username.length === 0 &&
+      email.length === 0 &&
+      password.length === 0 &&
+      confirmPassword.length === 0;
+    void accountDraftItem.setValue(
+      empty
+        ? null
+        : { form: accountForm, username, email, password, confirmPassword },
+    );
+  }, [
+    accountReady,
+    session,
+    accountForm,
+    username,
+    email,
+    password,
+    confirmPassword,
+  ]);
+
+  useLayoutEffect(() => {
+    if (!authError) {
+      return;
+    }
+    authErrorRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [authError]);
 
   if (
     mode === null ||
@@ -159,35 +224,47 @@ export default function App() {
     persistLanguages(next);
   };
 
-  const sendCode = async () => {
-    setAuthBusy(true);
+  const showAccountForm = (next: AccountForm) => {
+    setAccountForm(next);
     setAuthError(null);
-    const result = await requestAuthCode(email);
-    if (!result.ok) {
-      setAuthBusy(false);
-      setAuthError(AUTH_ERRORS[result.error]);
-      return;
-    }
-    const pendingEmail = email.trim();
-    await pendingSignInItem.setValue({ email: pendingEmail });
-    setEmail(pendingEmail);
-    setCodeSent(true);
-    setAuthBusy(false);
+  };
+
+  const setUsernameInput = (value: string) => {
+    setUsername(value.toLowerCase());
   };
 
   const signIn = async () => {
     setAuthBusy(true);
     setAuthError(null);
-    const result = await verifyAuthCode(email, code);
+    const result = await signInAuth(username, password);
     if (!result.ok) {
       setAuthBusy(false);
       setAuthError(AUTH_ERRORS[result.error]);
       return;
     }
-    await pendingSignInItem.setValue(null);
     setSession(result.value);
-    setCode('');
-    setCodeSent(false);
+    setPassword('');
+    await accountDraftItem.setValue(null);
+    setAuthBusy(false);
+  };
+
+  const signUp = async () => {
+    setAuthError(null);
+    if (password !== confirmPassword) {
+      setAuthError('Those passwords do not match.');
+      return;
+    }
+    setAuthBusy(true);
+    const result = await signUpAuth(username, email, password);
+    if (!result.ok) {
+      setAuthBusy(false);
+      setAuthError(AUTH_ERRORS[result.error]);
+      return;
+    }
+    setSession(result.value);
+    setPassword('');
+    setConfirmPassword('');
+    await accountDraftItem.setValue(null);
     setAuthBusy(false);
   };
 
@@ -196,18 +273,13 @@ export default function App() {
     setAuthError(null);
     await signOutAuth();
     setSession(null);
+    setUsername('');
     setEmail('');
-    setCode('');
-    setCodeSent(false);
-    await pendingSignInItem.setValue(null);
+    setPassword('');
+    setConfirmPassword('');
+    setAccountForm('sign-in');
+    await accountDraftItem.setValue(null);
     setAuthBusy(false);
-  };
-
-  const resetPendingEmail = async () => {
-    setCode('');
-    setCodeSent(false);
-    setAuthError(null);
-    await pendingSignInItem.setValue(null);
   };
 
   return (
@@ -330,7 +402,7 @@ export default function App() {
         <legend className="text-sm font-medium">Account</legend>
         {session ? (
           <div className="mt-2 flex flex-col gap-2 text-sm">
-            <p>Signed in as {session.email}</p>
+            <p>Signed in as {session.username}</p>
             <button
               type="button"
               className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40"
@@ -342,12 +414,92 @@ export default function App() {
               Sign out
             </button>
           </div>
+        ) : accountForm === 'sign-in' ? (
+          <form
+            className="mt-2 flex flex-col gap-2 text-sm"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void signIn();
+            }}
+          >
+            <label className="flex flex-col gap-1">
+              Username
+              <input
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                className="rounded border border-slate-300 px-2 py-1 lowercase"
+                value={username}
+                onChange={(event) => {
+                  setUsernameInput(event.target.value);
+                }}
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              Password
+              <input
+                type="password"
+                autoComplete="current-password"
+                className="rounded border border-slate-300 px-2 py-1"
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                }}
+              />
+            </label>
+            <button
+              type="submit"
+              className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40"
+              disabled={
+                authBusy ||
+                username.trim().length === 0 ||
+                password.length === 0
+              }
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40"
+              disabled={authBusy}
+              onClick={() => {
+                showAccountForm('sign-up');
+              }}
+            >
+              Create account
+            </button>
+            <p className="text-xs text-slate-600">
+              A forgotten password is reset by the operator.
+            </p>
+          </form>
         ) : (
-          <div className="mt-2 flex flex-col gap-2 text-sm">
+          <form
+            className="mt-2 flex flex-col gap-2 text-sm"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void signUp();
+            }}
+          >
+            <label className="flex flex-col gap-1">
+              Username
+              <input
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                className="rounded border border-slate-300 px-2 py-1 lowercase"
+                value={username}
+                onChange={(event) => {
+                  setUsernameInput(event.target.value);
+                }}
+              />
+            </label>
             <label className="flex flex-col gap-1">
               Email
               <input
                 type="email"
+                autoComplete="email"
                 className="rounded border border-slate-300 px-2 py-1"
                 value={email}
                 onChange={(event) => {
@@ -355,60 +507,59 @@ export default function App() {
                 }}
               />
             </label>
+            <label className="flex flex-col gap-1">
+              Password
+              <input
+                type="password"
+                autoComplete="new-password"
+                className="rounded border border-slate-300 px-2 py-1"
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value);
+                }}
+              />
+            </label>
+            <label className="flex flex-col gap-1">
+              Confirm password
+              <input
+                type="password"
+                autoComplete="new-password"
+                className="rounded border border-slate-300 px-2 py-1"
+                value={confirmPassword}
+                onChange={(event) => {
+                  setConfirmPassword(event.target.value);
+                }}
+              />
+            </label>
+            <button
+              type="submit"
+              className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40"
+              disabled={
+                authBusy ||
+                username.trim().length === 0 ||
+                email.trim().length === 0 ||
+                password.length === 0 ||
+                confirmPassword.length === 0
+              }
+            >
+              Create account
+            </button>
             <button
               type="button"
               className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40"
-              disabled={authBusy || email.trim().length === 0}
+              disabled={authBusy}
               onClick={() => {
-                void sendCode();
+                showAccountForm('sign-in');
               }}
             >
-              Send code
+              Sign in
             </button>
-            {codeSent ? (
-              <>
-                <p className="text-xs text-slate-600">
-                  Local sign-in prints the six-digit code in the terminal
-                  running `pnpm api:dev`. This build does not send email.
-                </p>
-                <label className="flex flex-col gap-1">
-                  Code
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    className="rounded border border-slate-300 px-2 py-1"
-                    value={code}
-                    onChange={(event) => {
-                      setCode(event.target.value);
-                    }}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40"
-                  disabled={authBusy || code.trim().length === 0}
-                  onClick={() => {
-                    void signIn();
-                  }}
-                >
-                  Sign in
-                </button>
-                <button
-                  type="button"
-                  className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40"
-                  disabled={authBusy}
-                  onClick={() => {
-                    void resetPendingEmail();
-                  }}
-                >
-                  Use a different email
-                </button>
-              </>
-            ) : null}
-          </div>
+          </form>
         )}
         {authError ? (
-          <p className="mt-2 text-xs text-red-700">{authError}</p>
+          <p ref={authErrorRef} className="mt-2 text-xs text-red-700">
+            {authError}
+          </p>
         ) : null}
       </fieldset>
       <label className="mt-4 flex items-center gap-2 text-sm">

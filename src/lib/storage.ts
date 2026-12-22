@@ -26,13 +26,20 @@ export type ProviderSource = (typeof PROVIDER_SOURCES)[number];
 export type Session = {
   token: string;
   userId: string;
+  username: string;
   email: string;
   expiresAt: string;
   role: Role;
 };
 
-export type PendingSignIn = {
+export type AccountForm = 'sign-in' | 'sign-up';
+
+export type AccountDraft = {
+  form: AccountForm;
+  username: string;
   email: string;
+  password: string;
+  confirmPassword: string;
 };
 
 export type MockSubmissions = {
@@ -47,7 +54,8 @@ export const DEFAULT_DEBUG_OVERLAY = false;
 export const DEFAULT_VOTES: Votes = {};
 export const DEFAULT_PROVIDER_SOURCE: ProviderSource = 'mock';
 export const DEFAULT_SESSION: Session | null = null;
-export const DEFAULT_PENDING_SIGN_IN: PendingSignIn | null = null;
+export const DEFAULT_ACCOUNT_DRAFT: AccountDraft | null = null;
+export const DEFAULT_AUTH_SESSION_CHECKED_AT: number | null = null;
 export const DEFAULT_MOCK_SUBMISSIONS: MockSubmissions = {
   regions: [],
   candidates: [],
@@ -93,17 +101,61 @@ export function parseProviderSource(value: unknown): ProviderSource {
     : DEFAULT_PROVIDER_SOURCE;
 }
 
-export function parsePendingSignIn(value: unknown): PendingSignIn | null {
+export function parseAccountDraft(value: unknown): AccountDraft | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return null;
   }
 
   const record = value as Record<string, unknown>;
-  if (typeof record.email !== 'string' || record.email.trim().length === 0) {
+  if (
+    typeof record.username !== 'string' ||
+    typeof record.email !== 'string' ||
+    typeof record.password !== 'string' ||
+    typeof record.confirmPassword !== 'string'
+  ) {
     return null;
   }
 
-  return { email: record.email.trim() };
+  if (
+    record.username.length === 0 &&
+    record.email.length === 0 &&
+    record.password.length === 0 &&
+    record.confirmPassword.length === 0
+  ) {
+    return null;
+  }
+
+  const form = parseAccountForm(
+    record.form,
+    record.email,
+    record.confirmPassword,
+  );
+
+  return {
+    form,
+    username: record.username.toLowerCase(),
+    email: record.email,
+    password: record.password,
+    confirmPassword: record.confirmPassword,
+  };
+}
+
+function parseAccountForm(
+  form: unknown,
+  email: string,
+  confirmPassword: string,
+): AccountForm {
+  if (form === 'sign-in' || form === 'sign-up') {
+    return form;
+  }
+
+  return email.length > 0 || confirmPassword.length > 0 ? 'sign-up' : 'sign-in';
+}
+
+export function parseAuthSessionCheckedAt(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : null;
 }
 
 export function parseSession(value: unknown): Session | null {
@@ -117,6 +169,8 @@ export function parseSession(value: unknown): Session | null {
     record.token.length === 0 ||
     typeof record.userId !== 'string' ||
     record.userId.length === 0 ||
+    typeof record.username !== 'string' ||
+    record.username.length === 0 ||
     typeof record.email !== 'string' ||
     record.email.length === 0 ||
     typeof record.expiresAt !== 'string' ||
@@ -128,6 +182,7 @@ export function parseSession(value: unknown): Session | null {
   return {
     token: record.token,
     userId: record.userId,
+    username: record.username,
     email: record.email,
     expiresAt: record.expiresAt,
     role: ROLES.includes(record.role as Role) ? (record.role as Role) : 'user',
@@ -286,10 +341,17 @@ export const sessionItem = storage.defineItem<Session | null>('local:session', {
   fallback: DEFAULT_SESSION,
 });
 
-export const pendingSignInItem = storage.defineItem<PendingSignIn | null>(
-  'local:pendingSignIn',
+export const accountDraftItem = storage.defineItem<AccountDraft | null>(
+  'session:accountDraft',
   {
-    fallback: DEFAULT_PENDING_SIGN_IN,
+    fallback: DEFAULT_ACCOUNT_DRAFT,
+  },
+);
+
+export const authSessionCheckedAtItem = storage.defineItem<number | null>(
+  'session:authSessionCheckedAt',
+  {
+    fallback: DEFAULT_AUTH_SESSION_CHECKED_AT,
   },
 );
 
@@ -342,8 +404,12 @@ export async function getSession(): Promise<Session | null> {
   return parseSession(await sessionItem.getValue());
 }
 
-export async function getPendingSignIn(): Promise<PendingSignIn | null> {
-  return parsePendingSignIn(await pendingSignInItem.getValue());
+export async function getAccountDraft(): Promise<AccountDraft | null> {
+  return parseAccountDraft(await accountDraftItem.getValue());
+}
+
+export async function getAuthSessionCheckedAt(): Promise<number | null> {
+  return parseAuthSessionCheckedAt(await authSessionCheckedAtItem.getValue());
 }
 
 export async function getSessionToken(): Promise<string | null> {

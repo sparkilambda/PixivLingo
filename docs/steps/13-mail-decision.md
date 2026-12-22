@@ -51,4 +51,4 @@ Not applicable. This step does not touch Pixiv.
 - No mail sender, API key, domain, or DNS records. Mail stays future work.
 - Cost figures in the ADR are estimates from published prices. They are not invoices, and they are not incurred while mail stays rejected.
 - A custom API domain stays a follow-up. Sign-in does not need one.
-- Deployed environments never had working email-code sign-in. Existing user rows without a username will not be able to sign in after step 14; that step's guide will say so.
+- Deployed environments never had working email-code sign-in. Step 14 deletes those accounts.

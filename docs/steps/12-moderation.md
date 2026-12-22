@@ -15,7 +15,7 @@
 - Node 24 and pnpm 12. From the repo root: `pnpm install`.
 - Current Chrome or Chromium, and Firefox.
 - Production builds: `pnpm build` (`.output/chrome-mv3`) and `pnpm build:firefox` (`.output/firefox-mv2`).
-- Mock review needs no API. For Remote, copy `.env.example` to `.env`, copy `worker/.dev.vars.example` to `worker/.dev.vars`, then run `pnpm api:migrate:local`, `pnpm api:seed:local`, and `pnpm api:dev`. Rebuild after creating `.env`. Apply the migration again after pulling this step so D1 gains roles, soft-delete columns, and `moderation_actions`.
+- Mock review needs no API. For Remote, copy `.env.example` to `.env`, then run `pnpm api:migrate:local`, `pnpm api:seed:local`, and `pnpm api:dev`. Rebuild after creating `.env`. The Worker has no local secrets. Apply the migration again after pulling this step so D1 gains roles, soft-delete columns, and `moderation_actions`.
 - A Pixiv account is not required. Public artwork pages are enough.
 - Remote moderator checks need two signed-in accounts: one author and one moderator.
 
@@ -35,7 +35,7 @@
    pnpm exec wrangler d1 execute pixiv-lingo-local --local --config worker/wrangler.toml --command "UPDATE users SET role = 'moderator' WHERE email = 'YOUR_EMAIL';"
    ```
 
-   For staging or production, add `--remote --env <name>`. Reopen the popup after promoting so the stored session picks up the new role. The Worker enforces roles either way.
+   For staging or production, add `--remote --env <name>`. Reopen the popup after promoting so the stored session picks up the new role. A session check from the last 30 seconds is reused, so wait that long or sign out and sign in again. The Worker enforces roles either way.
 
 10. As the moderator, open a region that has the author's translation. **Delete** should appear on that candidate and on the region. **Time out 1 day**, **Time out 7 days**, and **Ban** should appear next to the author.
 11. Time out the author for 1 day. Sign back in as the author and submit. The form should say you can submit again after a local date and time. Voting should still work.
@@ -73,7 +73,7 @@
 - There is no UI for promoting a moderator. Use the `wrangler d1 execute` command above.
 - Soft-deleted rows stay in D1. Restoring them is a follow-up.
 - There is no viewer for `moderation_actions`.
-- Reopening the popup is how the stored session picks up a new role.
+- Reopening the popup is how the stored session picks up a new role, after the 30-second session-check reuse window.
 - Restricting voting, appeals, and notifying restricted users stay follow-ups.
 - Fixture boxes for `127177883` are placeholders and will not line up with the real artwork.
 - Playwright covers Chromium only, still uses Mock, and checks that you can delete your own mock translation.

@@ -21,6 +21,14 @@ function fixtureDownvotes(candidate: object): number {
   return 0;
 }
 
+/** Not a sign-in password. The plaintext was discarded when this hash was made. */
+const SEED_PASSWORD_HASH =
+  'pbkdf2-sha256$100000$y1OVtjL9T7KugeeNkCEMEQ==$Yy0WumYHSS/lYUJCX1ihKPvuc2nKbzJJuSCFH4JN36Q=';
+
+function seedUsername(id: string): string {
+  return id.replaceAll('-', '_');
+}
+
 /** Build idempotent seed SQL from the same fixtures MockProvider serves. */
 export function seedSql(createdAt = '2026-12-20T00:00:00.000Z'): string {
   const voterCreatedAt = '2026-01-01T00:00:00.000Z';
@@ -43,12 +51,12 @@ export function seedSql(createdAt = '2026-12-20T00:00:00.000Z'): string {
 
   for (let index = 1; index <= maxUp; index += 1) {
     statements.push(
-      `INSERT INTO users (id, email, created_at) VALUES (${sqlString(`seed-voter-up-${index}`)}, ${sqlString(`seed-voter-up-${index}@example.invalid`)}, ${sqlString(voterCreatedAt)});`,
+      `INSERT INTO users (id, username, email, password_hash, created_at) VALUES (${sqlString(`seed-voter-up-${index}`)}, ${sqlString(seedUsername(`seed-voter-up-${index}`))}, ${sqlString(`seed-voter-up-${index}@example.invalid`)}, ${sqlString(SEED_PASSWORD_HASH)}, ${sqlString(voterCreatedAt)});`,
     );
   }
   for (let index = 1; index <= maxDown; index += 1) {
     statements.push(
-      `INSERT INTO users (id, email, created_at) VALUES (${sqlString(`seed-voter-down-${index}`)}, ${sqlString(`seed-voter-down-${index}@example.invalid`)}, ${sqlString(voterCreatedAt)});`,
+      `INSERT INTO users (id, username, email, password_hash, created_at) VALUES (${sqlString(`seed-voter-down-${index}`)}, ${sqlString(seedUsername(`seed-voter-down-${index}`))}, ${sqlString(`seed-voter-down-${index}@example.invalid`)}, ${sqlString(SEED_PASSWORD_HASH)}, ${sqlString(voterCreatedAt)});`,
     );
   }
 

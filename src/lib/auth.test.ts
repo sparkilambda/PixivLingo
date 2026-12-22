@@ -1,7 +1,31 @@
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthClient } from './auth';
-import { getSession, sessionItem } from './storage';
+import {
+  AuthClient,
+  SESSION_REFRESH_DEBOUNCE_MS,
+  SESSION_REFRESH_MIN_INTERVAL_MS,
+} from './auth';
+import { authSessionCheckedAtItem, getSession, sessionItem } from './storage';
+
+const sessionBody = {
+  token: 'session-token',
+  user: {
+    id: 'user-1',
+    username: 'reader',
+    email: 'reader@example.com',
+    role: 'moderator',
+  },
+  expiresAt: '2027-01-19T00:00:00.000Z',
+};
+
+const storedSession = {
+  token: 'session-token',
+  userId: 'user-1',
+  username: 'reader',
+  email: 'reader@example.com',
+  expiresAt: '2027-01-19T00:00:00.000Z',
+  role: 'moderator' as const,
+};
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -10,21 +34,115 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+async function readSession(auth: AuthClient) {
+  const pending = auth.getSession();
+  await vi.advanceTimersByTimeAsync(SESSION_REFRESH_DEBOUNCE_MS);
+  return pending;
+}
+
 describe('AuthClient', () => {
   beforeEach(() => {
     fakeBrowser.reset();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
-  it('stores the session after a successful verify', async () => {
+  it('stores the session after a successful sign-in', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(sessionBody));
+    const auth = new AuthClient(
+      'http://localhost:8787',
+      fetchImpl as typeof fetch,
+    );
+
+    const result = await auth.signIn('reader', 'correct horse');
+
+    expect(result).toEqual({ ok: true, value: storedSession });
+    expect(await getSession()).toEqual(storedSession);
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8787/v1/auth/sign-in',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it('stores the session after a successful sign-up', async () => {
+    const auth = new AuthClient('http://localhost:8787', (async () =>
+      jsonResponse({
+        ...sessionBody,
+        user: { ...sessionBody.user, role: 'user' },
+      })) as typeof fetch);
+
+    const result = await auth.signUp(
+      'reader',
+      'reader@example.com',
+      'correct horse',
+    );
+
+    expect(result.ok).toBe(true);
+    expect(await getSession()).toMatchObject({
+      username: 'reader',
+      role: 'user',
+    });
+  });
+
+  it('maps a taken username', async () => {
+    const auth = new AuthClient('http://localhost:8787', (async () =>
+      jsonResponse({ error: 'username_taken' }, 409)) as typeof fetch);
+
+    expect(
+      await auth.signUp('reader', 'reader@example.com', 'correct horse'),
+    ).toEqual({
+      ok: false,
+      error: 'username_taken',
+    });
+  });
+
+  it('maps a lockout', async () => {
+    const auth = new AuthClient('http://localhost:8787', (async () =>
+      jsonResponse(
+        { error: 'locked', until: '2026-12-21T12:15:00.000Z' },
+        429,
+      )) as typeof fetch);
+
+    expect(await auth.signIn('reader', 'correct horse')).toEqual({
+      ok: false,
+      error: 'locked',
+    });
+  });
+
+  it('refreshes the username from the session response', async () => {
+    await sessionItem.setValue({ ...storedSession, username: 'old_name' });
+    const auth = new AuthClient('http://localhost:8787', (async () =>
+      jsonResponse({
+        id: 'user-1',
+        username: 'reader',
+        email: 'reader@example.com',
+        role: 'moderator',
+      })) as typeof fetch);
+
+    expect(await readSession(auth)).toMatchObject({ username: 'reader' });
+  });
+
+  it('clears the stored session on a 401', async () => {
+    await sessionItem.setValue({ ...storedSession, role: 'user' });
+    const auth = new AuthClient('http://localhost:8787', (async () =>
+      jsonResponse({ error: 'unauthorized' }, 401)) as typeof fetch);
+
+    expect(await readSession(auth)).toBeNull();
+    expect(await getSession()).toBeNull();
+  });
+
+  it('debounces overlapping session checks into one Worker request', async () => {
+    await sessionItem.setValue(storedSession);
     const fetchImpl = vi.fn(async () =>
       jsonResponse({
-        token: 'session-token',
-        user: { id: 'user-1', email: 'reader@example.com', role: 'moderator' },
-        expiresAt: '2027-01-19T00:00:00.000Z',
+        id: 'user-1',
+        username: 'reader',
+        email: 'reader@example.com',
+        role: 'moderator',
       }),
     );
     const auth = new AuthClient(
@@ -32,44 +150,43 @@ describe('AuthClient', () => {
       fetchImpl as typeof fetch,
     );
 
-    const result = await auth.verifyCode('reader@example.com', '123456');
+    const first = auth.getSession();
+    const second = auth.getSession();
+    await vi.advanceTimersByTimeAsync(SESSION_REFRESH_DEBOUNCE_MS);
 
-    expect(result).toEqual({
-      ok: true,
-      value: {
-        token: 'session-token',
-        userId: 'user-1',
-        email: 'reader@example.com',
-        expiresAt: '2027-01-19T00:00:00.000Z',
-        role: 'moderator',
-      },
-    });
-    expect(await getSession()).toEqual(result.ok ? result.value : null);
+    await expect(first).resolves.toMatchObject({ username: 'reader' });
+    await expect(second).resolves.toMatchObject({ username: 'reader' });
+    expect(fetchImpl).toHaveBeenCalledOnce();
   });
 
-  it('clears the stored session on a 401', async () => {
-    await sessionItem.setValue({
-      token: 'stale',
-      userId: 'user-1',
-      email: 'reader@example.com',
-      expiresAt: '2027-01-19T00:00:00.000Z',
-      role: 'user',
-    });
-    const auth = new AuthClient('http://localhost:8787', (async () =>
-      jsonResponse({ error: 'unauthorized' }, 401)) as typeof fetch);
+  it('skips the Worker when the session was checked recently', async () => {
+    await sessionItem.setValue(storedSession);
+    await authSessionCheckedAtItem.setValue(Date.now());
+    const fetchImpl = vi.fn(async () =>
+      jsonResponse({
+        id: 'user-1',
+        username: 'reader',
+        email: 'reader@example.com',
+        role: 'moderator',
+      }),
+    );
+    const auth = new AuthClient(
+      'http://localhost:8787',
+      fetchImpl as typeof fetch,
+    );
 
-    expect(await auth.getSession()).toBeNull();
-    expect(await getSession()).toBeNull();
+    await expect(auth.getSession()).resolves.toEqual(storedSession);
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(SESSION_REFRESH_MIN_INTERVAL_MS);
+    const pending = auth.getSession();
+    await vi.advanceTimersByTimeAsync(SESSION_REFRESH_DEBOUNCE_MS);
+    await expect(pending).resolves.toMatchObject({ username: 'reader' });
+    expect(fetchImpl).toHaveBeenCalledOnce();
   });
 
   it('clears the local session even if sign-out cannot reach the API', async () => {
-    await sessionItem.setValue({
-      token: 'session-token',
-      userId: 'user-1',
-      email: 'reader@example.com',
-      expiresAt: '2027-01-19T00:00:00.000Z',
-      role: 'user',
-    });
+    await sessionItem.setValue({ ...storedSession, role: 'user' });
     const auth = new AuthClient('http://localhost:8787', (async () => {
       throw new Error('offline');
     }) as typeof fetch);
@@ -79,32 +196,22 @@ describe('AuthClient', () => {
     expect(await getSession()).toBeNull();
   });
 
-  it('requests a login code through the default fetch helper', async () => {
+  it('signs in through the default fetch helper', async () => {
     const fetchMock = vi.fn(function (this: unknown) {
       if (this != null && this !== globalThis) {
         throw new TypeError(
           "'fetch' called on an object that does not implement interface Window.",
         );
       }
-      return Promise.resolve(new Response(null, { status: 204 }));
+      return Promise.resolve(jsonResponse(sessionBody));
     });
     vi.stubGlobal('fetch', fetchMock);
     const auth = new AuthClient('http://localhost:8787');
 
-    await expect(auth.requestCode('reader@example.com')).resolves.toEqual({
+    await expect(auth.signIn('reader', 'correct horse')).resolves.toEqual({
       ok: true,
-      value: undefined,
+      value: storedSession,
     });
     expect(fetchMock).toHaveBeenCalledOnce();
-  });
-
-  it('maps a missing mail sender to mail_unavailable', async () => {
-    const auth = new AuthClient('http://localhost:8787', (async () =>
-      jsonResponse({ error: 'mail_unavailable' }, 503)) as typeof fetch);
-
-    expect(await auth.requestCode('reader@example.com')).toEqual({
-      ok: false,
-      error: 'mail_unavailable',
-    });
   });
 });

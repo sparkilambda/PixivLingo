@@ -20,7 +20,7 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 | [11 Ratings and ranking](#11-ratings-and-ranking)                               | `step/11-ratings`             | Done    |
 | [12 Moderation](#12-moderation)                                                 | `step/12-moderation`          | Done    |
 | [13 Mail provider and sign-in decision](#13-mail-provider-and-sign-in-decision) | `step/13-mail-decision`       | Done    |
-| [14 Username and password sign-in](#14-username-and-password-sign-in)           | `step/14-password-sign-in`    | Planned |
+| [14 Username and password sign-in](#14-username-and-password-sign-in)           | `step/14-password-sign-in`    | Done    |
 | [15 Remote-only builds](#15-remote-only-builds)                                 | `step/15-remote-only`         | Planned |
 | [16 Popup redesign](#16-popup-redesign)                                         | `step/16-popup-redesign`      | Planned |
 | [17 Region panel polish](#17-region-panel-polish)                               | `step/17-region-panel`        | Planned |
@@ -207,17 +207,17 @@ Replace email one-time codes with username and password sign-in, as chosen in [A
 
 **Acceptance**
 
-- A migration adds `users.username`: unique, case-insensitive, 3 to 32 characters of `[a-z0-9_]`. It adds `users.password_hash`. It drops the `login_codes` table.
-- Email stays required, trimmed, lowercased, and unverified. It is not unique, so nobody can block someone else's address. Uniqueness waits for confirmation.
-- Password hashing is PBKDF2-SHA256 through Web Crypto, with a per-user salt. The iteration count is stored with the hash. No new dependency. A password is 10 to 128 characters.
+- A migration adds `users.username`: unique, case-insensitive, required, 3 to 32 characters of `[a-z0-9_]`. It adds a required `users.password_hash`. It deletes every existing account, because none of them can sign in, and it drops the `login_codes` table.
+- Email stays required, trimmed, lowercased, and unverified. It is unique. Sign-up returns `email_taken` when the address is already used. An unconfirmed address can be claimed by the first person who signs up with it. Confirmation stays a future enhancement. See [ADR 0010](adr/0010-password-sign-in.md).
+- Password hashing is PBKDF2-SHA256 through Web Crypto, with a per-user salt. The iteration count is stored with the hash. No new dependency. A password is 6 to 128 characters. This account is not a high-value secret.
 - `POST /v1/auth/sign-up` takes `{ username, email, password }` and returns a session. `POST /v1/auth/sign-in` takes `{ username, password }`. Both replace `/v1/auth/code` and `/v1/auth/verify`.
 - Wrong credentials return a generic `invalid_credentials`. After 5 failed sign-ins, the username is locked for 15 minutes.
 - Sessions are unchanged. The session payload gains `username`.
 - Remove `MailSender`, `MAIL_SENDER`, and the `mail_unavailable` error from the Worker, the popup, and the tests.
 - The popup Account section has sign-in and sign-up forms. `local:pendingSignIn` is removed. The session stores `username` and keeps `email`.
 - A script prints the SQL for a new password hash. The step guide gives the `wrangler d1 execute` command that applies it.
-- Rows without a username cannot sign in. The step guide says so; deployed environments never had working sign-in.
-- An ADR records the API contract and the hashing parameters, and supersedes the auth parts of [ADR 0005](adr/0005-remote-api-and-sessions.md).
+- Existing accounts are deleted. Deployed environments never had working sign-in. Seed voters are recreated with a username and a password hash that is not a sign-in password.
+- [ADR 0010](adr/0010-password-sign-in.md) records the API contract and the hashing parameters, and supersedes the auth parts of [ADR 0005](adr/0005-remote-api-and-sessions.md).
 - Worker tests cover sign-up, a duplicate username, a wrong password, lockout and expiry, sign-in, session, and sign-out.
 
 ## 15 Remote-only builds
@@ -333,6 +333,7 @@ Not scheduled. Do not open a branch for these.
 - Shareable tracks: a named list of posts someone else can play.
 - More minigames behind the `Minigame` interface.
 - Email sign-in, account confirmation, and self-service password recovery. Needs a mail provider and a domain; [ADR 0009](adr/0009-mail-provider.md) keeps the comparison.
+  - Technical debt from [ADR 0010](adr/0010-password-sign-in.md): when a mail provider is added, raise password hashing above 100,000 PBKDF2 iterations (or move to a stronger function), rehash on sign-in, and let users with old hashes recover through email.
 
 ## Follow-ups
 

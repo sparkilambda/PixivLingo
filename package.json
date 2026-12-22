@@ -27,6 +27,7 @@
     "api:seed:local": "node --experimental-strip-types worker/scripts/seed.ts",
     "api:hash-password": "node --experimental-strip-types worker/scripts/hash-password.ts",
     "check:bundle": "node --experimental-strip-types scripts/check-bundle.ts",
+    "icons": "bash scripts/icons.sh",
     "e2e": "pnpm build:mock && playwright test",
     "postinstall": "wxt prepare"
   },

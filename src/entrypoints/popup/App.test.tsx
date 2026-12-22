@@ -53,6 +53,20 @@ describe('App', () => {
     await screen.findByRole('heading', { name: 'PixivLingo' });
   });
 
+  it('shows the decorative icon in the header', async () => {
+    render(<App />);
+    await screen.findByRole('radio', { name: 'Disabled' });
+    expect(screen.getByRole('heading', { name: 'PixivLingo' })).toBeTruthy();
+
+    const icon = document.querySelector('img');
+    expect(icon).toBeInstanceOf(HTMLImageElement);
+    if (!(icon instanceof HTMLImageElement)) {
+      throw new Error('missing header icon');
+    }
+    expect(icon.getAttribute('src')).toBe('/icon/128.png');
+    expect(icon.getAttribute('alt')).toBe('');
+  });
+
   it('shows Mode, Languages, and Account sections', async () => {
     render(<App />);
 

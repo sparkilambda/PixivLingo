@@ -29,7 +29,7 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 | [20 Worker hardening](#20-worker-hardening)                                     | `step/20-worker-hardening`    | Done    |
 | [21 User profiles](#21-user-profiles)                                           | `step/21-user-profiles`       | Done    |
 | [22 Display names](#22-display-names)                                           | `step/22-display-names`       | Done    |
-| [23 Extension icon](#23-extension-icon)                                         | `step/23-icon`                | Planned |
+| [23 Extension icon](#23-extension-icon)                                         | `step/23-icon`                | Done    |
 | [24 Landing page](#24-landing-page)                                             | `step/24-landing-page`        | Planned |
 | [25 Release prep](#25-release-prep)                                             | `step/25-release`             | Planned |
 
@@ -422,6 +422,10 @@ Not scheduled. Do not open a branch for these.
 - Moderator reset of a display name.
 - A reserved or offensive word list for display names.
 - A stricter display-name cooldown if abuse appears.
+- Theme-specific extension icons, including Firefox `theme_icons`.
+- A dimmed toolbar icon while the extension is in Disabled mode.
+- A badge on the toolbar icon for development builds.
+- Store screenshots.
 
 ## Open items
 

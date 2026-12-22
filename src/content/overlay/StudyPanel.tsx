@@ -52,7 +52,7 @@ export function StudyPanel({
 
   return (
     <div
-      className="pixiv-lingo-panel pixiv-lingo-study"
+      className="pixiv-lingo-panel pixiv-lingo-study pl-surface"
       role="dialog"
       aria-label="Word order game"
       style={{ left, top, width }}
@@ -65,7 +65,7 @@ export function StudyPanel({
       </div>
       {puzzle && translation ? (
         <>
-          <span className="pixiv-lingo-language-tag">
+          <span className="pixiv-lingo-language-tag pl-chip">
             {languageLabel(translation.language)}
           </span>
           <div className="pixiv-lingo-answer" aria-label="Your sentence">

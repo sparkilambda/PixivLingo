@@ -9,7 +9,7 @@ export type TooltipProps = {
 export function Tooltip({ box, text, original }: TooltipProps) {
   return (
     <div
-      className="pixiv-lingo-tooltip"
+      className="pixiv-lingo-tooltip pl-surface"
       role="tooltip"
       style={{
         left: box.x,

@@ -61,7 +61,7 @@ export function SubmitForm({
   return (
     <form
       ref={formRef}
-      className="pixiv-lingo-panel pixiv-lingo-submit"
+      className="pixiv-lingo-panel pixiv-lingo-submit pl-surface"
       aria-label={kind === 'region' ? 'Add region' : 'Add translation'}
       style={{ left, top, width }}
       onSubmit={(event) => {

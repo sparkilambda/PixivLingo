@@ -180,7 +180,7 @@ function CandidateCard({
       data-candidate-id={candidate.id}
     >
       <div className="pixiv-lingo-candidate-body">
-        <span className="pixiv-lingo-language-tag">
+        <span className="pixiv-lingo-language-tag pl-chip">
           {languageLabel(candidate.language)}
         </span>
         <p className="pixiv-lingo-candidate-text">{candidate.text}</p>
@@ -246,7 +246,7 @@ export function TranslationPanel({
 
   return (
     <div
-      className="pixiv-lingo-panel"
+      className="pixiv-lingo-panel pl-surface"
       role="dialog"
       aria-label="Translation details"
       style={{ left, top, width }}

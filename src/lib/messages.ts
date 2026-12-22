@@ -8,6 +8,7 @@ export {
   sendOpenProfile,
   sendRate,
   sendRestrictUser,
+  sendSetDisplayName,
   sendSubmit,
   signInAuth,
   signOutAuth,
@@ -26,9 +27,11 @@ export {
   isOpenProfileRequest,
   isRateRequest,
   isRestrictUserRequest,
+  isSetDisplayNameRequest,
   isSubmitRequest,
 } from './messages/guards';
 export type {
+  DisplayNameResponse,
   AuthGetSessionRequest,
   AuthRequest,
   AuthResponse,
@@ -50,6 +53,7 @@ export type {
   ReadErrorCode,
   RegionsResponse,
   RestrictUserRequest,
+  SetDisplayNameRequest,
   SubmitRequest,
   SubmitResponse,
   TranslationsResponse,

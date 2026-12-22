@@ -19,6 +19,7 @@ import type {
   OpenProfileRequest,
   RateRequest,
   RestrictUserRequest,
+  SetDisplayNameRequest,
   SubmitRequest,
 } from './protocol';
 
@@ -186,6 +187,19 @@ export function isRestrictUserRequest(
     message.type === 'restrictUser' &&
     typeof message.userId === 'string' &&
     (message.kind === null || isRestrictionKind(message.kind))
+  );
+}
+
+export function isSetDisplayNameRequest(
+  message: unknown,
+): message is SetDisplayNameRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return (
+    message.type === 'setDisplayName' &&
+    (message.displayName === null || typeof message.displayName === 'string')
   );
 }
 

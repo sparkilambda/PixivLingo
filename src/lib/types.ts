@@ -35,6 +35,8 @@ export type TranslationCandidate = {
   /** Wilson score lower bound of the eligible upvote share. */
   score: number;
   authorId: string;
+  /** Public name: display name, otherwise username, otherwise `authorId`. */
+  authorName: string;
   /** Present on a signed-in remote read, or on a mock read. */
   myVote?: 1 | -1 | null;
 };
@@ -135,11 +137,28 @@ export type ProfileActivity = {
 export type UserProfile = {
   id: string;
   username: string;
+  displayName: string | null;
   role: Role;
   joinedAt: string | null;
   counts: { regions: number; translations: number };
   restriction: { until: string } | null;
   activity: ProfileActivity[];
+};
+
+export const DISPLAY_NAME_ERROR_CODES = [
+  'unauthorized',
+  'forbidden',
+  'invalid',
+  'taken',
+  'rate_limited',
+  'restricted',
+  'unavailable',
+] as const;
+
+export type DisplayNameErrorCode = (typeof DISPLAY_NAME_ERROR_CODES)[number];
+
+export type DisplayNameResult = {
+  displayName: string | null;
 };
 
 export const PROFILE_ERROR_CODES = [

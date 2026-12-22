@@ -177,16 +177,16 @@ function CandidateCard({
             <button
               type="button"
               className="pixiv-lingo-author-link"
-              aria-label={`Open profile of ${candidate.authorId}`}
+              aria-label={`Open profile of ${candidate.authorName}`}
               onClick={() => {
                 onOpenProfile(candidate.authorId);
               }}
             >
-              {candidate.authorId}
+              {candidate.authorName}
             </button>
           </p>
         ) : (
-          <p className="pixiv-lingo-candidate-meta">{candidate.authorId}</p>
+          <p className="pixiv-lingo-candidate-meta">{candidate.authorName}</p>
         )}
       </div>
       <div className="pixiv-lingo-candidate-footer">

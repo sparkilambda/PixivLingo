@@ -14,6 +14,7 @@ import {
   isGetTranslationsRequest,
   isRateRequest,
   isRestrictUserRequest,
+  isSetDisplayNameRequest,
   isSubmitRequest,
 } from './guards';
 import type { AuthResponse, ProviderResponse } from './protocol';
@@ -25,6 +26,7 @@ const EXTENSION_PAGE_MESSAGE_TYPES = new Set([
   'authGetSession',
   'getProfile',
   'restrictUser',
+  'setDisplayName',
 ]);
 
 export function isExtensionPageOnlyMessage(message: unknown): boolean {
@@ -126,6 +128,10 @@ export async function handleMessage(
 
   if (isGetProfileRequest(message)) {
     return provider.getProfile(message.userId);
+  }
+
+  if (isSetDisplayNameRequest(message)) {
+    return provider.setDisplayName(message.displayName);
   }
 
   return undefined;

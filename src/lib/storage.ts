@@ -45,6 +45,7 @@ export const KEYS = {
   accountDraft: 'session:accountDraft',
   authSessionCheckedAt: 'session:authSessionCheckedAt',
   mockSubmissions: 'local:mockSubmissions',
+  mockDisplayName: 'local:mockDisplayName',
 } as const;
 
 export const DEFAULT_MODE: Mode = 'translation';
@@ -58,6 +59,7 @@ export const DEFAULT_MOCK_SUBMISSIONS: MockSubmissions = {
   regions: [],
   candidates: [],
 };
+export const DEFAULT_MOCK_DISPLAY_NAME: string | null = null;
 
 export function parseMode(value: unknown): Mode {
   return oneOfMode(value) ? value : DEFAULT_MODE;
@@ -215,6 +217,10 @@ function parseStoredCandidate(value: unknown): TranslationCandidate | null {
     downvotes,
     score: wilsonLowerBound(upvotes, downvotes),
     authorId: value.authorId,
+    authorName:
+      typeof value.authorName === 'string' && value.authorName.length > 0
+        ? value.authorName
+        : value.authorId,
   };
 }
 
@@ -297,6 +303,13 @@ export const mockSubmissionsItem = storage.defineItem<MockSubmissions>(
   },
 );
 
+export const mockDisplayNameItem = storage.defineItem<string | null>(
+  KEYS.mockDisplayName,
+  {
+    fallback: DEFAULT_MOCK_DISPLAY_NAME,
+  },
+);
+
 export async function getMode(): Promise<Mode> {
   return parseMode(await modeItem.getValue());
 }
@@ -350,4 +363,16 @@ export async function setMockSubmissions(
   value: MockSubmissions,
 ): Promise<void> {
   await mockSubmissionsItem.setValue(parseMockSubmissions(value));
+}
+
+export function parseMockDisplayName(value: unknown): string | null {
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+export async function getMockDisplayName(): Promise<string | null> {
+  return parseMockDisplayName(await mockDisplayNameItem.getValue());
+}
+
+export async function setMockDisplayName(value: string | null): Promise<void> {
+  await mockDisplayNameItem.setValue(parseMockDisplayName(value));
 }

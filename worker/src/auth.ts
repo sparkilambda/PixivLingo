@@ -278,9 +278,9 @@ export async function signUp(request: Request, env: Env): Promise<Response> {
   }
 
   const takenUsername = await env.DB.prepare(
-    `SELECT id FROM users WHERE username = ?`,
+    `SELECT id FROM users WHERE username = ? OR display_name_key = ?`,
   )
-    .bind(username)
+    .bind(username, username)
     .first<{ id: string }>();
   if (takenUsername) {
     return error('username_taken', 409);

@@ -13,6 +13,7 @@ function candidate(
   return {
     regionId: '111-r1',
     authorId: 'author-a',
+    authorName: 'author-a',
     id: partial.id,
     language: partial.language,
     text: partial.text,

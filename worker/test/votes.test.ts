@@ -57,6 +57,7 @@ async function seed(): Promise<void> {
   const authorHash = await sha256Hex(AUTHOR_TOKEN);
   const now = new Date().toISOString();
   await workerEnv.DB.batch([
+    workerEnv.DB.prepare('DELETE FROM display_name_changes'),
     workerEnv.DB.prepare('DELETE FROM vote_writes'),
     workerEnv.DB.prepare('DELETE FROM votes'),
     workerEnv.DB.prepare('DELETE FROM moderation_actions'),

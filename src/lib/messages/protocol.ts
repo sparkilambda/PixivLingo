@@ -1,5 +1,6 @@
 import type { AuthResult } from '../auth';
 import type {
+  DisplayNameResponse,
   ModerationResponse,
   ProfileResponse,
   RateResponse,
@@ -57,6 +58,11 @@ export type GetProfileRequest = {
   userId: string;
 };
 
+export type SetDisplayNameRequest = {
+  type: 'setDisplayName';
+  displayName: string | null;
+};
+
 export type OpenProfileRequest = {
   type: 'openProfile';
   userId: string;
@@ -91,7 +97,8 @@ export type ProviderRequest =
   | DeleteRegionRequest
   | DeleteCandidateRequest
   | RestrictUserRequest
-  | GetProfileRequest;
+  | GetProfileRequest
+  | SetDisplayNameRequest;
 
 export type AuthRequest =
   | AuthSignInRequest
@@ -115,6 +122,7 @@ export type ProviderResponse =
   | RateResponse
   | ModerationResponse
   | ProfileResponse
+  | DisplayNameResponse
   | undefined;
 
 export type AuthResponse =
@@ -125,6 +133,7 @@ export type AuthResponse =
   | undefined;
 
 export type {
+  DisplayNameResponse,
   ModerationResponse,
   ProfileResponse,
   RateResponse,

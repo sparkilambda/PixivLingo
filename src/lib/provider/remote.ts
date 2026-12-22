@@ -1,7 +1,9 @@
 import { apiFetch } from '../api';
 import { isRecord, parseNormalizedBox } from '../guards';
 import { parseUserProfile } from '../profile';
+import { getSession } from '../storage';
 import type {
+  DisplayNameErrorCode,
   ModerationErrorCode,
   ProfileErrorCode,
   RestrictionKind,
@@ -12,6 +14,7 @@ import type {
   UserKnowledge,
 } from '../types';
 import type {
+  DisplayNameResponse,
   ModerationResponse,
   ProfileResponse,
   RateResponse,
@@ -56,6 +59,7 @@ function isCandidate(value: unknown): value is TranslationCandidate {
     typeof value.downvotes === 'number' &&
     typeof value.score === 'number' &&
     typeof value.authorId === 'string' &&
+    typeof value.authorName === 'string' &&
     (value.myVote === undefined ||
       value.myVote === null ||
       value.myVote === 1 ||
@@ -72,6 +76,31 @@ function profileErrorFromStatus(status: number): ProfileErrorCode {
   }
   if (status === 404) {
     return 'not_found';
+  }
+  return 'unavailable';
+}
+
+function displayNameErrorFromStatus(
+  status: number,
+  payload: unknown,
+): DisplayNameErrorCode {
+  if (status === 401) {
+    return 'unauthorized';
+  }
+  if (status === 403) {
+    if (isRecord(payload) && payload.error === 'restricted') {
+      return 'restricted';
+    }
+    return 'forbidden';
+  }
+  if (status === 400) {
+    return 'invalid';
+  }
+  if (status === 409) {
+    return 'taken';
+  }
+  if (status === 429) {
+    return 'rate_limited';
   }
   return 'unavailable';
 }
@@ -129,6 +158,8 @@ export class RemoteProvider implements TranslationProvider {
     private readonly baseUrl: string,
     private readonly getToken: () => Promise<string | null>,
     private readonly fetchImpl: FetchImpl = apiFetch,
+    private readonly getUserId: () => Promise<string | null> = async () =>
+      (await getSession())?.userId ?? null,
   ) {}
 
   async getRegions(illustId: string): Promise<ReadResult<TextRegion[]>> {
@@ -367,6 +398,58 @@ export class RemoteProvider implements TranslationProvider {
       return { ok: false, error: 'unavailable' };
     }
     return { ok: true, value: profile };
+  }
+
+  async setDisplayName(name: string | null): Promise<DisplayNameResponse> {
+    const token = await this.getToken();
+    const userId = await this.getUserId();
+    if (!token || !userId) {
+      return { ok: false, error: 'unauthorized' };
+    }
+
+    let response: Response;
+    try {
+      response = await this.fetchImpl(
+        `${this.baseUrl}/v1/users/${encodeURIComponent(userId)}/display-name`,
+        {
+          method: 'PUT',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ displayName: name }),
+        },
+      );
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
+
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+
+    if (!response.ok) {
+      const mapped = displayNameErrorFromStatus(response.status, payload);
+      if (
+        mapped === 'restricted' &&
+        isRecord(payload) &&
+        typeof payload.until === 'string'
+      ) {
+        return { ok: false, error: mapped, until: payload.until };
+      }
+      return { ok: false, error: mapped };
+    }
+
+    if (
+      !isRecord(payload) ||
+      (payload.displayName !== null && typeof payload.displayName !== 'string')
+    ) {
+      return { ok: false, error: 'unavailable' };
+    }
+    return { ok: true, value: { displayName: payload.displayName } };
   }
 
   getKnowledge(): Promise<UserKnowledge> {

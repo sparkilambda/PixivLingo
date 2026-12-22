@@ -33,6 +33,7 @@ function seedUsername(id: string): string {
 export function seedSql(createdAt = '2026-12-20T00:00:00.000Z'): string {
   const voterCreatedAt = '2026-01-01T00:00:00.000Z';
   const statements = [
+    'DELETE FROM display_name_changes;',
     'DELETE FROM vote_writes;',
     'DELETE FROM votes;',
     'DELETE FROM moderation_actions;',

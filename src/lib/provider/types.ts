@@ -1,4 +1,6 @@
 import type {
+  DisplayNameErrorCode,
+  DisplayNameResult,
   ModerationErrorCode,
   ProfileErrorCode,
   RateErrorCode,
@@ -27,6 +29,10 @@ export type ModerationResponse =
 
 export type ProfileResponse = Result<UserProfile, ProfileErrorCode>;
 
+export type DisplayNameResponse =
+  | { ok: true; value: DisplayNameResult }
+  | { ok: false; error: DisplayNameErrorCode; until?: string };
+
 /**
  * Source of regions, translations, ratings, and knowledge.
  * `getKnowledge` may be a local no-op until step 13.
@@ -46,5 +52,6 @@ export interface TranslationProvider {
     kind: RestrictionKind | null,
   ): Promise<ModerationResponse>;
   getProfile(userId: string): Promise<ProfileResponse>;
+  setDisplayName(name: string | null): Promise<DisplayNameResponse>;
   getKnowledge(): Promise<UserKnowledge>;
 }

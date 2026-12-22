@@ -1,8 +1,11 @@
 import { fixturePosts, type FixturePost } from '../../fixtures/posts';
 import { rankCandidates, wilsonLowerBound } from '../ranking';
+import { parseDisplayNameInput } from '../display-name';
 import {
+  getMockDisplayName,
   getMockSubmissions,
   getVotes,
+  setMockDisplayName,
   setMockSubmissions,
   setVotes,
   type MockSubmissions,
@@ -19,6 +22,7 @@ import type {
 } from '../types';
 import { PROFILE_ACTIVITY_LIMIT } from '../types';
 import type {
+  DisplayNameResponse,
   ModerationResponse,
   ProfileResponse,
   RateResponse,
@@ -98,6 +102,33 @@ export function createStorageVoteStore(): VoteStore {
   };
 }
 
+export type DisplayNameStore = {
+  load(): Promise<string | null>;
+  save(value: string | null): Promise<void>;
+};
+
+export function createMemoryDisplayNameStore(
+  initial: string | null = null,
+): DisplayNameStore {
+  let current = initial;
+  return {
+    load() {
+      return Promise.resolve(current);
+    },
+    save(value) {
+      current = value;
+      return Promise.resolve();
+    },
+  };
+}
+
+export function createStorageDisplayNameStore(): DisplayNameStore {
+  return {
+    load: getMockDisplayName,
+    save: setMockDisplayName,
+  };
+}
+
 function cloneRegion(region: TextRegion): TextRegion {
   return { ...region, box: { ...region.box } };
 }
@@ -146,17 +177,42 @@ export class MockProvider implements TranslationProvider {
   private readonly posts: Map<string, FixturePost>;
   private readonly store: SubmissionStore;
   private readonly votes: VoteStore;
+  private readonly displayNames: DisplayNameStore;
 
   constructor(
     posts: readonly FixturePost[] | undefined = fixturePosts,
     store: SubmissionStore = createMemorySubmissionStore(),
     votes: VoteStore = createMemoryVoteStore(),
+    displayNames: DisplayNameStore = createMemoryDisplayNameStore(),
   ) {
     this.posts = new Map(
       (posts ?? fixturePosts).map((post) => [post.illustId, post]),
     );
     this.store = store;
     this.votes = votes;
+    this.displayNames = displayNames;
+  }
+
+  private async publicName(
+    authorId: string,
+    fallback: string,
+  ): Promise<string> {
+    if (authorId !== MOCK_AUTHOR_ID) {
+      return fallback;
+    }
+    return (await this.displayNames.load()) ?? MOCK_AUTHOR_ID;
+  }
+
+  private async withAuthorName(
+    candidate: TranslationCandidate,
+  ): Promise<TranslationCandidate> {
+    return {
+      ...candidate,
+      authorName: await this.publicName(
+        candidate.authorId,
+        candidate.authorName || candidate.authorId,
+      ),
+    };
   }
 
   async getRegions(illustId: string): Promise<ReadResult<TextRegion[]>> {
@@ -175,13 +231,18 @@ export class MockProvider implements TranslationProvider {
     const stored = await this.store.load();
     const votes = await this.votes.load();
     const fixture = this.posts.get(illustId)?.candidates ?? [];
+    const ranked = rankCandidates(
+      [...fixture, ...stored.candidates]
+        .filter((candidate) => candidate.regionId === regionId)
+        .map((candidate) => applyVote(candidate, votes[candidate.id])),
+    );
     return {
       ok: true,
-      value: rankCandidates(
-        [...fixture, ...stored.candidates]
-          .filter((candidate) => candidate.regionId === regionId)
-          .map((candidate) => applyVote(candidate, votes[candidate.id])),
-      ).map(cloneCandidate),
+      value: await Promise.all(
+        ranked.map((candidate) =>
+          this.withAuthorName(cloneCandidate(candidate)),
+        ),
+      ),
     };
   }
 
@@ -228,6 +289,7 @@ export class MockProvider implements TranslationProvider {
       downvotes: 0,
       score: 0,
       authorId: MOCK_AUTHOR_ID,
+      authorName: (await this.displayNames.load()) ?? MOCK_AUTHOR_ID,
     });
     await this.store.save(stored);
     return { ok: true, value: { regionId: draft.regionId, candidateId } };
@@ -396,6 +458,7 @@ export class MockProvider implements TranslationProvider {
       value: {
         id: MOCK_AUTHOR_ID,
         username: MOCK_AUTHOR_ID,
+        displayName: await this.displayNames.load(),
         role: 'user',
         joinedAt: null,
         counts: {
@@ -406,6 +469,15 @@ export class MockProvider implements TranslationProvider {
         activity: activity.reverse().slice(0, PROFILE_ACTIVITY_LIMIT),
       },
     };
+  }
+
+  async setDisplayName(name: string | null): Promise<DisplayNameResponse> {
+    const parsed = parseDisplayNameInput(name);
+    if (!parsed.ok) {
+      return { ok: false, error: 'invalid' };
+    }
+    await this.displayNames.save(parsed.name);
+    return { ok: true, value: { displayName: parsed.name } };
   }
 
   getKnowledge(): Promise<UserKnowledge> {

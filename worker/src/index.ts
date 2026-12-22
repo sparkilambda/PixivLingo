@@ -4,6 +4,7 @@ import type { ResolvedSession } from './auth';
 import { corsPreflight, withCors } from './cors';
 import type { Env } from './env';
 import { error, isNumericId, methodNotAllowed } from './http';
+import { putDisplayName } from './display-name';
 import { getProfile } from './profile';
 import { getRegions, getTranslations } from './regions';
 import {
@@ -138,6 +139,18 @@ const ROUTES: Route[] = [
         return regionId;
       }
       return deleteRegion(env, regionId, signedIn(user));
+    },
+  },
+  {
+    method: 'PUT',
+    pattern: /^\/v1\/users\/([^/]+)\/display-name$/,
+    auth: 'user',
+    handle: ({ request, env, params, user }) => {
+      const userId = requireParam(params[0]);
+      if (userId instanceof Response) {
+        return userId;
+      }
+      return putDisplayName(request, env, userId, signedIn(user));
     },
   },
   {

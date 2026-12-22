@@ -16,8 +16,9 @@ export type FixturePost = {
 function candidate(
   partial: Omit<
     TranslationCandidate,
-    'upvotes' | 'downvotes' | 'score' | 'myVote'
+    'upvotes' | 'downvotes' | 'score' | 'myVote' | 'authorName'
   > & {
+    authorName?: string;
     upvotes: number;
     downvotes?: number;
   },
@@ -29,6 +30,7 @@ function candidate(
     language: partial.language,
     text: partial.text,
     authorId: partial.authorId,
+    authorName: partial.authorName ?? partial.authorId,
     upvotes: partial.upvotes,
     downvotes,
     score: wilsonLowerBound(partial.upvotes, downvotes),
@@ -56,6 +58,7 @@ const post111: FixturePost = {
       text: 'Hello',
       upvotes: 10,
       authorId: 'author-a',
+      authorName: 'author-a',
     }),
     candidate({
       id: '111-c-pt',
@@ -64,6 +67,7 @@ const post111: FixturePost = {
       text: 'Olá',
       upvotes: 8,
       authorId: 'author-c',
+      authorName: 'author-c',
     }),
     candidate({
       id: '111-c-es',
@@ -72,6 +76,7 @@ const post111: FixturePost = {
       text: 'Hola',
       upvotes: 5,
       authorId: 'author-b',
+      authorName: 'author-b',
     }),
   ],
 };
@@ -111,6 +116,7 @@ const post333: FixturePost = {
       text: 'Good morning, the weather is nice today',
       upvotes: 7,
       authorId: 'author-a',
+      authorName: 'author-a',
     }),
     candidate({
       id: '333-c-r1-pt',
@@ -119,6 +125,7 @@ const post333: FixturePost = {
       text: 'Bom dia, o tempo está bom hoje',
       upvotes: 4,
       authorId: 'author-c',
+      authorName: 'author-c',
     }),
     candidate({
       id: '333-c-r1-en-b',
@@ -127,6 +134,7 @@ const post333: FixturePost = {
       text: 'Morning, nice weather today',
       upvotes: 2,
       authorId: 'author-d',
+      authorName: 'author-d',
     }),
     candidate({
       id: '333-c-r1-en-c',
@@ -135,6 +143,7 @@ const post333: FixturePost = {
       text: 'Good morning',
       upvotes: 1,
       authorId: 'author-e',
+      authorName: 'author-e',
     }),
     candidate({
       id: '333-c-r2-en-b',
@@ -143,6 +152,7 @@ const post333: FixturePost = {
       text: 'Goodbye',
       upvotes: 6,
       authorId: 'author-b',
+      authorName: 'author-b',
     }),
     candidate({
       id: '333-c-r2-en-a',
@@ -151,6 +161,7 @@ const post333: FixturePost = {
       text: 'Farewell',
       upvotes: 6,
       authorId: 'author-a',
+      authorName: 'author-a',
     }),
     candidate({
       id: '333-c-r3-pt',
@@ -159,6 +170,7 @@ const post333: FixturePost = {
       text: 'Obrigado',
       upvotes: 3,
       authorId: 'author-c',
+      authorName: 'author-c',
     }),
   ],
 };
@@ -192,6 +204,7 @@ const post127177883: FixturePost = {
       text: '[placeholder] Page 1',
       upvotes: 5,
       authorId: 'author-mock',
+      authorName: 'author-mock',
     }),
     candidate({
       id: '127177883-c-r1-es',
@@ -200,6 +213,7 @@ const post127177883: FixturePost = {
       text: '[placeholder] Página 1',
       upvotes: 4,
       authorId: 'author-mock',
+      authorName: 'author-mock',
     }),
     candidate({
       id: '127177883-c-r2-en',
@@ -208,6 +222,7 @@ const post127177883: FixturePost = {
       text: '[placeholder] Page 2',
       upvotes: 5,
       authorId: 'author-mock',
+      authorName: 'author-mock',
     }),
     candidate({
       id: '127177883-c-r2-pt',
@@ -216,6 +231,7 @@ const post127177883: FixturePost = {
       text: '[placeholder] Página 2',
       upvotes: 4,
       authorId: 'author-mock',
+      authorName: 'author-mock',
     }),
   ],
 };

@@ -364,6 +364,12 @@ describe('Overlay', () => {
     const dialog = screen.getByRole('dialog', { name: 'Word order game' });
     expect(dialog.textContent).toContain('こんにちは');
     expect(dialog.textContent).toContain('Hello');
+    expect(dialog.textContent).toContain('Your sentence');
+    expect(dialog.textContent).toContain('Word bank');
+    expect(dialog.textContent).toContain(
+      'Tap words below to build the sentence',
+    );
+    expect(dialog.textContent).not.toContain('Olá');
     expect(dialog.querySelector('[aria-label="Upvote"]')).toBeNull();
     expect(
       screen.queryByRole('dialog', { name: 'Translation details' }),

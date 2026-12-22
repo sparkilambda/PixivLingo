@@ -73,20 +73,28 @@ export function StudyPanel({
           <span className="pixiv-lingo-language-tag pl-chip">
             {languageLabel(translation.language)}
           </span>
+          <p className="pixiv-lingo-study-label">Your sentence</p>
           <div className="pixiv-lingo-answer" aria-label="Your sentence">
-            {placed.map((bankIndex) => (
-              <button
-                key={bankIndex}
-                type="button"
-                className="pixiv-lingo-tile"
-                onClick={() => {
-                  edit(placed.filter((index) => index !== bankIndex));
-                }}
-              >
-                {displays[bankIndex] ?? puzzle.bank[bankIndex]?.surface}
-              </button>
-            ))}
+            {placed.length === 0 ? (
+              <p className="pixiv-lingo-answer-placeholder">
+                Tap words below to build the sentence
+              </p>
+            ) : (
+              placed.map((bankIndex) => (
+                <button
+                  key={bankIndex}
+                  type="button"
+                  className="pixiv-lingo-tile is-placed"
+                  onClick={() => {
+                    edit(placed.filter((index) => index !== bankIndex));
+                  }}
+                >
+                  {displays[bankIndex] ?? puzzle.bank[bankIndex]?.surface}
+                </button>
+              ))
+            )}
           </div>
+          <p className="pixiv-lingo-study-label">Word bank</p>
           <div className="pixiv-lingo-bank" aria-label="Word bank">
             {remaining.map((bankIndex) => (
               <button
@@ -151,7 +159,7 @@ export function StudyPanel({
         </p>
       )}
       {onAddTranslation ? (
-        <div className="pixiv-lingo-submit-actions">
+        <div className="pixiv-lingo-submit-actions pixiv-lingo-study-footer">
           <button
             type="button"
             className="pl-button pl-button-secondary"

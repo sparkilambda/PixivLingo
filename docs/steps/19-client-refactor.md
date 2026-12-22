@@ -1,7 +1,7 @@
 # Step 19: Client refactor
 
 - Branch: `step/19-client-refactor`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

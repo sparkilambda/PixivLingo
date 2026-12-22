@@ -39,7 +39,7 @@ export type MockSubmissions = {
   candidates: TranslationCandidate[];
 };
 
-export const DEFAULT_MODE: Mode = 'disabled';
+export const DEFAULT_MODE: Mode = 'translation';
 export const DEFAULT_LANGUAGE: LanguageCode = 'en';
 export const DEFAULT_LANGUAGES: LanguageCode[] = [DEFAULT_LANGUAGE];
 export const DEFAULT_VOTES: Votes = {};

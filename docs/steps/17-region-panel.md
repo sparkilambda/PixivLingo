@@ -12,6 +12,7 @@
 - Study separates word tiles, the dashed answer zone, and the action buttons. Visible labels mark **Your sentence** and **Word bank**. **Check** is primary. **Clear** and **Show answer** are secondary. **Add translation** sits in a separated footer. Study still never reveals other translations.
 - Language chips use `--pl-color-chip` and `--pl-color-chip-text` so the pill stays visible in the light theme. Popup language rows are unchanged.
 - Overlay panel buttons use the shared `.pl-button` variants. [docs/STYLEGUIDE.md](../STYLEGUIDE.md) records the cards, pager, vote control, card messages, and Study tiles.
+- The default mode is Translation. A fresh profile opens in Translation.
 
 ## Prerequisites
 
@@ -28,7 +29,7 @@
 ## Validate in Chrome
 
 1. Run `pnpm build`. Open `chrome://extensions`, enable Developer mode, and choose **Load unpacked**. Select `.output/chrome-mv3`.
-2. Start `pnpm api:dev` if needed. Set Translation and open `https://www.pixiv.net/en/artworks/127177883`. Click a region. Each translation should be its own card. The language chip should be easy to see in the light theme. The author line should not show `+up −down`.
+2. Open the popup. **Translation** should be selected on a fresh profile. Start `pnpm api:dev` if needed. Open `https://www.pixiv.net/en/artworks/127177883`. Click a region. Each translation should be its own card. The language chip should be easy to see in the light theme. The author line should not show `+up −down`.
 3. On a card, confirm thumbs-up and thumbs-down buttons with counts beside the icons. Click thumbs-up. The button should fill with the accent color. Click it again to clear the vote. Signed out, a remote vote should show **Sign in from the popup to vote.** inside that card, not at the top of the panel.
 4. If the region has more than 3 translations, confirm **Previous**, **Page x of y**, and **Next**. The shown translation should be first on page 1. **Previous** is disabled on page 1. **Next** is disabled on the last page.
 5. Switch the browser or OS between light and dark. Reopen the panel. Cards, chips, vote buttons, and the pager should follow the scheme. Tab through Close, votes, and pager. Each focused control should show a ring.
@@ -58,7 +59,7 @@
 - Vote buttons read as votes, with counts next to the thumbs. Errors sit on the card or under the header.
 - Study tiles, the answer zone, and the action buttons are easy to tell apart. Other translations stay hidden.
 - Language chips stay visible in the light theme. The popup, tooltip, panels, and Study game share the style guide in both light and dark.
-- Disabled still draws nothing.
+- A fresh profile starts in Translation. Disabled still draws nothing.
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm build:firefox`, `pnpm check:bundle`, and `pnpm e2e` exit 0. The two production builds need `WXT_API_BASE_URL`.
 
 ## Known limitations

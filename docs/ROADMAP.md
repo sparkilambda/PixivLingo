@@ -263,6 +263,7 @@ The Translation click panel stays readable when a region has many candidates. Er
 - The language chip uses its own tokens so the pill stays visible in the light theme, with AA contrast for the text. Popup language rows are unchanged.
 - Panel buttons use the shared `.pl-button` variants from [docs/STYLEGUIDE.md](STYLEGUIDE.md). Surfaces do not hard-code hex colors.
 - Study mode still never reveals other translations.
+- The default mode is Translation. A fresh profile, and an unknown stored mode, start in Translation.
 
 ## 18 Region tags
 

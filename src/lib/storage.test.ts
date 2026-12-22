@@ -36,8 +36,8 @@ describe('settings storage', () => {
     expect(mockSubmissionsItem.key).toBe('local:mockSubmissions');
   });
 
-  it('defaults to Disabled and English', async () => {
-    expect(await getMode()).toBe('disabled');
+  it('defaults to Translation and English', async () => {
+    expect(await getMode()).toBe('translation');
     expect(await getLanguage()).toBe('en');
     expect(await getLanguages()).toEqual(['en']);
     expect(await getVotes()).toEqual({});
@@ -71,10 +71,10 @@ describe('settings storage', () => {
     });
   });
 
-  it('reads an unknown mode as Disabled', async () => {
+  it('reads an unknown mode as Translation', async () => {
     await storage.setItem('local:mode', 'nope');
 
-    expect(await getMode()).toBe('disabled');
+    expect(await getMode()).toBe('translation');
   });
 
   it('reads an unknown language code as English', async () => {

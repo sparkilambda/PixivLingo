@@ -41,6 +41,17 @@ export type MockSubmissions = {
   candidates: TranslationCandidate[];
 };
 
+export const KEYS = {
+  mode: 'local:mode',
+  preferredLanguage: 'local:preferredLanguage',
+  preferredLanguages: 'local:preferredLanguages',
+  votes: 'local:votes',
+  session: 'local:session',
+  accountDraft: 'session:accountDraft',
+  authSessionCheckedAt: 'session:authSessionCheckedAt',
+  mockSubmissions: 'local:mockSubmissions',
+} as const;
+
 export const DEFAULT_MODE: Mode = 'translation';
 export const DEFAULT_LANGUAGE: LanguageCode = 'en';
 export const DEFAULT_LANGUAGES: LanguageCode[] = [DEFAULT_LANGUAGE];
@@ -222,48 +233,45 @@ export function parseVotes(value: unknown): Votes {
   return votes;
 }
 
-export const modeItem = storage.defineItem<Mode>('local:mode', {
+export const modeItem = storage.defineItem<Mode>(KEYS.mode, {
   fallback: DEFAULT_MODE,
 });
 
-export const languageItem = storage.defineItem<LanguageCode>(
-  'local:preferredLanguage',
-  {
-    fallback: DEFAULT_LANGUAGE,
-  },
-);
-
 export const languagesItem = storage.defineItem<LanguageCode[]>(
-  'local:preferredLanguages',
+  KEYS.preferredLanguages,
   {
     fallback: DEFAULT_LANGUAGES,
+    version: 2,
+    migrations: {
+      2: (value) => parseLanguages(value),
+    },
   },
 );
 
-export const votesItem = storage.defineItem<Votes>('local:votes', {
+export const votesItem = storage.defineItem<Votes>(KEYS.votes, {
   fallback: DEFAULT_VOTES,
 });
 
-export const sessionItem = storage.defineItem<Session | null>('local:session', {
+export const sessionItem = storage.defineItem<Session | null>(KEYS.session, {
   fallback: DEFAULT_SESSION,
 });
 
 export const accountDraftItem = storage.defineItem<AccountDraft | null>(
-  'session:accountDraft',
+  KEYS.accountDraft,
   {
     fallback: DEFAULT_ACCOUNT_DRAFT,
   },
 );
 
 export const authSessionCheckedAtItem = storage.defineItem<number | null>(
-  'session:authSessionCheckedAt',
+  KEYS.authSessionCheckedAt,
   {
     fallback: DEFAULT_AUTH_SESSION_CHECKED_AT,
   },
 );
 
 export const mockSubmissionsItem = storage.defineItem<MockSubmissions>(
-  'local:mockSubmissions',
+  KEYS.mockSubmissions,
   {
     fallback: DEFAULT_MOCK_SUBMISSIONS,
   },
@@ -273,22 +281,21 @@ export async function getMode(): Promise<Mode> {
   return parseMode(await modeItem.getValue());
 }
 
-export async function getLanguage(): Promise<LanguageCode> {
-  return parseLanguage(await languageItem.getValue());
-}
-
 export async function getLanguages(): Promise<LanguageCode[]> {
-  const stored = await storage.getItem('local:preferredLanguages');
+  const stored = await storage.getItem(KEYS.preferredLanguages);
   if (stored !== null && stored !== undefined) {
-    return parseLanguages(stored);
+    return parseLanguages(await languagesItem.getValue());
   }
 
-  const legacy = await storage.getItem('local:preferredLanguage');
+  const legacy = await storage.getItem(KEYS.preferredLanguage);
   if (legacy !== null && legacy !== undefined) {
-    return [parseLanguage(legacy)];
+    const migrated = [parseLanguage(legacy)];
+    await languagesItem.setValue(migrated);
+    await storage.removeItem(KEYS.preferredLanguage);
+    return migrated;
   }
 
-  return [...DEFAULT_LANGUAGES];
+  return parseLanguages(await languagesItem.getValue());
 }
 
 export async function getVotes(): Promise<Votes> {

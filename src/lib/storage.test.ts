@@ -6,13 +6,12 @@ import {
   authSessionCheckedAtItem,
   getAccountDraft,
   getAuthSessionCheckedAt,
-  getLanguage,
   getLanguages,
   getMode,
   getMockSubmissions,
   getSession,
   getVotes,
-  languageItem,
+  KEYS,
   languagesItem,
   modeItem,
   mockSubmissionsItem,
@@ -25,20 +24,18 @@ describe('settings storage', () => {
     fakeBrowser.reset();
   });
 
-  it('uses the local:mode, local:preferredLanguage, local:preferredLanguages, and local:votes keys', () => {
-    expect(modeItem.key).toBe('local:mode');
-    expect(languageItem.key).toBe('local:preferredLanguage');
-    expect(languagesItem.key).toBe('local:preferredLanguages');
-    expect(votesItem.key).toBe('local:votes');
-    expect(sessionItem.key).toBe('local:session');
-    expect(accountDraftItem.key).toBe('session:accountDraft');
-    expect(authSessionCheckedAtItem.key).toBe('session:authSessionCheckedAt');
-    expect(mockSubmissionsItem.key).toBe('local:mockSubmissions');
+  it('uses the KEYS object for every stored item', () => {
+    expect(modeItem.key).toBe(KEYS.mode);
+    expect(languagesItem.key).toBe(KEYS.preferredLanguages);
+    expect(votesItem.key).toBe(KEYS.votes);
+    expect(sessionItem.key).toBe(KEYS.session);
+    expect(accountDraftItem.key).toBe(KEYS.accountDraft);
+    expect(authSessionCheckedAtItem.key).toBe(KEYS.authSessionCheckedAt);
+    expect(mockSubmissionsItem.key).toBe(KEYS.mockSubmissions);
   });
 
   it('defaults to Translation and English', async () => {
     expect(await getMode()).toBe('translation');
-    expect(await getLanguage()).toBe('en');
     expect(await getLanguages()).toEqual(['en']);
     expect(await getVotes()).toEqual({});
     expect(await getSession()).toBeNull();
@@ -49,18 +46,15 @@ describe('settings storage', () => {
     });
   });
 
-  it('round-trips a stored mode and language', async () => {
+  it('round-trips a stored mode and language list', async () => {
     await modeItem.setValue('study');
-    await languageItem.setValue('es');
     await languagesItem.setValue(['pt', 'es']);
     await votesItem.setValue({ '111-c-en': 1, '111-c-pt': -1 });
 
     expect(await getMode()).toBe('study');
-    expect(await getLanguage()).toBe('es');
     expect(await getLanguages()).toEqual(['pt', 'es']);
     expect(await getVotes()).toEqual({ '111-c-en': 1, '111-c-pt': -1 });
     expect(await storage.getItem('local:mode')).toBe('study');
-    expect(await storage.getItem('local:preferredLanguage')).toBe('es');
     expect(await storage.getItem('local:preferredLanguages')).toEqual([
       'pt',
       'es',
@@ -75,12 +69,6 @@ describe('settings storage', () => {
     await storage.setItem('local:mode', 'nope');
 
     expect(await getMode()).toBe('translation');
-  });
-
-  it('reads an unknown language code as English', async () => {
-    await storage.setItem('local:preferredLanguage', 'ja');
-
-    expect(await getLanguage()).toBe('en');
   });
 
   it('drops unknown and duplicate language codes', async () => {
@@ -107,11 +95,13 @@ describe('settings storage', () => {
     expect(await getLanguages()).toEqual(['en']);
   });
 
-  it('reads a missing language list from the legacy preferred language', async () => {
+  it('migrates a missing language list from the legacy preferred language', async () => {
     await storage.setItem('local:preferredLanguage', 'es');
 
     expect(await getLanguages()).toEqual(['es']);
-    expect(await storage.getItem('local:preferredLanguage')).toBe('es');
+    expect(await storage.getItem('local:preferredLanguages')).toEqual(['es']);
+    expect(await storage.getItem('local:preferredLanguage')).toBeNull();
+    expect(await getLanguages()).toEqual(['es']);
   });
 
   it('reads an unknown legacy language as English', async () => {

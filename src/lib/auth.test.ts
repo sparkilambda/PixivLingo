@@ -126,11 +126,15 @@ describe('AuthClient', () => {
           username: 'reader',
           email: 'reader@example.com',
           role: 'moderator',
+          expiresAt: '2027-02-01T00:00:00.000Z',
         }),
       ),
     );
 
-    expect(await readSession(auth)).toMatchObject({ username: 'reader' });
+    expect(await readSession(auth)).toMatchObject({
+      username: 'reader',
+      expiresAt: '2027-02-01T00:00:00.000Z',
+    });
   });
 
   it('clears the stored session on a 401', async () => {

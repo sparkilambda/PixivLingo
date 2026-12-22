@@ -1,5 +1,5 @@
 import { findUser, getSession, signIn, signOut, signUp } from './auth';
-import type { ResolvedSession, SessionUser } from './auth';
+import type { ResolvedSession } from './auth';
 import { corsPreflight, withCors } from './cors';
 import type { Env } from './env';
 import { error, isNumericId, methodNotAllowed } from './http';
@@ -19,7 +19,7 @@ type RouteContext = {
   request: Request;
   env: Env;
   params: string[];
-  user: SessionUser | null;
+  user: ResolvedSession | null;
 };
 
 type Route = {
@@ -45,7 +45,7 @@ function requireIllustId(value: string | undefined): string | Response {
   return illustId;
 }
 
-function signedIn(user: SessionUser | null): SessionUser {
+function signedIn(user: ResolvedSession | null): ResolvedSession {
   if (!user) {
     throw new Error('route required a signed-in user');
   }

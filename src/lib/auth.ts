@@ -252,7 +252,8 @@ export class AuthClient {
         return stored;
       }
 
-      const user = parseUser(await readBody(response));
+      const body = await readBody(response);
+      const user = parseUser(body);
       if (!user) {
         await authSessionCheckedAtItem.setValue(Date.now());
         return stored;
@@ -264,6 +265,10 @@ export class AuthClient {
         username: user.username,
         email: user.email,
         role: user.role,
+        expiresAt:
+          isRecord(body) && typeof body.expiresAt === 'string'
+            ? body.expiresAt
+            : stored.expiresAt,
       };
       await sessionItem.setValue(next);
       await authSessionCheckedAtItem.setValue(Date.now());

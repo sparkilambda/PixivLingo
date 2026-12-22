@@ -192,5 +192,5 @@ export async function createTranslation(
     )
     .run();
 
-  return json({ candidateId }, 201);
+  return json({ regionId, candidateId }, 201);
 }

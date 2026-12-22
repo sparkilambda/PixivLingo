@@ -1,6 +1,7 @@
+import type { TextRegion, TranslationCandidate } from '../../src/lib/types';
 import type { SessionUser } from './auth';
 import type { Env } from './env';
-import { json } from './http';
+import { error, json } from './http';
 import { restrictionUntil } from './moderation';
 import { rankCandidates, wilsonLowerBound } from '../../src/lib/ranking';
 import { ACCOUNT_AGE_MS } from './votes';
@@ -30,7 +31,7 @@ type CandidateVoteRow = {
   author_banned_at: string | null;
 };
 
-function toRegion(row: RegionRow) {
+function toRegion(row: RegionRow): TextRegion {
   return {
     id: row.id,
     illustId: row.illust_id,
@@ -43,7 +44,7 @@ function toRegion(row: RegionRow) {
     },
     original: row.original,
     authorId: row.author_id,
-  };
+  } satisfies TextRegion;
 }
 
 function eligibleCutoff(now = Date.now()): string {
@@ -54,10 +55,15 @@ function toCandidate(
   row: CandidateVoteRow,
   signedIn: boolean,
   moderator: boolean,
-) {
+): TranslationCandidate {
   const upvotes = row.upvotes ?? 0;
   const downvotes = row.downvotes ?? 0;
-  const candidate = {
+  const until = restrictionUntil({
+    timeout_until: row.author_timeout_until,
+    banned_at: row.author_banned_at,
+  });
+
+  return {
     id: row.id,
     regionId: row.region_id,
     language: row.language,
@@ -66,27 +72,13 @@ function toCandidate(
     downvotes,
     score: wilsonLowerBound(upvotes, downvotes),
     authorId: row.author_id,
-  };
-
-  const withVote = signedIn
-    ? {
-        ...candidate,
-        myVote: row.my_vote === 1 || row.my_vote === -1 ? row.my_vote : null,
-      }
-    : candidate;
-
-  if (!moderator) {
-    return withVote;
-  }
-
-  const until = restrictionUntil({
-    timeout_until: row.author_timeout_until,
-    banned_at: row.author_banned_at,
-  });
-  return {
-    ...withVote,
-    authorRestriction: until ? { until } : null,
-  };
+    ...(signedIn
+      ? {
+          myVote: row.my_vote === 1 || row.my_vote === -1 ? row.my_vote : null,
+        }
+      : {}),
+    ...(moderator ? { authorRestriction: until ? { until } : null } : {}),
+  } satisfies TranslationCandidate;
 }
 
 export async function getRegions(
@@ -119,7 +111,7 @@ export async function getTranslations(
     .first<{ id: string }>();
 
   if (!region) {
-    return json([]);
+    return error('not_found', 404);
   }
 
   const cutoff = eligibleCutoff();
@@ -163,13 +155,7 @@ export async function getTranslations(
 
   const moderator = user?.role === 'moderator';
   const ranked = rankCandidates(
-    result.results.map((row) => {
-      const candidate = toCandidate(row, user !== null, moderator);
-      return {
-        ...candidate,
-        downvotes: candidate.downvotes,
-      };
-    }),
+    result.results.map((row) => toCandidate(row, user !== null, moderator)),
   );
 
   return json(ranked);

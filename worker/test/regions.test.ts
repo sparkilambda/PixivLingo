@@ -100,13 +100,13 @@ describe('regions API', () => {
     });
   });
 
-  it('returns an empty list for an unknown region', async () => {
+  it('returns 404 for an unknown region', async () => {
     const response = await fetchWorker(
       '/v1/illusts/333/regions/missing/translations',
     );
 
-    expect(response.status).toBe(200);
-    expect(await readJson(response)).toEqual([]);
+    expect(response.status).toBe(404);
+    expect(await readJson(response)).toEqual({ error: 'not_found' });
   });
 
   it('returns 401 for an unsigned write and 405 for another method', async () => {

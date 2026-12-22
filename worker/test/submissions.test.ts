@@ -169,6 +169,7 @@ describe('submissions API', () => {
     const body = readRecord(await readJson(created));
 
     expect(created.status).toBe(201);
+    expect(body.regionId).toBe('333-r1');
 
     const translations = await fetchWorker(
       '/v1/illusts/333/regions/333-r1/translations',

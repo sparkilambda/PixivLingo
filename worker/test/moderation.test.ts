@@ -236,7 +236,8 @@ describe('moderation API', () => {
     const translations = await fetchWorker(
       '/v1/illusts/333/regions/333-r-own/translations',
     );
-    expect(await readJson(translations)).toEqual([]);
+    expect(translations.status).toBe(404);
+    expect(await readJson(translations)).toEqual({ error: 'not_found' });
 
     const vote = await fetchWorker('/v1/candidates/333-c-own/vote', {
       method: 'PUT',

@@ -367,12 +367,13 @@ export async function signIn(request: Request, env: Env): Promise<Response> {
   });
 }
 
-export function getSession(user: SessionUser): Response {
+export function getSession(user: ResolvedSession): Response {
   return json({
     id: user.id,
     username: user.username,
     email: user.email,
     role: user.role,
+    expiresAt: user.expiresAt,
   });
 }
 

@@ -10,11 +10,13 @@ const PASSWORD = 'correct horse';
 function readSession(value: unknown): {
   token: string;
   user: Record<string, unknown>;
+  expiresAt: string;
 } {
   const session = readRecord(value);
   return {
     token: readString(session.token),
     user: readRecord(session.user),
+    expiresAt: readString(session.expiresAt),
   };
 }
 
@@ -70,7 +72,10 @@ describe('auth API', () => {
       headers: { Authorization: `Bearer ${session.token}` },
     });
     expect(current.status).toBe(200);
-    expect(await readJson(current)).toEqual(session.user);
+    expect(await readJson(current)).toEqual({
+      ...session.user,
+      expiresAt: session.expiresAt,
+    });
 
     const signedOut = await request('/v1/auth/sign-out', {
       method: 'POST',
@@ -253,6 +258,7 @@ describe('auth API', () => {
       username: 'mod',
       email: 'mod@example.com',
       role: 'moderator',
+      expiresAt: session.expiresAt,
     });
   });
 

@@ -22,7 +22,11 @@ These commands are available after `pnpm install`:
 | `pnpm build:firefox`      | Production Firefox build (`.output/firefox-mv2`)                       |
 | `pnpm build:mock`         | Chrome mock build (`.output/chrome-mv3-mock`)                          |
 | `pnpm build:mock:firefox` | Firefox mock build (`.output/firefox-mv2-mock`)                        |
-| `pnpm check:bundle`       | Fail if production output still contains fixtures                      |
+| `pnpm build:beta`         | Chrome tester build (`.output/chrome-mv3-beta`)                        |
+| `pnpm build:beta:firefox` | Firefox tester build (`.output/firefox-mv2-beta`)                      |
+| `pnpm zip:beta`           | Chrome tester zip                                                      |
+| `pnpm zip:beta:firefox`   | Firefox tester zip                                                     |
+| `pnpm check:bundle`       | Fail if production or beta output still contains fixtures              |
 | `pnpm test`               | Vitest                                                                 |
 | `pnpm e2e`                | Playwright against the mock build and saved fixtures, never live Pixiv |
 | `pnpm lint`               | ESLint                                                                 |

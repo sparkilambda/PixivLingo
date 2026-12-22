@@ -52,6 +52,8 @@ The content script asks the background worker for data. Only the worker talks to
 
 Production builds and ordinary `pnpm dev` require `WXT_API_BASE_URL`. The manifest gains a host permission for that host. The match pattern omits the port, because Firefox ignores a pattern that includes one. A localhost URL also grants `127.0.0.1`, and the reverse. A mock build (`WXT_USE_MOCK=true`) may omit the URL; without it, the manifest still requests only `storage`. The Worker answers CORS preflight for those extension requests.
 
+`WXT_RELEASE_CHANNEL=beta` builds a tester package: the name is `PixivLingo BETA`, the description includes `THIS EXTENSION IS FOR BETA TESTING`, and output goes to `.output/chrome-mv3-beta` or `.output/firefox-mv2-beta`. Tester builds still require `WXT_API_BASE_URL` and talk to the staging Worker. The Firefox manifest sets a gecko add-on id (`pixiv-lingo@sparkilambda` for release, `pixiv-lingo-beta@sparkilambda` for beta), `strict_min_version` 140.0, and the data-collection categories the Worker receives. See [ADR 0012](adr/0012-test-distribution.md).
+
 ## Page detection
 
 While the mode is Translation or Study, the content script watches the current URL. An artwork is `https://www.pixiv.net/artworks/:id`, with or without a language prefix such as `/en/`. Leaving that path clears the current id. Pixiv is a SPA, so the detector re-reads `location.href` on load, `popstate`, WXT `locationchange`, and a short poll. Content scripts cannot hook `history.pushState`, and the Navigation API does not fire for `pushState` / `replaceState`.

@@ -3,14 +3,31 @@ import { loadEnv } from 'vite';
 import { defineConfig } from 'wxt';
 import { apiHostMatchPatterns } from './src/lib/api-host';
 import { assertBuildEnv, isMockBuild } from './src/lib/build-env';
+import {
+  extensionDescription,
+  extensionName,
+  geckoSettings,
+  isBetaChannel,
+  outputDirTemplate,
+  zipArtifactTemplate,
+} from './src/lib/release-channel';
 
-function readBuildEnv(): { useMock: boolean; apiBaseUrl: string } {
+function readBuildEnv(): {
+  useMock: boolean;
+  apiBaseUrl: string;
+  beta: boolean;
+} {
   const mode =
     process.env.NODE_ENV === 'production' ? 'production' : 'development';
   const env = loadEnv(mode, process.cwd(), '');
+  const useMock = isMockBuild(env.WXT_USE_MOCK ?? process.env.WXT_USE_MOCK);
   return {
-    useMock: isMockBuild(env.WXT_USE_MOCK ?? process.env.WXT_USE_MOCK),
+    useMock,
     apiBaseUrl: env.WXT_API_BASE_URL ?? process.env.WXT_API_BASE_URL ?? '',
+    // Mock review builds stay on the mock channel even if a beta flag is set.
+    beta:
+      !useMock &&
+      isBetaChannel(env.WXT_RELEASE_CHANNEL ?? process.env.WXT_RELEASE_CHANNEL),
   };
 }
 
@@ -22,16 +39,27 @@ const hostPermissions = apiHostMatchPatterns(buildEnv.apiBaseUrl);
 export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-react'],
-  outDirTemplate: buildEnv.useMock
-    ? '{{browser}}-mv{{manifestVersion}}{{modeSuffix}}-mock'
-    : '{{browser}}-mv{{manifestVersion}}{{modeSuffix}}',
-  manifest: {
-    name: 'PixivLingo',
-    description: 'Translations on Pixiv artwork, for learning Japanese.',
+  outDirTemplate: outputDirTemplate({
+    useMock: buildEnv.useMock,
+    beta: buildEnv.beta,
+  }),
+  manifest: ({ browser }) => ({
+    name: extensionName(buildEnv.beta),
+    description: extensionDescription(buildEnv.beta),
     permissions: ['storage'],
+    ...(browser === 'firefox'
+      ? {
+          browser_specific_settings: {
+            gecko: geckoSettings(buildEnv.beta),
+          },
+        }
+      : {}),
     ...(hostPermissions.length > 0
       ? { host_permissions: hostPermissions }
       : {}),
+  }),
+  zip: {
+    artifactTemplate: zipArtifactTemplate(buildEnv.beta),
   },
   hooks: {
     'build:before': () => {

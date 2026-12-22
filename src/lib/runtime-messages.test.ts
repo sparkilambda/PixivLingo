@@ -36,7 +36,10 @@ describe('replyToMessage', () => {
 
   it('serves getProfile to an extension page', async () => {
     const auth = new AuthClient();
-    const sender = { url: `${browser.runtime.getURL('')}profile.html` };
+    const sender = {
+      tab: { id: 3 },
+      url: `${browser.runtime.getURL('')}profile.html?user=you`,
+    };
 
     await expect(
       replyToMessage(auth, { type: 'getProfile', userId: 'you' }, sender),

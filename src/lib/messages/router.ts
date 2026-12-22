@@ -39,11 +39,7 @@ export function isExtensionPageSender(
   sender: { tab?: unknown; url?: string },
   extensionRoot: string,
 ): boolean {
-  return (
-    sender.tab === undefined &&
-    typeof sender.url === 'string' &&
-    sender.url.startsWith(extensionRoot)
-  );
+  return typeof sender.url === 'string' && sender.url.startsWith(extensionRoot);
 }
 
 function withoutToken(session: Session): PublicSession {

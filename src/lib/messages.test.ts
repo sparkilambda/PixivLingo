@@ -160,6 +160,15 @@ describe('isExtensionPageSender', () => {
       isExtensionPageSender(
         {
           tab: { id: 1 },
+          url: 'chrome-extension://abc/profile.html?user=you',
+        },
+        'chrome-extension://abc/',
+      ),
+    ).toBe(true);
+    expect(
+      isExtensionPageSender(
+        {
+          tab: { id: 1 },
           url: 'https://www.pixiv.net/en/artworks/111',
         },
         'chrome-extension://abc/',

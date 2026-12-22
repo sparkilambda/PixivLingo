@@ -11,8 +11,12 @@
   "scripts": {
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",
+    "dev:mock": "WXT_USE_MOCK=true wxt",
+    "dev:mock:firefox": "WXT_USE_MOCK=true wxt -b firefox",
     "build": "wxt build",
     "build:firefox": "wxt build -b firefox",
+    "build:mock": "WXT_USE_MOCK=true wxt build",
+    "build:mock:firefox": "WXT_USE_MOCK=true wxt build -b firefox",
     "zip": "wxt zip",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",

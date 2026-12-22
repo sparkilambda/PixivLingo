@@ -1,9 +1,5 @@
-import {
-  LANGUAGES,
-  type LanguageCode,
-  type VoteValue,
-  type Votes,
-} from '../../lib/storage';
+import { languageLabel } from '../../lib/languages';
+import type { LanguageCode, VoteValue, Votes } from '../../lib/storage';
 import {
   canDeleteCandidate,
   canDeleteRegion,
@@ -44,10 +40,6 @@ const DEFAULT_VIEWER: Viewer = {
   role: 'user',
   source: 'mock',
 };
-
-function languageLabel(code: string): string {
-  return LANGUAGES.find((language) => language.code === code)?.label ?? code;
-}
 
 function restrictionLabel(until: string): string {
   if (until === 'permanent') {
@@ -188,7 +180,7 @@ function CandidateCard({
       data-candidate-id={candidate.id}
     >
       <div className="pixiv-lingo-candidate-body">
-        <span className="pixiv-lingo-language-tag">
+        <span className="pixiv-lingo-language-tag pl-chip">
           {languageLabel(candidate.language)}
         </span>
         <p className="pixiv-lingo-candidate-text">{candidate.text}</p>
@@ -254,7 +246,7 @@ export function TranslationPanel({
 
   return (
     <div
-      className="pixiv-lingo-panel"
+      className="pixiv-lingo-panel pl-surface"
       role="dialog"
       aria-label="Translation details"
       style={{ left, top, width }}

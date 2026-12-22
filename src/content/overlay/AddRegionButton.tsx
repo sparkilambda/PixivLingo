@@ -12,7 +12,7 @@ export function AddRegionButton({
   return (
     <button
       type="button"
-      className="pixiv-lingo-add-region"
+      className="pixiv-lingo-add-region pl-button pl-button-secondary"
       onClick={drawing ? onCancel : onStart}
     >
       {drawing ? 'Cancel' : 'Add region'}

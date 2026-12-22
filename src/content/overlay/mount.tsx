@@ -17,7 +17,7 @@ type MountedOverlay = {
 export async function mountOverlay(
   ctx: ContentScriptContext,
 ): Promise<OverlayHandle> {
-  let pending: OverlayProps = { regions: [], debug: false };
+  let pending: OverlayProps = { regions: [] };
   let removed = false;
 
   const ui = await createShadowRootUi<MountedOverlay>(ctx, {

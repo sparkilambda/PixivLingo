@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { AuthErrorCode } from '../../lib/auth';
+import type { LanguageCode } from '../../lib/languages';
 import {
   requestAuthSession,
   signInAuth,
@@ -7,28 +8,20 @@ import {
   signUpAuth,
 } from '../../lib/messages';
 import {
-  LANGUAGES,
-  MODES,
   accountDraftItem,
-  debugOverlayItem,
   getAccountDraft,
-  getDebugOverlay,
   getLanguages,
   getMode,
   getSession,
   languagesItem,
   modeItem,
   type AccountForm,
-  type LanguageCode,
   type Mode,
   type Session,
 } from '../../lib/storage';
-
-const MODE_LABELS: Record<Mode, string> = {
-  translation: 'Translation',
-  study: 'Study',
-  disabled: 'Disabled',
-};
+import { AccountSection } from './AccountSection';
+import { LanguagesSection } from './LanguagesSection';
+import { ModeSection } from './ModeSection';
 
 const AUTH_ERRORS: Record<AuthErrorCode, string> = {
   invalid_username:
@@ -43,14 +36,9 @@ const AUTH_ERRORS: Record<AuthErrorCode, string> = {
   unavailable: 'Could not reach the sign-in server.',
 };
 
-function languageLabel(code: LanguageCode): string {
-  return LANGUAGES.find((language) => language.code === code)?.label ?? code;
-}
-
 export default function App() {
   const [mode, setMode] = useState<Mode | null>(null);
   const [languages, setLanguages] = useState<LanguageCode[] | null>(null);
-  const [debugOverlay, setDebugOverlay] = useState<boolean | null>(null);
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [accountForm, setAccountForm] = useState<AccountForm>('sign-in');
   const [username, setUsername] = useState('');
@@ -81,34 +69,30 @@ export default function App() {
     void Promise.all([
       getMode(),
       getLanguages(),
-      getDebugOverlay(),
       getSession(),
       getAccountDraft(),
-    ]).then(
-      ([storedMode, storedLanguages, storedDebug, storedSession, draft]) => {
+    ]).then(([storedMode, storedLanguages, storedSession, draft]) => {
+      if (cancelled) {
+        return;
+      }
+      setMode(storedMode);
+      setLanguages(storedLanguages);
+      setSession(storedSession);
+      if (!storedSession) {
+        restoreDraft(draft);
+      }
+      setAccountReady(true);
+
+      void requestAuthSession().then((freshSession) => {
         if (cancelled) {
           return;
         }
-        setMode(storedMode);
-        setLanguages(storedLanguages);
-        setDebugOverlay(storedDebug);
-        setSession(storedSession);
-        if (!storedSession) {
+        setSession(freshSession);
+        if (!freshSession) {
           restoreDraft(draft);
         }
-        setAccountReady(true);
-
-        void requestAuthSession().then((freshSession) => {
-          if (cancelled) {
-            return;
-          }
-          setSession(freshSession);
-          if (!freshSession) {
-            restoreDraft(draft);
-          }
-        });
-      },
-    );
+      });
+    });
 
     return () => {
       cancelled = true;
@@ -147,14 +131,9 @@ export default function App() {
     authErrorRef.current?.scrollIntoView({ block: 'nearest' });
   }, [authError]);
 
-  if (
-    mode === null ||
-    languages === null ||
-    debugOverlay === null ||
-    session === undefined
-  ) {
+  if (mode === null || languages === null || session === undefined) {
     return (
-      <main className="w-72 bg-white p-4 text-slate-900">
+      <main className="w-80 max-w-full overflow-x-hidden bg-pl-surface p-4 text-pl-text">
         <h1 className="text-lg font-semibold">PixivLingo</h1>
       </main>
     );
@@ -165,46 +144,9 @@ export default function App() {
     void languagesItem.setValue(next);
   };
 
-  const toggleLanguage = (codeValue: LanguageCode, checked: boolean) => {
-    if (checked) {
-      if (languages.includes(codeValue)) {
-        return;
-      }
-      persistLanguages([...languages, codeValue]);
-      return;
-    }
-
-    if (languages.length === 1) {
-      return;
-    }
-
-    persistLanguages(languages.filter((language) => language !== codeValue));
-  };
-
-  const moveLanguage = (index: number, offset: number) => {
-    const target = index + offset;
-    if (target < 0 || target >= languages.length) {
-      return;
-    }
-
-    const next = [...languages];
-    const current = next[index];
-    const swapped = next[target];
-    if (current === undefined || swapped === undefined) {
-      return;
-    }
-    next[index] = swapped;
-    next[target] = current;
-    persistLanguages(next);
-  };
-
   const showAccountForm = (next: AccountForm) => {
     setAccountForm(next);
     setAuthError(null);
-  };
-
-  const setUsernameInput = (value: string) => {
-    setUsername(value.toLowerCase());
   };
 
   const signIn = async () => {
@@ -257,268 +199,43 @@ export default function App() {
   };
 
   return (
-    <main className="w-72 bg-white p-4 text-slate-900">
+    <main className="w-80 max-w-full overflow-x-hidden bg-pl-surface p-4 text-pl-text">
       <h1 className="text-lg font-semibold">PixivLingo</h1>
-      <fieldset className="mt-4">
-        <legend className="text-sm font-medium">Mode</legend>
-        <div className="mt-2 flex flex-col gap-1">
-          {MODES.map((value) => (
-            <label key={value} className="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="mode"
-                value={value}
-                checked={mode === value}
-                onChange={() => {
-                  setMode(value);
-                  void modeItem.setValue(value);
-                }}
-              />
-              {MODE_LABELS[value]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset className="mt-4">
-        <legend className="text-sm font-medium">Languages</legend>
-        <div className="mt-2 flex flex-col gap-1">
-          {LANGUAGES.map((option) => {
-            const checked = languages.includes(option.code);
-            const lastSelected = checked && languages.length === 1;
-            return (
-              <label
-                key={option.code}
-                className="flex items-center gap-2 text-sm"
-              >
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  disabled={lastSelected}
-                  onChange={(event) => {
-                    toggleLanguage(option.code, event.target.checked);
-                  }}
-                />
-                {option.label}
-              </label>
-            );
-          })}
-        </div>
-        <ol className="mt-3 flex flex-col gap-1">
-          {languages.map((codeValue, index) => {
-            const label = languageLabel(codeValue);
-            return (
-              <li
-                key={codeValue}
-                className="flex items-center justify-between gap-2 text-sm"
-              >
-                <span>
-                  {index + 1}. {label}
-                </span>
-                <span className="flex gap-1">
-                  <button
-                    type="button"
-                    className="rounded border border-slate-300 px-2 py-0.5 text-xs disabled:opacity-40"
-                    aria-label={`Move ${label} up`}
-                    disabled={index === 0}
-                    onClick={() => {
-                      moveLanguage(index, -1);
-                    }}
-                  >
-                    Up
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded border border-slate-300 px-2 py-0.5 text-xs disabled:opacity-40"
-                    aria-label={`Move ${label} down`}
-                    disabled={index === languages.length - 1}
-                    onClick={() => {
-                      moveLanguage(index, 1);
-                    }}
-                  >
-                    Down
-                  </button>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </fieldset>
-      <fieldset className="mt-4">
-        <legend className="text-sm font-medium">Account</legend>
-        {session ? (
-          <div className="mt-2 flex flex-col gap-2 text-sm">
-            <p>Signed in as {session.username}</p>
-            <button
-              type="button"
-              className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40"
-              disabled={authBusy}
-              onClick={() => {
-                void signOut();
-              }}
-            >
-              Sign out
-            </button>
-          </div>
-        ) : accountForm === 'sign-in' ? (
-          <form
-            className="mt-2 flex flex-col gap-2 text-sm"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void signIn();
-            }}
-          >
-            <label className="flex flex-col gap-1">
-              Username
-              <input
-                type="text"
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                className="rounded border border-slate-300 px-2 py-1 lowercase"
-                value={username}
-                onChange={(event) => {
-                  setUsernameInput(event.target.value);
-                }}
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              Password
-              <input
-                type="password"
-                autoComplete="current-password"
-                className="rounded border border-slate-300 px-2 py-1"
-                value={password}
-                onChange={(event) => {
-                  setPassword(event.target.value);
-                }}
-              />
-            </label>
-            <button
-              type="submit"
-              className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40"
-              disabled={
-                authBusy ||
-                username.trim().length === 0 ||
-                password.length === 0
-              }
-            >
-              Sign in
-            </button>
-            <button
-              type="button"
-              className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40"
-              disabled={authBusy}
-              onClick={() => {
-                showAccountForm('sign-up');
-              }}
-            >
-              Create account
-            </button>
-            <p className="text-xs text-slate-600">
-              A forgotten password is reset by the operator.
-            </p>
-          </form>
-        ) : (
-          <form
-            className="mt-2 flex flex-col gap-2 text-sm"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void signUp();
-            }}
-          >
-            <label className="flex flex-col gap-1">
-              Username
-              <input
-                type="text"
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                className="rounded border border-slate-300 px-2 py-1 lowercase"
-                value={username}
-                onChange={(event) => {
-                  setUsernameInput(event.target.value);
-                }}
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              Email
-              <input
-                type="email"
-                autoComplete="email"
-                className="rounded border border-slate-300 px-2 py-1"
-                value={email}
-                onChange={(event) => {
-                  setEmail(event.target.value);
-                }}
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              Password
-              <input
-                type="password"
-                autoComplete="new-password"
-                className="rounded border border-slate-300 px-2 py-1"
-                value={password}
-                onChange={(event) => {
-                  setPassword(event.target.value);
-                }}
-              />
-            </label>
-            <label className="flex flex-col gap-1">
-              Confirm password
-              <input
-                type="password"
-                autoComplete="new-password"
-                className="rounded border border-slate-300 px-2 py-1"
-                value={confirmPassword}
-                onChange={(event) => {
-                  setConfirmPassword(event.target.value);
-                }}
-              />
-            </label>
-            <button
-              type="submit"
-              className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40"
-              disabled={
-                authBusy ||
-                username.trim().length === 0 ||
-                email.trim().length === 0 ||
-                password.length === 0 ||
-                confirmPassword.length === 0
-              }
-            >
-              Create account
-            </button>
-            <button
-              type="button"
-              className="rounded border border-slate-300 px-2 py-1 text-sm disabled:opacity-40"
-              disabled={authBusy}
-              onClick={() => {
-                showAccountForm('sign-in');
-              }}
-            >
-              Sign in
-            </button>
-          </form>
-        )}
-        {authError ? (
-          <p ref={authErrorRef} className="mt-2 text-xs text-red-700">
-            {authError}
-          </p>
-        ) : null}
-      </fieldset>
-      <label className="mt-4 flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={debugOverlay}
-          onChange={(event) => {
-            const next = event.target.checked;
-            setDebugOverlay(next);
-            void debugOverlayItem.setValue(next);
-          }}
-        />
-        Debug overlay
-      </label>
+      <ModeSection
+        mode={mode}
+        onChange={(next) => {
+          setMode(next);
+          void modeItem.setValue(next);
+        }}
+      />
+      <LanguagesSection languages={languages} onChange={persistLanguages} />
+      <AccountSection
+        session={session}
+        accountForm={accountForm}
+        username={username}
+        email={email}
+        password={password}
+        confirmPassword={confirmPassword}
+        authError={authError}
+        authBusy={authBusy}
+        authErrorRef={authErrorRef}
+        onShowForm={showAccountForm}
+        onUsername={(value) => {
+          setUsername(value.toLowerCase());
+        }}
+        onEmail={setEmail}
+        onPassword={setPassword}
+        onConfirmPassword={setConfirmPassword}
+        onSignIn={() => {
+          void signIn();
+        }}
+        onSignUp={() => {
+          void signUp();
+        }}
+        onSignOut={() => {
+          void signOut();
+        }}
+      />
     </main>
   );
 }

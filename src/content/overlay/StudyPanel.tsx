@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { LANGUAGES, type LanguageCode } from '../../lib/storage';
+import { languageLabel } from '../../lib/languages';
+import type { LanguageCode } from '../../lib/storage';
 import { bankDisplays, wordOrderGame } from '../../lib/study/wordOrder';
 import { pickCandidate } from '../../lib/translation';
 import type { TranslationCandidate } from '../../lib/types';
@@ -13,10 +14,6 @@ export type StudyPanelProps = {
   onClose: () => void;
   onAddTranslation?: () => void;
 };
-
-function languageLabel(code: string): string {
-  return LANGUAGES.find((language) => language.code === code)?.label ?? code;
-}
 
 export function StudyPanel({
   box,
@@ -55,7 +52,7 @@ export function StudyPanel({
 
   return (
     <div
-      className="pixiv-lingo-panel pixiv-lingo-study"
+      className="pixiv-lingo-panel pixiv-lingo-study pl-surface"
       role="dialog"
       aria-label="Word order game"
       style={{ left, top, width }}
@@ -68,7 +65,7 @@ export function StudyPanel({
       </div>
       {puzzle && translation ? (
         <>
-          <span className="pixiv-lingo-language-tag">
+          <span className="pixiv-lingo-language-tag pl-chip">
             {languageLabel(translation.language)}
           </span>
           <div className="pixiv-lingo-answer" aria-label="Your sentence">

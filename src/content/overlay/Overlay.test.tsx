@@ -61,7 +61,7 @@ function region(): HTMLElement {
 
 describe('Overlay', () => {
   it('positions each region from its pixel box', () => {
-    const { container } = render(<Overlay regions={regions} debug={false} />);
+    const { container } = render(<Overlay regions={regions} />);
     const box = container.querySelector('[data-region-id="111-r1"]');
 
     expect(box).toBeInstanceOf(HTMLElement);
@@ -72,17 +72,45 @@ describe('Overlay', () => {
     expect(container.textContent).toBe('');
   });
 
-  it('shows the region id when debug is on', () => {
-    const { container } = render(<Overlay regions={regions} debug={true} />);
+  it('outlines each region without showing its id', () => {
+    const { container } = render(
+      <Overlay regions={regions} ui="translation" languages={['en']} />,
+    );
+    const box = container.querySelector('[data-region-id="111-r1"]');
 
-    expect(container.textContent).toBe('111-r1');
+    expect(box).toBeInstanceOf(HTMLElement);
+    expect((box as HTMLElement).className).toContain('is-outlined');
+    expect(container.textContent).toBe('');
+    expect(container.textContent).not.toContain('111-r1');
+  });
+
+  it('opens a region from the keyboard', () => {
+    const onOpen = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+        onOpen={onOpen}
+        onClose={() => undefined}
+        onVote={() => undefined}
+      />,
+    );
+
+    const box = screen.getByRole('button', {
+      name: 'Text region: こんにちは',
+    });
+    box.focus();
+    fireEvent.keyDown(box, { key: 'Enter' });
+
+    expect(onOpen).toHaveBeenCalledWith('111-r1');
   });
 
   it('shows the picked translation on hover', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="translation"
         languages={['en']}
         translations={{ '111-r1': candidates }}
@@ -98,7 +126,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="translation"
         languages={['en']}
         translations={{
@@ -120,7 +147,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="translation"
         languages={['pt', 'es']}
         translations={{ '111-r1': candidates }}
@@ -153,7 +179,6 @@ describe('Overlay', () => {
       return (
         <Overlay
           regions={regions}
-          debug={false}
           ui="translation"
           languages={['en']}
           translations={{ '111-r1': candidates }}
@@ -198,7 +223,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="translation"
         languages={['en']}
         translations={{ '111-r1': candidates }}
@@ -221,7 +245,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="none"
         languages={['en']}
         translations={{ '111-r1': candidates }}
@@ -242,7 +265,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="study"
         languages={['en']}
         translations={{ '111-r1': candidates }}
@@ -260,7 +282,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="study"
         languages={['en']}
         translations={{ '111-r1': candidates }}
@@ -283,7 +304,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="translation"
         pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
         onStartDraw={onStartDraw}
@@ -299,7 +319,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="study"
         drawing
         pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
@@ -318,7 +337,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="translation"
         languages={['en']}
         pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
@@ -354,7 +372,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="translation"
         languages={['en']}
         pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
@@ -383,7 +400,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={[{ ...regions[0]!, original: 'こん\nにちは' }]}
-        debug={false}
         ui="translation"
         languages={['en']}
         translations={{
@@ -410,7 +426,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="translation"
         languages={['en']}
         pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
@@ -439,7 +454,6 @@ describe('Overlay', () => {
     const { rerender } = render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="translation"
         languages={['en']}
         pages={[
@@ -461,7 +475,6 @@ describe('Overlay', () => {
     rerender(
       <Overlay
         regions={regions}
-        debug={false}
         ui="translation"
         languages={['en']}
         pages={[
@@ -487,7 +500,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="translation"
         languages={['en']}
         translations={{ '111-r1': candidates }}
@@ -507,7 +519,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="study"
         languages={['en']}
         translations={{ '111-r1': candidates }}
@@ -540,7 +551,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="study"
         languages={['en']}
         translations={{ '111-r1': sentence }}
@@ -574,7 +584,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="study"
         languages={['en']}
         translations={{
@@ -613,7 +622,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={[{ ...regions[0]!, authorId: 'you' }]}
-        debug={false}
         ui="translation"
         languages={['en']}
         translations={{ '111-r1': own }}
@@ -636,7 +644,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={regions}
-        debug={false}
         ui="translation"
         languages={['en']}
         translations={{
@@ -667,7 +674,6 @@ describe('Overlay', () => {
     render(
       <Overlay
         regions={[{ ...regions[0]!, authorId: 'you' }]}
-        debug={false}
         ui="study"
         languages={['en']}
         translations={{

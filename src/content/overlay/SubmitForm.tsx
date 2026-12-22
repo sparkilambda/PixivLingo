@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { LANGUAGES, type LanguageCode } from '../../lib/storage';
+import {
+  languageLabel,
+  orderedPickerLanguages,
+  type LanguageCode,
+} from '../../lib/languages';
 import type { Rect } from '../geometry';
 import { bindOverlayKeyboardIsolation } from './keyboard';
 
@@ -15,6 +19,7 @@ export type SubmitFormProps = {
   kind: SubmitFormKind;
   box: Rect;
   defaultLanguage: LanguageCode;
+  preferredLanguages?: readonly LanguageCode[];
   error?: string | null;
   submitting?: boolean;
   onSubmit: (values: SubmitFormValues) => void;
@@ -25,6 +30,7 @@ export function SubmitForm({
   kind,
   box,
   defaultLanguage,
+  preferredLanguages = [defaultLanguage],
   error = null,
   submitting = false,
   onSubmit,
@@ -55,7 +61,7 @@ export function SubmitForm({
   return (
     <form
       ref={formRef}
-      className="pixiv-lingo-panel pixiv-lingo-submit"
+      className="pixiv-lingo-panel pixiv-lingo-submit pl-surface"
       aria-label={kind === 'region' ? 'Add region' : 'Add translation'}
       style={{ left, top, width }}
       onSubmit={(event) => {
@@ -107,9 +113,9 @@ export function SubmitForm({
                 setLanguage(event.target.value as LanguageCode);
               }}
             >
-              {LANGUAGES.map((entry) => (
-                <option key={entry.code} value={entry.code}>
-                  {entry.label}
+              {orderedPickerLanguages(preferredLanguages).map((code) => (
+                <option key={code} value={code}>
+                  {languageLabel(code)}
                 </option>
               ))}
             </select>

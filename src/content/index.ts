@@ -12,14 +12,11 @@ import {
 import { PROVIDER_SOURCE } from '../lib/build-flags';
 import type { Viewer } from '../lib/permissions';
 import {
-  debugOverlayItem,
-  getDebugOverlay,
   getLanguages,
   getMode,
   getSession,
   languagesItem,
   modeItem,
-  parseDebugOverlay,
   parseMode,
   sessionItem,
   type LanguageCode,
@@ -149,7 +146,6 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
   let currentMode: Mode = 'disabled';
   let regions: TextRegion[] = [];
   let tracked: TrackedImage[] = [];
-  let debug = false;
   let languages: LanguageCode[] = [];
   let translations: Record<string, TranslationCandidate[] | undefined> = {};
   let pendingTranslations = new Set<string>();
@@ -182,7 +178,6 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
         original: entry.region.original,
         authorId: entry.region.authorId,
       })),
-      debug,
       ui:
         currentMode === 'translation'
           ? 'translation'
@@ -637,14 +632,11 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     paint();
   };
 
-  const [initialMode, initialDebug, initialLanguages, initialSession] =
-    await Promise.all([
-      getMode(),
-      getDebugOverlay(),
-      getLanguages(),
-      getSession(),
-    ]);
-  debug = initialDebug;
+  const [initialMode, initialLanguages, initialSession] = await Promise.all([
+    getMode(),
+    getLanguages(),
+    getSession(),
+  ]);
   languages = initialLanguages;
   sessionUserId = initialSession?.userId ?? null;
   sessionRole = initialSession?.role ?? 'user';
@@ -656,10 +648,6 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
 
   const unwatchMode = modeItem.watch((value) => {
     syncMode(parseMode(value));
-  });
-  const unwatchDebug = debugOverlayItem.watch((value) => {
-    debug = parseDebugOverlay(value);
-    paint();
   });
   const unwatchLanguages = languagesItem.watch(() => {
     void getLanguages().then((next) => {
@@ -684,7 +672,6 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
   });
   ctx.onInvalidated(() => {
     unwatchMode();
-    unwatchDebug();
     unwatchLanguages();
     unwatchSession();
     stopPageWork();

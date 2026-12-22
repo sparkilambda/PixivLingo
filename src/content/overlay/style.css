@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import '../../styles/theme.css';
+@import '../../styles/components.css';
 
 .pixiv-lingo-layer {
   position: absolute;
@@ -17,40 +19,39 @@
   cursor: pointer;
 }
 
-.pixiv-lingo-region.is-debug {
-  outline: 2px solid #e11d48;
-  background: rgb(225 29 72 / 0.12);
+.pixiv-lingo-region.is-outlined {
+  outline: 2px solid var(--pl-region-idle);
+  box-shadow: 0 0 0 1px var(--pl-region-idle-contrast);
 }
 
-.pixiv-lingo-region-id {
-  display: inline-block;
-  max-width: 100%;
-  overflow: hidden;
-  background: #e11d48;
-  color: #fff;
-  font:
-    11px/1.2 ui-sans-serif,
-    system-ui,
-    sans-serif;
-  padding: 1px 4px;
-  white-space: nowrap;
+.pixiv-lingo-region.is-outlined:hover,
+.pixiv-lingo-region.is-outlined:focus-visible {
+  outline: 2px solid var(--pl-region-active);
+  background: var(--pl-region-active-fill);
+  box-shadow: 0 0 0 1px var(--pl-region-idle-contrast);
+}
+
+.pixiv-lingo-region.is-interactive:focus-visible {
+  box-shadow: var(--pl-focus-ring);
+}
+
+.pixiv-lingo-region.is-drawing {
+  outline: 2px solid var(--pl-region-draw);
+  background: var(--pl-region-pending);
+}
+
+.pixiv-lingo-region.is-pending {
+  outline: 2px solid var(--pl-region-draw);
+  background: var(--pl-region-pending);
 }
 
 .pixiv-lingo-tooltip,
 .pixiv-lingo-panel {
   position: absolute;
   z-index: 1;
-  box-sizing: border-box;
   pointer-events: auto;
-  background: #0f172a;
-  color: #f8fafc;
-  font:
-    13px/1.4 ui-sans-serif,
-    system-ui,
-    sans-serif;
-  padding: 8px 10px;
-  border-radius: 6px;
-  box-shadow: 0 8px 24px rgb(15 23 42 / 0.28);
+  font: var(--pl-font);
+  padding: var(--pl-space-2) 10px;
 }
 
 .pixiv-lingo-tooltip {
@@ -63,12 +64,12 @@
 }
 
 .pixiv-lingo-unavailable {
-  color: #fda4af;
+  color: var(--pl-color-unavailable);
 }
 
 .pixiv-lingo-original {
   margin: 0;
-  color: #cbd5e1;
+  color: var(--pl-color-text-muted);
   white-space: pre-wrap;
 }
 
@@ -76,7 +77,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--pl-space-2);
 }
 
 .pixiv-lingo-panel-header-actions,
@@ -84,26 +85,35 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--pl-space-1);
 }
 
 .pixiv-lingo-restriction {
-  color: #fda4af;
+  color: var(--pl-color-danger);
   font-size: 12px;
 }
 
 .pixiv-lingo-panel button {
-  border: 1px solid #334155;
-  background: #1e293b;
-  color: #f8fafc;
-  border-radius: 4px;
+  border: 1px solid var(--pl-color-border);
+  background: var(--pl-color-surface-raised);
+  color: var(--pl-color-text);
+  border-radius: var(--pl-radius-sm);
   padding: 2px 6px;
   cursor: pointer;
+  font: inherit;
+}
+
+.pixiv-lingo-panel button:focus-visible,
+.pixiv-lingo-tile:focus-visible,
+.pixiv-lingo-add-region:focus-visible {
+  outline: none;
+  box-shadow: var(--pl-focus-ring);
 }
 
 .pixiv-lingo-panel button[aria-pressed='true'] {
-  background: #e11d48;
-  border-color: #e11d48;
+  background: var(--pl-color-accent);
+  border-color: var(--pl-color-accent);
+  color: var(--pl-color-accent-text);
 }
 
 .pixiv-lingo-shown {
@@ -114,7 +124,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--pl-space-2);
 }
 
 .pixiv-lingo-candidate-body {
@@ -139,14 +149,14 @@
 
 .pixiv-lingo-candidate-meta {
   margin: 0;
-  color: #94a3b8;
+  color: var(--pl-color-text-muted);
   font-size: 12px;
 }
 
 .pixiv-lingo-votes {
   display: inline-flex;
   flex-shrink: 0;
-  gap: 4px;
+  gap: var(--pl-space-1);
 }
 
 .pixiv-lingo-votes button:disabled {
@@ -161,18 +171,18 @@
 }
 
 .pixiv-lingo-vote-error {
-  color: #fda4af;
+  color: var(--pl-color-danger);
 }
 
 .pixiv-lingo-vote-notice {
-  color: #cbd5e1;
+  color: var(--pl-color-text-muted);
 }
 
 .pixiv-lingo-others {
   list-style: none;
   margin: 10px 0 0;
   padding: 10px 0 0;
-  border-top: 1px solid #334155;
+  border-top: 1px solid var(--pl-color-border);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -182,7 +192,8 @@
   display: inline-block;
   padding: 0 5px;
   border-radius: 3px;
-  background: #334155;
+  background: var(--pl-color-surface-raised);
+  color: var(--pl-color-text);
   font-size: 11px;
   line-height: 1.4;
 }
@@ -202,16 +213,17 @@
 
 .pixiv-lingo-answer {
   padding-bottom: 8px;
-  border-bottom: 1px solid #334155;
+  border-bottom: 1px solid var(--pl-color-border);
 }
 
 .pixiv-lingo-tile {
-  border: 1px solid #334155;
-  background: #1e293b;
-  color: #f8fafc;
-  border-radius: 4px;
+  border: 1px solid var(--pl-color-border);
+  background: var(--pl-color-surface-raised);
+  color: var(--pl-color-text);
+  border-radius: var(--pl-radius-sm);
   padding: 4px 8px;
   cursor: pointer;
+  font: inherit;
 }
 
 .pixiv-lingo-study-actions {
@@ -231,16 +243,16 @@
 }
 
 .pixiv-lingo-study-result.is-correct {
-  color: #86efac;
+  color: var(--pl-color-success);
 }
 
 .pixiv-lingo-study-result.is-wrong {
-  color: #fda4af;
+  color: var(--pl-color-danger);
 }
 
 .pixiv-lingo-study-answer {
   margin: 6px 0 0;
-  color: #cbd5e1;
+  color: var(--pl-color-text-muted);
   white-space: pre-wrap;
 }
 
@@ -250,16 +262,14 @@
   bottom: 16px;
   z-index: 2;
   pointer-events: auto;
-  border: 1px solid #334155;
-  background: #0f172a;
-  color: #f8fafc;
-  border-radius: 6px;
+  border: 1px solid var(--pl-color-border);
+  background: var(--pl-color-surface);
+  color: var(--pl-color-text);
+  border-radius: var(--pl-radius-md);
   padding: 8px 12px;
   cursor: pointer;
-  font:
-    13px/1.4 ui-sans-serif,
-    system-ui,
-    sans-serif;
+  font: var(--pl-font);
+  box-shadow: var(--pl-shadow-panel);
 }
 
 .pixiv-lingo-draw-layer {
@@ -273,20 +283,20 @@
 .pixiv-lingo-draw-preview {
   position: absolute;
   box-sizing: border-box;
-  border: 2px solid #38bdf8;
-  background: rgb(56 189 248 / 0.16);
+  border: 2px solid var(--pl-region-draw);
+  background: var(--pl-region-pending);
   pointer-events: none;
 }
 
 .pixiv-lingo-layer[data-drawing='true'] .pixiv-lingo-region {
-  outline: 2px solid #e11d48;
-  background: rgb(225 29 72 / 0.12);
+  outline: 2px solid var(--pl-region-draw);
+  background: var(--pl-region-pending);
 }
 
 .pixiv-lingo-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--pl-space-1);
   margin-top: 8px;
 }
 
@@ -294,12 +304,18 @@
 .pixiv-lingo-field select {
   box-sizing: border-box;
   width: 100%;
-  border: 1px solid #334155;
-  background: #1e293b;
-  color: #f8fafc;
-  border-radius: 4px;
+  border: 1px solid var(--pl-color-border);
+  background: var(--pl-color-surface-raised);
+  color: var(--pl-color-text);
+  border-radius: var(--pl-radius-sm);
   padding: 4px 6px;
   font: inherit;
+}
+
+.pixiv-lingo-field textarea:focus-visible,
+.pixiv-lingo-field select:focus-visible {
+  outline: none;
+  box-shadow: var(--pl-focus-ring);
 }
 
 .pixiv-lingo-field textarea {
@@ -309,7 +325,7 @@
 
 .pixiv-lingo-submit-hint {
   margin: 8px 0 0;
-  color: #94a3b8;
+  color: var(--pl-color-text-muted);
   font-size: 12px;
 }
 

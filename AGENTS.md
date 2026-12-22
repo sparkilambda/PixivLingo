@@ -36,20 +36,22 @@ These commands are available after `pnpm install`:
 ```
 src/
   entrypoints/
-    popup/          React popup: mode and preferred language
+    popup/          React popup: mode, languages, and account
     content.ts      Content-script entry; delegates to src/content
     background.ts   Service worker; talks to TranslationProvider
   content/          Pixiv DOM only: page detector, overlay, mode UIs
   lib/
     types.ts        Translation, TextRegion, TranslationCandidate, Token
+    languages.ts    Shared language catalogue and display names
     provider/       TranslationProvider, MockProvider, RemoteProvider
     build-flags.ts  Compile-time mock or remote data source
     storage.ts      WXT storage for mode, language, session, and local progress
     study/          Minigame interface, word-order game, tokenizer
+  styles/           Shared theme tokens and component classes
   fixtures/         Mock posts and saved Pixiv HTML
 worker/             Cloudflare Worker, D1 migrations, local seed
 e2e/                Playwright
-docs/               Roadmap, workflow, architecture, ADRs, step guides
+docs/               Roadmap, workflow, architecture, style guide, ADRs, step guides
 ```
 
 ## Workflow

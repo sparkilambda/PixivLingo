@@ -4,7 +4,6 @@ import {
   test,
   readFixture,
   routePixivFixtures,
-  setDebugOverlay,
   setMode,
 } from './fixtures';
 
@@ -54,7 +53,6 @@ test('draws a region and submits only the original text', async ({
   await routePixivFixtures(context, {
     '/en/artworks/111': singleHtml,
   });
-  await setDebugOverlay(context, extensionId, true);
   await setMode(context, extensionId, 'Translation');
 
   const pixiv = await context.newPage();
@@ -215,7 +213,6 @@ test('Study Show answer keeps line breaks in a submitted translation', async ({
   await routePixivFixtures(context, {
     '/en/artworks/111': singleHtml,
   });
-  await setDebugOverlay(context, extensionId, true);
   await setMode(context, extensionId, 'Translation');
 
   const pixiv = await context.newPage();

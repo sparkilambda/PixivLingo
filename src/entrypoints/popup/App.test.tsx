@@ -4,7 +4,6 @@ import { browser } from 'wxt/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   accountDraftItem,
-  debugOverlayItem,
   languagesItem,
   modeItem,
   sessionItem,
@@ -15,12 +14,13 @@ function radio(name: string): HTMLInputElement {
   return screen.getByRole('radio', { name });
 }
 
-function languageCheckbox(name: string): HTMLInputElement {
-  return screen.getByRole('checkbox', { name });
-}
-
-function debugCheckbox(): HTMLInputElement {
-  return screen.getByRole('checkbox', { name: 'Debug overlay' });
+async function addLanguage(query: string, option: RegExp): Promise<void> {
+  const search = await screen.findByRole('combobox', {
+    name: 'Add a language',
+  });
+  fireEvent.focus(search);
+  fireEvent.change(search, { target: { value: query } });
+  fireEvent.mouseDown(await screen.findByRole('option', { name: option }));
 }
 
 describe('App', () => {
@@ -43,23 +43,34 @@ describe('App', () => {
     await screen.findByRole('heading', { name: 'PixivLingo' });
   });
 
+  it('shows Mode, Languages, and Account sections', async () => {
+    render(<App />);
+
+    await screen.findByRole('radio', { name: 'Disabled' });
+    expect(screen.getByRole('group', { name: 'Mode' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Languages' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Account' })).toBeTruthy();
+    expect(
+      screen.queryByRole('checkbox', { name: 'Debug overlay' }),
+    ).toBeNull();
+  });
+
   it('shows Disabled and English when nothing is stored', async () => {
     render(<App />);
 
     await screen.findByRole('radio', { name: 'Disabled' });
     expect(radio('Disabled').checked).toBe(true);
-    expect(languageCheckbox('English').checked).toBe(true);
-    expect(languageCheckbox('English').disabled).toBe(true);
-    expect(languageCheckbox('Español').checked).toBe(false);
-    expect(languageCheckbox('Português').checked).toBe(false);
-    expect(debugCheckbox().checked).toBe(false);
+    expect(screen.getAllByText('English').length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole('button', { name: 'Remove English' }),
+    ).toHaveProperty('disabled', true);
   });
 
   it('persists a mode and language change', async () => {
     render(<App />);
 
     fireEvent.click(await screen.findByRole('radio', { name: 'Study' }));
-    fireEvent.click(languageCheckbox('Português'));
+    await addLanguage('port', /Português/i);
 
     await vi.waitFor(async () => {
       expect(await modeItem.getValue()).toBe('study');
@@ -67,60 +78,142 @@ describe('App', () => {
     });
   });
 
-  it('keeps the last selected language checked', async () => {
+  it('filters the language search and adds a match', async () => {
     render(<App />);
 
-    await screen.findByRole('checkbox', { name: 'English' });
-    fireEvent.click(languageCheckbox('English'));
+    const search = await screen.findByRole('combobox', {
+      name: 'Add a language',
+    });
+    fireEvent.focus(search);
+    fireEvent.change(search, { target: { value: 'French' } });
 
-    expect(languageCheckbox('English').checked).toBe(true);
-    expect(await languagesItem.getValue()).toEqual(['en']);
+    expect(screen.getByRole('option', { name: /Français/i })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: /Deutsch/i })).toBeNull();
+
+    fireEvent.keyDown(search, { key: 'Enter' });
+    await vi.waitFor(async () => {
+      expect(await languagesItem.getValue()).toEqual(['en', 'fr']);
+    });
   });
 
-  it('reorders languages with the move buttons', async () => {
+  it('keeps the last language and can remove another', async () => {
+    await languagesItem.setValue(['en', 'pt']);
     render(<App />);
 
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Português' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Move Português up' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Remove Português' }),
+    );
+    await vi.waitFor(async () => {
+      expect(await languagesItem.getValue()).toEqual(['en']);
+    });
+    expect(
+      screen.getByRole('button', { name: 'Remove English' }),
+    ).toHaveProperty('disabled', true);
+  });
+
+  it('does not show Up or Down buttons', async () => {
+    await languagesItem.setValue(['en', 'pt']);
+    render(<App />);
+
+    await screen.findByRole('button', { name: 'Drag English' });
+    expect(screen.queryByRole('button', { name: /Move / })).toBeNull();
+  });
+
+  it('reorders languages with the drag handle arrow keys', async () => {
+    await languagesItem.setValue(['en', 'pt']);
+    render(<App />);
+
+    fireEvent.keyDown(
+      await screen.findByRole('button', { name: 'Drag Português' }),
+      { key: 'ArrowUp' },
+    );
 
     await vi.waitFor(async () => {
       expect(await languagesItem.getValue()).toEqual(['pt', 'en']);
     });
   });
 
-  it('persists a debug overlay change', async () => {
+  it('reorders languages with a pointer drag', async () => {
+    await languagesItem.setValue(['en', 'pt']);
     render(<App />);
 
-    fireEvent.click(
-      await screen.findByRole('checkbox', { name: 'Debug overlay' }),
-    );
+    const english = await screen.findByRole('button', {
+      name: 'Drag English',
+    });
+    const list = document.querySelector('ol');
+    expect(list).toBeInstanceOf(HTMLElement);
+    vi.spyOn(list as HTMLElement, 'getBoundingClientRect').mockReturnValue({
+      x: 16,
+      y: 0,
+      top: 0,
+      bottom: 84,
+      left: 16,
+      right: 216,
+      width: 200,
+      height: 84,
+      toJSON() {
+        return {};
+      },
+    });
+    const rows = document.querySelectorAll<HTMLElement>('[data-language-row]');
+    rows.forEach((row, index) => {
+      vi.spyOn(row, 'getBoundingClientRect').mockReturnValue({
+        x: 16,
+        y: index * 44,
+        top: index * 44,
+        bottom: index * 44 + 40,
+        left: 16,
+        right: 216,
+        width: 200,
+        height: 40,
+        toJSON() {
+          return {};
+        },
+      });
+    });
+
+    fireEvent.pointerDown(english, {
+      pointerId: 1,
+      clientX: 28,
+      clientY: 10,
+    });
+    fireEvent.pointerMove(window, {
+      pointerId: 1,
+      clientX: 180,
+      clientY: 70,
+    });
+
+    const floating = document.body.querySelector('.fixed');
+    expect(floating).toBeInstanceOf(HTMLElement);
+    expect((floating as HTMLElement).style.left).toBe('24px');
+    expect((floating as HTMLElement).style.top).toBe('44px');
+
+    fireEvent.pointerUp(window, { pointerId: 1, clientY: 70 });
 
     await vi.waitFor(async () => {
-      expect(await debugOverlayItem.getValue()).toBe(true);
+      expect(await languagesItem.getValue()).toEqual(['pt', 'en']);
     });
+    expect(document.body.querySelector('.fixed')).toBeNull();
   });
 
   it('shows the last stored mode and languages after a remount', async () => {
     await modeItem.setValue('translation');
     await languagesItem.setValue(['es', 'pt']);
-    await debugOverlayItem.setValue(true);
 
     const { unmount } = render(<App />);
     await screen.findByRole('radio', { name: 'Translation' });
     expect(radio('Translation').checked).toBe(true);
-    expect(languageCheckbox('English').checked).toBe(false);
-    expect(languageCheckbox('Español').checked).toBe(true);
-    expect(languageCheckbox('Português').checked).toBe(true);
-    expect(debugCheckbox().checked).toBe(true);
+    expect(screen.getByText('Español')).toBeTruthy();
+    expect(screen.getByText('Português')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Remove English' })).toBeNull();
 
     unmount();
     render(<App />);
 
     await screen.findByRole('radio', { name: 'Translation' });
     expect(radio('Translation').checked).toBe(true);
-    expect(languageCheckbox('Español').checked).toBe(true);
-    expect(languageCheckbox('Português').checked).toBe(true);
-    expect(debugCheckbox().checked).toBe(true);
+    expect(screen.getByText('Español')).toBeTruthy();
+    expect(screen.getByText('Português')).toBeTruthy();
   });
 
   it('does not show a data source control', async () => {

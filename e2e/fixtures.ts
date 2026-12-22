@@ -95,26 +95,16 @@ export async function setMode(
   await popup.close();
 }
 
-export async function setDebugOverlay(
-  context: BrowserContext,
-  extensionId: string,
-  enabled: boolean,
-): Promise<void> {
-  const popup = await context.newPage();
-  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-  const checkbox = popup.getByRole('checkbox', { name: 'Debug overlay' });
-  if (enabled) {
-    await checkbox.check();
-  } else {
-    await checkbox.uncheck();
-  }
-  await popup.close();
-}
-
 const LANGUAGE_LABELS = {
   en: 'English',
   es: 'Español',
   pt: 'Português',
+} as const;
+
+const LANGUAGE_QUERIES = {
+  en: 'English',
+  es: 'Spanish',
+  pt: 'Portuguese',
 } as const;
 
 export async function setLanguages(
@@ -131,16 +121,30 @@ export async function setLanguages(
   await popup.getByRole('group', { name: 'Languages' }).waitFor();
 
   for (const code of codes) {
-    await popup.getByRole('checkbox', { name: LANGUAGE_LABELS[code] }).check();
+    const remove = popup.getByRole('button', {
+      name: `Remove ${LANGUAGE_LABELS[code]}`,
+    });
+    if ((await remove.count()) > 0) {
+      continue;
+    }
+    const search = popup.getByRole('combobox', { name: 'Add a language' });
+    await search.fill(LANGUAGE_QUERIES[code]);
+    await popup
+      .getByRole('option', { name: new RegExp(LANGUAGE_LABELS[code], 'i') })
+      .click();
   }
 
   for (const code of Object.keys(LANGUAGE_LABELS) as Array<
     keyof typeof LANGUAGE_LABELS
   >) {
-    if (!codes.includes(code)) {
-      await popup
-        .getByRole('checkbox', { name: LANGUAGE_LABELS[code] })
-        .uncheck();
+    if (codes.includes(code)) {
+      continue;
+    }
+    const remove = popup.getByRole('button', {
+      name: `Remove ${LANGUAGE_LABELS[code]}`,
+    });
+    if ((await remove.count()) > 0 && (await remove.isEnabled())) {
+      await remove.click();
     }
   }
 
@@ -151,7 +155,9 @@ export async function setLanguages(
       if ((await item.textContent())?.includes(label)) {
         break;
       }
-      await popup.getByRole('button', { name: `Move ${label} up` }).click();
+      await popup
+        .getByRole('button', { name: `Drag ${label}` })
+        .press('ArrowUp');
     }
   }
 

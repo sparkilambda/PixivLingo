@@ -1,4 +1,5 @@
 import { storage } from 'wxt/utils/storage';
+import { isLanguageCode, type LanguageCode } from './languages';
 import { wilsonLowerBound } from './ranking';
 import {
   ROLES,
@@ -9,13 +10,7 @@ import {
 
 export const MODES = ['translation', 'study', 'disabled'] as const;
 export type Mode = (typeof MODES)[number];
-
-export const LANGUAGES = [
-  { code: 'en', label: 'English' },
-  { code: 'es', label: 'Español' },
-  { code: 'pt', label: 'Português' },
-] as const;
-export type LanguageCode = (typeof LANGUAGES)[number]['code'];
+export type { LanguageCode };
 
 export type VoteValue = 1 | -1;
 export type Votes = Record<string, VoteValue>;
@@ -47,7 +42,6 @@ export type MockSubmissions = {
 export const DEFAULT_MODE: Mode = 'disabled';
 export const DEFAULT_LANGUAGE: LanguageCode = 'en';
 export const DEFAULT_LANGUAGES: LanguageCode[] = [DEFAULT_LANGUAGE];
-export const DEFAULT_DEBUG_OVERLAY = false;
 export const DEFAULT_VOTES: Votes = {};
 export const DEFAULT_SESSION: Session | null = null;
 export const DEFAULT_ACCOUNT_DRAFT: AccountDraft | null = null;
@@ -56,10 +50,6 @@ export const DEFAULT_MOCK_SUBMISSIONS: MockSubmissions = {
   regions: [],
   candidates: [],
 };
-
-function isLanguageCode(value: unknown): value is LanguageCode {
-  return LANGUAGES.some((language) => language.code === value);
-}
 
 export function parseMode(value: unknown): Mode {
   return MODES.includes(value as Mode) ? (value as Mode) : DEFAULT_MODE;
@@ -85,10 +75,6 @@ export function parseLanguages(value: unknown): LanguageCode[] {
   }
 
   return languages.length > 0 ? languages : [...DEFAULT_LANGUAGES];
-}
-
-export function parseDebugOverlay(value: unknown): boolean {
-  return value === true;
 }
 
 export function parseAccountDraft(value: unknown): AccountDraft | null {
@@ -309,13 +295,6 @@ export const languagesItem = storage.defineItem<LanguageCode[]>(
   },
 );
 
-export const debugOverlayItem = storage.defineItem<boolean>(
-  'local:debugOverlay',
-  {
-    fallback: DEFAULT_DEBUG_OVERLAY,
-  },
-);
-
 export const votesItem = storage.defineItem<Votes>('local:votes', {
   fallback: DEFAULT_VOTES,
 });
@@ -365,10 +344,6 @@ export async function getLanguages(): Promise<LanguageCode[]> {
   }
 
   return [...DEFAULT_LANGUAGES];
-}
-
-export async function getDebugOverlay(): Promise<boolean> {
-  return parseDebugOverlay(await debugOverlayItem.getValue());
 }
 
 export async function getVotes(): Promise<Votes> {

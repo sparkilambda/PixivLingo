@@ -222,7 +222,7 @@ Replace email one-time codes with username and password sign-in, as chosen in [A
 
 ## 15 Remote-only builds
 
-Production builds always talk to the Worker. Mock stays available for unit tests, e2e, and local review through a compile-time flag. A new ADR supersedes the mock/remote setting in [ADR 0005](adr/0005-remote-api-and-sessions.md).
+Production builds always talk to the Worker. Mock stays available for unit tests, e2e, and local review through a compile-time flag. [ADR 0011](adr/0011-remote-only-builds.md) supersedes the mock/remote setting in [ADR 0005](adr/0005-remote-api-and-sessions.md).
 
 **Acceptance**
 

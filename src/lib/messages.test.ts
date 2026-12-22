@@ -6,6 +6,7 @@ import {
   isAuthSignInRequest,
   isAuthSignOutRequest,
   isAuthSignUpRequest,
+  isExtensionPageSender,
   isGetRegionsRequest,
   isGetTranslationsRequest,
   isRateRequest,
@@ -118,14 +119,41 @@ describe('auth message guards', () => {
   });
 });
 
+describe('isExtensionPageSender', () => {
+  it('accepts an extension page and rejects a content script', () => {
+    expect(
+      isExtensionPageSender(
+        { url: 'chrome-extension://abc/popup.html' },
+        'chrome-extension://abc/',
+      ),
+    ).toBe(true);
+    expect(
+      isExtensionPageSender(
+        {
+          tab: { id: 1 },
+          url: 'https://www.pixiv.net/en/artworks/111',
+        },
+        'chrome-extension://abc/',
+      ),
+    ).toBe(false);
+  });
+});
+
 describe('handleAuthMessage', () => {
-  it('forwards a sign-in to the auth client', async () => {
+  const session = {
+    token: 'session-token',
+    userId: 'user-1',
+    username: 'reader',
+    email: 'reader@example.com',
+    expiresAt: '2027-01-19T00:00:00.000Z',
+    role: 'user' as const,
+  };
+
+  it('forwards a sign-in to the auth client and omits the token', async () => {
     const auth = {
-      signIn: async (username: string, password: string) => ({
+      signIn: async () => ({
         ok: true as const,
-        value: undefined,
-        username,
-        password,
+        value: session,
       }),
     } as unknown as AuthClient;
 
@@ -137,9 +165,27 @@ describe('handleAuthMessage', () => {
       }),
     ).toEqual({
       ok: true,
-      value: undefined,
+      value: {
+        userId: 'user-1',
+        username: 'reader',
+        email: 'reader@example.com',
+        expiresAt: '2027-01-19T00:00:00.000Z',
+        role: 'user',
+      },
+    });
+  });
+
+  it('omits the token from a session reply', async () => {
+    const auth = {
+      getSession: async () => session,
+    } as unknown as AuthClient;
+
+    expect(await handleAuthMessage(auth, { type: 'authGetSession' })).toEqual({
+      userId: 'user-1',
       username: 'reader',
-      password: 'correct horse',
+      email: 'reader@example.com',
+      expiresAt: '2027-01-19T00:00:00.000Z',
+      role: 'user',
     });
   });
 
@@ -203,7 +249,10 @@ describe('handleMessage', () => {
       illustId: '111',
     });
 
-    expect(regions).toEqual([expect.objectContaining({ id: '111-r1' })]);
+    expect(regions).toEqual({
+      ok: true,
+      value: [expect.objectContaining({ id: '111-r1' })],
+    });
   });
 
   it('returns an empty list for an unknown artwork', async () => {
@@ -212,7 +261,22 @@ describe('handleMessage', () => {
         type: 'getRegions',
         illustId: 'missing',
       }),
-    ).toEqual([]);
+    ).toEqual({ ok: true, value: [] });
+  });
+
+  it('returns unavailable when a region read throws', async () => {
+    const failing = {
+      getRegions: async () => {
+        throw new Error('down');
+      },
+    } as unknown as MockProvider;
+
+    expect(
+      await handleMessage(failing, {
+        type: 'getRegions',
+        illustId: '111',
+      }),
+    ).toEqual({ ok: false, error: 'unavailable' });
   });
 
   it('returns fixture translations for a known region', async () => {
@@ -222,11 +286,14 @@ describe('handleMessage', () => {
       regionId: '111-r1',
     });
 
-    expect(translations).toEqual([
-      expect.objectContaining({ text: 'Hello' }),
-      expect.objectContaining({ text: 'Olá' }),
-      expect.objectContaining({ text: 'Hola' }),
-    ]);
+    expect(translations).toEqual({
+      ok: true,
+      value: [
+        expect.objectContaining({ text: 'Hello' }),
+        expect.objectContaining({ text: 'Olá' }),
+        expect.objectContaining({ text: 'Hola' }),
+      ],
+    });
   });
 
   it('returns an empty list for an unknown region', async () => {
@@ -236,7 +303,7 @@ describe('handleMessage', () => {
         illustId: '111',
         regionId: 'missing',
       }),
-    ).toEqual([]);
+    ).toEqual({ ok: true, value: [] });
   });
 
   it('forwards a vote to the provider', async () => {

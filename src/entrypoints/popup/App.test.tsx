@@ -390,8 +390,6 @@ describe('App', () => {
         form: 'sign-up',
         username: 'reader',
         email: 'reader@example.com',
-        password: 'horses',
-        confirmPassword: 'horses',
       });
     });
 
@@ -403,10 +401,10 @@ describe('App', () => {
       'reader@example.com',
     );
     expect(screen.getByLabelText('Username')).toHaveProperty('value', 'reader');
-    expect(screen.getByLabelText('Password')).toHaveProperty('value', 'horses');
+    expect(screen.getByLabelText('Password')).toHaveProperty('value', '');
     expect(screen.getByLabelText('Confirm password')).toHaveProperty(
       'value',
-      'horses',
+      '',
     );
   });
 
@@ -424,8 +422,6 @@ describe('App', () => {
         form: 'sign-in',
         username: 'reader',
         email: '',
-        password: 'horses',
-        confirmPassword: '',
       });
     });
 
@@ -434,7 +430,7 @@ describe('App', () => {
 
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy();
     expect(screen.getByLabelText('Username')).toHaveProperty('value', 'reader');
-    expect(screen.getByLabelText('Password')).toHaveProperty('value', 'horses');
+    expect(screen.getByLabelText('Password')).toHaveProperty('value', '');
     expect(screen.queryByLabelText('Email')).toBeNull();
   });
 

@@ -61,11 +61,21 @@ async function recentVoteWrites(
 ): Promise<number> {
   const since = nowIso(now - VOTE_RATE_WINDOW_MS);
   const row = await env.DB.prepare(
-    `SELECT COUNT(*) AS n FROM votes WHERE user_id = ? AND updated_at >= ?`,
+    `SELECT COUNT(*) AS n FROM vote_writes WHERE user_id = ? AND at >= ?`,
   )
     .bind(userId, since)
     .first<{ n: number }>();
   return row?.n ?? 0;
+}
+
+function voteWriteStatement(
+  env: Env,
+  userId: string,
+  at: string,
+): D1PreparedStatement {
+  return env.DB.prepare(
+    `INSERT INTO vote_writes (user_id, at) VALUES (?, ?)`,
+  ).bind(userId, at);
 }
 
 export async function putVote(
@@ -98,15 +108,16 @@ export async function putVote(
   }
 
   const stamped = nowIso(now);
-  await env.DB.prepare(
-    `INSERT INTO votes (candidate_id, user_id, value, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT(candidate_id, user_id) DO UPDATE SET
-       value = excluded.value,
-       updated_at = excluded.updated_at`,
-  )
-    .bind(candidateId, user.id, value, stamped, stamped)
-    .run();
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO votes (candidate_id, user_id, value, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(candidate_id, user_id) DO UPDATE SET
+         value = excluded.value,
+         updated_at = excluded.updated_at`,
+    ).bind(candidateId, user.id, value, stamped, stamped),
+    voteWriteStatement(env, user.id, stamped),
+  ]);
 
   return json({ counted: voteCounts(user.created_at, now) });
 }
@@ -134,11 +145,13 @@ export async function clearVote(
     return error('rate_limited', 429);
   }
 
-  await env.DB.prepare(
-    `DELETE FROM votes WHERE candidate_id = ? AND user_id = ?`,
-  )
-    .bind(candidateId, user.id)
-    .run();
+  const stamped = nowIso(now);
+  await env.DB.batch([
+    env.DB.prepare(
+      `DELETE FROM votes WHERE candidate_id = ? AND user_id = ?`,
+    ).bind(candidateId, user.id),
+    voteWriteStatement(env, user.id, stamped),
+  ]);
 
   return empty();
 }

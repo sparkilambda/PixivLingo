@@ -12,10 +12,12 @@ export type WordOrderPuzzle = {
 
 /** Bank labels: words only. Answer labels: target words keep their punctuation. */
 export function bankDisplays(puzzle: WordOrderPuzzle): string[] {
-  const unused = annotateWords(puzzle.sentence).map((entry) => ({
-    entry,
-    used: false,
-  }));
+  const unused = annotateWords(puzzle.sentence, puzzle.language).map(
+    (entry) => ({
+      entry,
+      used: false,
+    }),
+  );
 
   return puzzle.bank.map((token) => {
     if (token.role !== 'target') {
@@ -57,7 +59,7 @@ export const wordOrderGame: Minigame<WordOrderPuzzle, number[]> = {
   create(input: MinigameInput, random: () => number = Math.random) {
     const language = input.translation.language;
     const answer = wordTokenizer.tokenize(input.translation.text, language);
-    if (answer.length === 0) {
+    if (answer.length < 2) {
       return null;
     }
 

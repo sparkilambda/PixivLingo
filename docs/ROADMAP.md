@@ -24,12 +24,14 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 | [15 Remote-only builds](#15-remote-only-builds)                                 | `step/15-remote-only`         | Done    |
 | [16 Popup redesign](#16-popup-redesign)                                         | `step/16-popup-redesign`      | Done    |
 | [17 Region panel polish](#17-region-panel-polish)                               | `step/17-region-panel`        | Done    |
-| [18 Region tags](#18-region-tags)                                               | `step/18-region-tags`         | Planned |
-| [19 Display names](#19-display-names)                                           | `step/19-display-names`       | Planned |
-| [20 User profiles](#20-user-profiles)                                           | `step/20-user-profiles`       | Planned |
-| [21 Extension icon](#21-extension-icon)                                         | `step/21-icon`                | Planned |
-| [22 Landing page](#22-landing-page)                                             | `step/22-landing-page`        | Planned |
-| [23 Release prep](#23-release-prep)                                             | `step/23-release`             | Planned |
+| [18 Correctness and security fixes](#18-correctness-and-security-fixes)         | `step/18-correctness`         | Done    |
+| [19 Client refactor](#19-client-refactor)                                       | `step/19-client-refactor`     | Planned |
+| [20 Worker hardening](#20-worker-hardening)                                     | `step/20-worker-hardening`    | Planned |
+| [21 User profiles](#21-user-profiles)                                           | `step/21-user-profiles`       | Planned |
+| [22 Display names](#22-display-names)                                           | `step/22-display-names`       | Planned |
+| [23 Extension icon](#23-extension-icon)                                         | `step/23-icon`                | Planned |
+| [24 Landing page](#24-landing-page)                                             | `step/24-landing-page`        | Planned |
+| [25 Release prep](#25-release-prep)                                             | `step/25-release`             | Planned |
 
 ## 00 Bootstrap
 
@@ -239,7 +241,7 @@ The popup is easier to scan. Languages are an ordered list the user can search, 
 
 **Acceptance**
 
-- [docs/STYLEGUIDE.md](STYLEGUIDE.md) defines color tokens, type scale, spacing, radius, shadow, focus ring, and component states for the popup, the tooltip, the Translation, Study, and submit panels, the Add region button, region outlines, and the drawing preview. Later pages, such as the step 20 profile, use the same guide.
+- [docs/STYLEGUIDE.md](STYLEGUIDE.md) defines color tokens, type scale, spacing, radius, shadow, focus ring, and component states for the popup, the tooltip, the Translation, Study, and submit panels, the Add region button, region outlines, and the drawing preview. Later pages, such as the step 21 profile, use the same guide.
 - Light and dark token sets follow `prefers-color-scheme`. Both surfaces use them. Tokens live in `src/styles/theme.css`, imported by the popup CSS and the overlay CSS. No surface hard-codes a hex value.
 - Text meets WCAG AA contrast in both schemes. Every interactive element has a visible `:focus-visible` ring.
 - The popup has a header and three sections: Mode, Languages, and Account. Mode is a three-option segmented control that remains a radio group.
@@ -265,43 +267,85 @@ The Translation click panel stays readable when a region has many candidates. Er
 - Study mode still never reveals other translations.
 - The default mode is Translation. A fresh profile, and an unknown stored mode, start in Translation.
 
-## 18 Region tags
+## 18 Correctness and security fixes
 
-A region can be labelled by the kind of text it holds.
+Close the races, cached failures, and security gaps found in the quality review. Each fix gets a regression test. No structural refactor beyond what a fix needs.
 
 **Acceptance**
 
-- A migration adds a nullable `tag` column to regions. The fixed set is `speech`, `thought`, `narration`, `onomatopoeia`, `sound_effect`, `sign`, and `other`. Existing rows are untagged.
-- The new-region form picks a tag. The panel shows the tag as a chip.
-- The Worker validates the tag. Mock supports it.
+- `submitDraft`, `deleteRegion`, `deleteCandidate`, and `restrictUser` capture the current artwork before every `await` and stop if the user has navigated away. A late response cannot cancel the next artwork's region load. `loadTranslations` takes the illust id as an argument instead of reading the current id. Region loads and translation loads use separate generation counters.
+- Overlapping votes on the same candidate keep a per-candidate request sequence. A stale response is ignored. A failed request rolls back only that request. A successful vote clears the pending entry so later reads use the server `myVote`.
+- `requestRegions` and `requestTranslations` return a `Result`. A failed read is not cached as an empty list. `handleMessage` catches remote read errors and returns an `unavailable` code.
+- The detector poll only re-scans images when `location.href` changes. Image changes still come from the MutationObserver.
+- The Study tokenizer uses `Intl.Segmenter` with word granularity, so a language without spaces is split into words. A puzzle with fewer than 2 tokens is not offered.
+- The background accepts `auth*` messages only from extension pages (`sender.tab` is undefined and `sender.url` is under `runtime.getURL('')`). Session replies that cross the message boundary omit the token.
+- `session:accountDraft` no longer stores `password` or `confirmPassword`.
+- Sign-in lockout counts the attempt in one `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` statement before the password check, so concurrent guesses cannot bypass the lock or lose increments.
+- `handleRequest` catches thrown errors. A malformed path returns JSON `bad_request`. Any other thrown error returns JSON `internal`. Both responses pass through `withCors`.
+- Moderation updates and their audit inserts run in one `DB.batch`. The audit row is written only when the update changed a row. An author's region delete is one conditional `UPDATE ... AND NOT EXISTS (...)` and returns 409 when nothing changed.
+- A migration adds `vote_writes(user_id, at)` with an index. Every vote write, including a clear, inserts a row in the same batch as the vote. The hourly limit counts those rows.
+- The password-reset script also emits `DELETE FROM sessions` for that user. A migration adds an index on `sessions(user_id)`.
 - Disabled mode still does nothing.
 
-## 19 Display names
+## 19 Client refactor
 
-A signed-in user can pick a public display name. Until they do, translations show the username.
+Split the two largest client files, share the duplicated guards, and make the overlay panels keyboard-usable. Existing unit and e2e tests stay green. Pure modules get new tests.
 
 **Acceptance**
 
-- A migration adds a unique `display_name` to `users`, with length and character-set rules.
-- The username is the default display name until the user chooses another.
-- The popup Account section lets the user set that name. Submitting is allowed before they do.
-- Reads return the author's display name, or the username when none is set, instead of the raw `authorId`. The panel shows that name.
-- Changing a name is rate limited, or added as a follow-up. The step decides which.
+- `src/content/index.ts` is wiring only. State lives in `content/controller.ts`. Detector, tracker, and overlay for one artwork live in `content/page-session.ts` with an `AbortController`. Async actions live in `content/actions/`. A pure `toOverlayProps` and one stable `handlers` object live in `content/view-model.ts`.
+- Overlay interaction is a discriminated union. One `resetPage()` clears it. Locked candidates are derived with `isOwnAuthor`. The mock author id is the exported `MOCK_AUTHOR_ID` constant. State updates replace objects instead of mutating them.
+- Scroll and resize frames reuse the same handler identities. `RegionHotspot` is memoized. Overlay document listeners are not re-attached every frame.
+- `src/lib/messages.ts` is split into `messages/protocol.ts`, `messages/guards.ts`, `messages/router.ts`, and `messages/client.ts`. Providers return `Result<T, Code>`. Error codes are `as const` arrays, and the type and the guard are derived from each array.
+- `src/lib/guards.ts` holds `isRecord`, `parseNormalizedBox`, `parseRole`, `oneOf`, and one `parseSession`. Storage, auth, the remote provider, and the message guards use it.
+- The remote submit parser branches on `draft.kind`. `select.ts` memoizes `RemoteProvider`. A 403 that is not a restriction maps to `forbidden`.
+- Storage keys live in one `KEYS` object. The legacy `preferredLanguage` key is migrated once through WXT item versioning, then `languageItem` is removed. Unused exports (`scoreFromVotes`, `hasApi`) are gone.
+- The popup Account section uses a `useAccount()` reducer. `UsernameField` and `PasswordField` are shared. Language reordering writes to storage on `pointerup` only. The account draft is restored once.
+- Translation, Study, and submit panels share `PanelShell` and a pure `panelPosition()` in `src/content/geometry.ts`. Opening a panel moves focus into it. Closing returns focus to the region. Results and errors use live regions. `DrawLayer` handles `pointercancel`. Study helpers share `study/random.ts`.
+- ESLint uses `recommendedTypeChecked` and `consistent-type-assertions`. The `as` casts it flags are fixed.
+- Disabled mode still does nothing.
 
-## 20 User profiles
+## 20 Worker hardening
 
-A profile page is visible only to that user and to moderators. Moderator timeout, ban, and lift move off the Translation panel.
+Share helpers and constants with the client, resolve auth once per request, and close the remaining response and cleanup gaps. No new product behavior.
+
+**Acceptance**
+
+- `worker/src/http.ts` holds `readJsonBody`, `isRecord`, `nowIso`, and `methodNotAllowed`. The Worker imports `ROLES`, `RESTRICTION_KINDS`, `MODERATION_FLAGS`, and `parseNormalizedBox` from `src/lib`.
+- A route table declares `auth: 'none' | 'user' | 'moderator'` for each route. The router resolves the user once. `findUser` is one session-join-user query.
+- `toRegion` and `toCandidate` use `satisfies TextRegion` and `satisfies TranslationCandidate`.
+- Translations for an unknown region return 404. `createTranslation` returns `{ regionId, candidateId }`. The no-op downvotes map in `regions.ts` is gone. `/v1/auth/session` returns the extended `expiresAt`.
+- The server computes `no_translation` and `long_text`, using the 300-character limit from `src/lib/moderation.ts`, and merges them with the client's flags. [ADR 0006](adr/0006-submissions-and-moderation-flags.md) gets an addendum.
+- A scheduled cron trigger deletes expired sessions and stale `sign_in_failures` rows. [ADR 0005](adr/0005-remote-api-and-sessions.md) gets an addendum.
+- `username` and `password_hash` types are no longer nullable. The top-level Worker name in `wrangler.toml` is `pixiv-lingo-api-dev`.
+- Worker tests cover session expiry and extension, audit rows for restrict, lift, and author delete, and a malformed path.
+
+## 21 User profiles
+
+A profile page is visible only to that user and to moderators. Moderator timeout, ban, and lift move off the Translation panel. The profile shows the username. Step 22 adds the display name and edits it on this page.
 
 **Acceptance**
 
 - A new unlisted extension page, `profile.html`, opens in a tab.
-- `GET /users/:id/profile` returns 403 unless the caller is that user or a moderator. The response has the name, join date, counts of regions and translations, and a recent-activity list that links to artworks.
+- `GET /users/:id/profile` returns 403 unless the caller is that user or a moderator. The response has the username, join date, counts of regions and translations, and a recent-activity list that links to artworks.
 - The popup links to **My profile**. For moderators, the author name in the panel opens that user's profile.
 - The time out, ban, and lift actions move from the panel to the profile, which also shows the current restriction.
 - [ADR 0008](adr/0008-roles-deletion-and-restrictions.md) gets an addendum for the new placement of those actions.
 - Study still has no delete or moderator actions.
 
-## 21 Extension icon
+## 22 Display names
+
+A signed-in user can pick a public display name. Until they do, translations show the username. The name is edited on the profile page from step 21.
+
+**Acceptance**
+
+- A migration adds a unique `display_name` to `users`, with length and character-set rules.
+- The username is the default display name until the user chooses another.
+- The profile page lets the user set that name. Submitting is allowed before they do.
+- Reads return the author's display name, or the username when none is set, instead of the raw `authorId`. The panel shows that name.
+- Changing a name is rate limited, or added as a follow-up. The step decides which.
+
+## 23 Extension icon
 
 The extension has an icon in the toolbar, the store listing, and the popup.
 
@@ -310,7 +354,7 @@ The extension has an icon in the toolbar, the store listing, and the popup.
 - An SVG source and PNG sizes 16, 32, 48, and 128, wired through WXT.
 - The popup header uses the same icon.
 
-## 22 Landing page
+## 24 Landing page
 
 A public site on GitHub Pages introduces the extension and hosts the privacy policy the stores will link to.
 
@@ -320,9 +364,9 @@ A public site on GitHub Pages introduces the extension and hosts the privacy pol
 - The site has the pitch, screenshots without Pixiv images, install links (placeholders until the store listing exists), and a **privacy policy** page.
 - Screenshots do not re-host Pixiv images.
 
-## 23 Release prep
+## 25 Release prep
 
-Store packaging. No new product behavior. Icons come from step 21. The privacy policy comes from step 22.
+Store packaging. No new product behavior. Icons come from step 23. The privacy policy comes from step 24.
 
 **Acceptance**
 
@@ -369,8 +413,9 @@ Not scheduled. Do not open a branch for these.
 - Restoring (undeleting) soft-deleted items.
 - A viewer for the `moderation_actions` log.
 - Refreshing the session role without reopening the popup.
-- Changing a region tag after the region is created.
-- Moderators re-tagging regions.
+- Region tags (`speech`, `thought`, `narration`, `onomatopoeia`, `sound_effect`, `sign`, `other`).
+  - Changing a region tag after the region is created.
+  - Moderators re-tagging regions.
 - A live style guide preview page.
 - An in-popup theme override, instead of following `prefers-color-scheme`.
 

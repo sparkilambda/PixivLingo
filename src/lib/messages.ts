@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser';
 import type { AuthClient, AuthErrorCode, AuthResult } from './auth';
 import type { TranslationProvider } from './provider/types';
-import type { Session, VoteValue } from './storage';
+import type { PublicSession, Session, VoteValue } from './storage';
 import {
   isModerationError,
   isRateError,
@@ -107,16 +107,59 @@ export type AuthRequest =
   | AuthSignOutRequest
   | AuthGetSessionRequest;
 
+export type ReadErrorCode = 'unavailable';
+
+export type RegionsResponse =
+  { ok: true; value: TextRegion[] } | { ok: false; error: ReadErrorCode };
+
+export type TranslationsResponse =
+  | { ok: true; value: TranslationCandidate[] }
+  | { ok: false; error: ReadErrorCode };
+
 export type ProviderResponse =
-  | TextRegion[]
-  | TranslationCandidate[]
+  | RegionsResponse
+  | TranslationsResponse
   | SubmitResponse
   | RateResponse
   | ModerationResponse
   | undefined;
 
 export type AuthResponse =
-  AuthResult<undefined> | AuthResult<Session> | Session | null | undefined;
+  | AuthResult<undefined>
+  | AuthResult<PublicSession>
+  | PublicSession
+  | null
+  | undefined;
+
+export function isExtensionPageSender(
+  sender: { tab?: unknown; url?: string },
+  extensionRoot: string,
+): boolean {
+  return (
+    sender.tab === undefined &&
+    typeof sender.url === 'string' &&
+    sender.url.startsWith(extensionRoot)
+  );
+}
+
+function withoutToken(session: Session): PublicSession {
+  return {
+    userId: session.userId,
+    username: session.username,
+    email: session.email,
+    expiresAt: session.expiresAt,
+    role: session.role,
+  };
+}
+
+function publicAuthResult(
+  result: AuthResult<Session>,
+): AuthResult<PublicSession> {
+  if (!result.ok) {
+    return result;
+  }
+  return { ok: true, value: withoutToken(result.value) };
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -403,11 +446,15 @@ export async function handleAuthMessage(
   message: unknown,
 ): Promise<AuthResponse> {
   if (isAuthSignInRequest(message)) {
-    return auth.signIn(message.username, message.password);
+    return publicAuthResult(
+      await auth.signIn(message.username, message.password),
+    );
   }
 
   if (isAuthSignUpRequest(message)) {
-    return auth.signUp(message.username, message.email, message.password);
+    return publicAuthResult(
+      await auth.signUp(message.username, message.email, message.password),
+    );
   }
 
   if (isAuthSignOutRequest(message)) {
@@ -416,7 +463,8 @@ export async function handleAuthMessage(
   }
 
   if (isAuthGetSessionRequest(message)) {
-    return auth.getSession();
+    const session = await auth.getSession();
+    return session ? withoutToken(session) : null;
   }
 
   return undefined;
@@ -428,11 +476,25 @@ export async function handleMessage(
   message: unknown,
 ): Promise<ProviderResponse> {
   if (isGetRegionsRequest(message)) {
-    return provider.getRegions(message.illustId);
+    try {
+      return { ok: true, value: await provider.getRegions(message.illustId) };
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
   }
 
   if (isGetTranslationsRequest(message)) {
-    return provider.getTranslations(message.illustId, message.regionId);
+    try {
+      return {
+        ok: true,
+        value: await provider.getTranslations(
+          message.illustId,
+          message.regionId,
+        ),
+      };
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
   }
 
   if (isRateRequest(message)) {
@@ -501,31 +563,59 @@ export async function handleMessage(
   return undefined;
 }
 
-export async function requestRegions(illustId: string): Promise<TextRegion[]> {
+function parseRegionsResponse(value: unknown): RegionsResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!Array.isArray(value.value)) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: value.value as TextRegion[] };
+}
+
+function parseTranslationsResponse(value: unknown): TranslationsResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!Array.isArray(value.value)) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: value.value as TranslationCandidate[] };
+}
+
+export async function requestRegions(
+  illustId: string,
+): Promise<RegionsResponse> {
   try {
     const response: unknown = await browser.runtime.sendMessage({
       type: 'getRegions',
       illustId,
     } satisfies GetRegionsRequest);
-    return Array.isArray(response) ? (response as TextRegion[]) : [];
+    return parseRegionsResponse(response);
   } catch {
-    return [];
+    return { ok: false, error: 'unavailable' };
   }
 }
 
 export async function requestTranslations(
   illustId: string,
   regionId: string,
-): Promise<TranslationCandidate[]> {
+): Promise<TranslationsResponse> {
   try {
     const response: unknown = await browser.runtime.sendMessage({
       type: 'getTranslations',
       illustId,
       regionId,
     } satisfies GetTranslationsRequest);
-    return Array.isArray(response) ? (response as TranslationCandidate[]) : [];
+    return parseTranslationsResponse(response);
   } catch {
-    return [];
+    return { ok: false, error: 'unavailable' };
   }
 }
 
@@ -619,10 +709,9 @@ function isAuthErrorCode(value: unknown): value is AuthErrorCode {
   );
 }
 
-function parseMessageSession(entry: unknown): Session | undefined {
+function parseMessageSession(entry: unknown): PublicSession | undefined {
   if (
     !isRecord(entry) ||
-    typeof entry.token !== 'string' ||
     typeof entry.userId !== 'string' ||
     typeof entry.username !== 'string' ||
     typeof entry.email !== 'string' ||
@@ -631,7 +720,6 @@ function parseMessageSession(entry: unknown): Session | undefined {
     return undefined;
   }
   return {
-    token: entry.token,
     userId: entry.userId,
     username: entry.username,
     email: entry.email,
@@ -664,7 +752,7 @@ function parseAuthResult<T>(
 export async function signInAuth(
   username: string,
   password: string,
-): Promise<AuthResult<Session>> {
+): Promise<AuthResult<PublicSession>> {
   try {
     const response: unknown = await browser.runtime.sendMessage({
       type: 'authSignIn',
@@ -681,7 +769,7 @@ export async function signUpAuth(
   username: string,
   email: string,
   password: string,
-): Promise<AuthResult<Session>> {
+): Promise<AuthResult<PublicSession>> {
   try {
     const response: unknown = await browser.runtime.sendMessage({
       type: 'authSignUp',
@@ -705,7 +793,7 @@ export async function signOutAuth(): Promise<void> {
   }
 }
 
-export async function requestAuthSession(): Promise<Session | null> {
+export async function requestAuthSession(): Promise<PublicSession | null> {
   try {
     const response: unknown = await browser.runtime.sendMessage({
       type: 'authGetSession',

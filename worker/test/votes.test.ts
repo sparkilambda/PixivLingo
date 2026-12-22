@@ -58,6 +58,7 @@ async function seed(): Promise<void> {
   const authorHash = await sha256Hex(AUTHOR_TOKEN);
   const now = new Date().toISOString();
   await workerEnv.DB.batch([
+    workerEnv.DB.prepare('DELETE FROM vote_writes'),
     workerEnv.DB.prepare('DELETE FROM votes'),
     workerEnv.DB.prepare('DELETE FROM moderation_actions'),
     workerEnv.DB.prepare('DELETE FROM candidates'),
@@ -198,15 +199,29 @@ describe('votes API', () => {
            VALUES (?, '333-r1', 'en', 'Rate', 'author-a', '2026-12-20T00:00:00.000Z')`,
         ).bind(id),
         workerEnv.DB.prepare(
-          `INSERT INTO votes (candidate_id, user_id, value, created_at, updated_at)
-           VALUES (?, 'user-vote', 1, ?, ?)`,
-        ).bind(id, now, now),
+          `INSERT INTO vote_writes (user_id, at) VALUES ('user-vote', ?)`,
+        ).bind(now),
       ]);
     }
 
     const response = await putVote('333-c-a', 1);
     expect(response.status).toBe(429);
     expect(await response.json()).toEqual({ error: 'rate_limited' });
+  });
+
+  it('counts a cleared vote toward the hourly limit', async () => {
+    const now = new Date().toISOString();
+    for (let index = 0; index < 60; index += 1) {
+      await workerEnv.DB.prepare(
+        `INSERT INTO vote_writes (user_id, at) VALUES ('user-vote', ?)`,
+      )
+        .bind(now)
+        .run();
+    }
+
+    const cleared = await deleteVote('333-c-a');
+    expect(cleared.status).toBe(429);
+    expect(await cleared.json()).toEqual({ error: 'rate_limited' });
   });
 
   it('orders reads by score and includes myVote only with a token', async () => {

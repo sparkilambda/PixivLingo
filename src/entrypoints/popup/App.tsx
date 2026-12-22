@@ -17,7 +17,7 @@ import {
   modeItem,
   type AccountForm,
   type Mode,
-  type Session,
+  type PublicSession,
 } from '../../lib/storage';
 import { AccountSection } from './AccountSection';
 import { LanguagesSection } from './LanguagesSection';
@@ -39,7 +39,9 @@ const AUTH_ERRORS: Record<AuthErrorCode, string> = {
 export default function App() {
   const [mode, setMode] = useState<Mode | null>(null);
   const [languages, setLanguages] = useState<LanguageCode[] | null>(null);
-  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [session, setSession] = useState<PublicSession | null | undefined>(
+    undefined,
+  );
   const [accountForm, setAccountForm] = useState<AccountForm>('sign-in');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -62,8 +64,6 @@ export default function App() {
       setAccountForm(draft.form);
       setUsername(draft.username);
       setEmail(draft.email);
-      setPassword(draft.password);
-      setConfirmPassword(draft.confirmPassword);
     };
 
     void Promise.all([
@@ -104,25 +104,11 @@ export default function App() {
       return;
     }
 
-    const empty =
-      username.length === 0 &&
-      email.length === 0 &&
-      password.length === 0 &&
-      confirmPassword.length === 0;
+    const empty = username.length === 0 && email.length === 0;
     void accountDraftItem.setValue(
-      empty
-        ? null
-        : { form: accountForm, username, email, password, confirmPassword },
+      empty ? null : { form: accountForm, username, email },
     );
-  }, [
-    accountReady,
-    session,
-    accountForm,
-    username,
-    email,
-    password,
-    confirmPassword,
-  ]);
+  }, [accountReady, session, accountForm, username, email]);
 
   useLayoutEffect(() => {
     if (!authError) {

@@ -1,6 +1,6 @@
 # Style guide
 
-PixivLingo uses one visual language on every extension surface: the popup, the hover tooltip, the Translation, Study, and submit panels, the **Add region** button, region outlines, and the drawing preview. Later pages, such as the step 20 profile, use the same tokens and component classes.
+PixivLingo uses one visual language on every extension surface: the popup, the hover tooltip, the Translation, Study, and submit panels, the **Add region** button, region outlines, and the drawing preview. Later pages, such as the step 21 profile, use the same tokens and component classes.
 
 Tokens live in [`src/styles/theme.css`](../src/styles/theme.css). Shared component classes live in [`src/styles/components.css`](../src/styles/components.css). The popup CSS and the overlay CSS both import those files. A surface must not hard-code a hex color.
 

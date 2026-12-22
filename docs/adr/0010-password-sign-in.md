@@ -38,7 +38,7 @@ On 2026-12-21, while planning step 14, the user decided three points that [ADR 0
 
 - Sign-up and sign-in need no mail provider, domain, or new host permission.
 - `worker/wrangler.toml` no longer sets `MAIL_SENDER`. `worker/.dev.vars` no longer needs `AUTH_SECRET`.
-- Step 23's privacy policy names the username, the password hash, and the stored email address. It names no mail processor.
+- Step 25's privacy policy names the username, the password hash, and the stored email address. It names no mail processor.
 - Changing the iteration count later does not invalidate old hashes. Verification uses the count stored with each hash.
 - Workers Free CPU time is the practical limit on hashing cost. Staging should be watched with `wrangler tail` after this step ships.
 

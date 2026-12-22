@@ -131,6 +131,171 @@ describe('content script artwork markers', () => {
     expect(document.documentElement.getAttribute(PAGES_ATTRIBUTE)).toBe('1');
   });
 
+  it('keeps the next artwork regions after a late response from the previous one', async () => {
+    await modeItem.setValue('translation');
+    let releaseFirst: ((value: unknown) => void) | undefined;
+    const firstRegions = new Promise<unknown>((resolve) => {
+      releaseFirst = resolve;
+    });
+    vi.spyOn(browser.runtime, 'sendMessage').mockImplementation(
+      async (message: unknown) => {
+        if (
+          typeof message !== 'object' ||
+          message === null ||
+          !('type' in message)
+        ) {
+          return undefined;
+        }
+        if (message.type === 'getRegions' && 'illustId' in message) {
+          if (message.illustId === '111') {
+            return firstRegions;
+          }
+          if (message.illustId === '222') {
+            return {
+              ok: true,
+              value: [
+                {
+                  id: '222-r1',
+                  illustId: '222',
+                  pageIndex: 0,
+                  box: { x: 0.1, y: 0.1, width: 0.2, height: 0.1 },
+                  original: '次',
+                },
+              ],
+            };
+          }
+        }
+        return { ok: true, value: [] };
+      },
+    );
+
+    await startContent(ctx);
+
+    setUrl('https://www.pixiv.net/en/artworks/222');
+    const nextImage = document.createElement('img');
+    nextImage.src =
+      'https://i.pximg.net/img-master/img/2024/01/15/12/34/56/222_p0_master1200.jpg';
+    document.body.replaceChildren(nextImage);
+    history.pushState({}, '', '/en/artworks/222');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+
+    await vi.waitFor(() => {
+      expect(document.documentElement.getAttribute(ILLUST_ATTRIBUTE)).toBe(
+        '222',
+      );
+    });
+
+    releaseFirst?.({
+      ok: true,
+      value: [
+        {
+          id: '111-r1',
+          illustId: '111',
+          pageIndex: 0,
+          box: { x: 0.1, y: 0.1, width: 0.2, height: 0.1 },
+          original: '前',
+        },
+      ],
+    });
+
+    await vi.waitFor(() => {
+      const overlay = document.querySelector('pixiv-lingo-overlay');
+      expect(
+        overlay?.shadowRoot?.querySelector('[data-region-id="222-r1"]'),
+      ).toBeTruthy();
+    });
+    const overlay = document.querySelector('pixiv-lingo-overlay');
+    expect(
+      overlay?.shadowRoot?.querySelector('[data-region-id="111-r1"]'),
+    ).toBeNull();
+  });
+
+  it('retries translations after a failed read instead of caching an empty list', async () => {
+    await modeItem.setValue('translation');
+    let translationCalls = 0;
+    vi.spyOn(browser.runtime, 'sendMessage').mockImplementation(
+      async (message: unknown) => {
+        if (
+          typeof message !== 'object' ||
+          message === null ||
+          !('type' in message)
+        ) {
+          return undefined;
+        }
+        if (message.type === 'getRegions') {
+          return {
+            ok: true,
+            value: [
+              {
+                id: '111-r1',
+                illustId: '111',
+                pageIndex: 0,
+                box: { x: 0.08, y: 0.12, width: 0.42, height: 0.1 },
+                original: 'こんにちは',
+              },
+            ],
+          };
+        }
+        if (message.type === 'getTranslations') {
+          translationCalls += 1;
+          if (translationCalls === 1) {
+            return { ok: false, error: 'unavailable' };
+          }
+          return {
+            ok: true,
+            value: [
+              {
+                id: '111-c-en',
+                regionId: '111-r1',
+                language: 'en',
+                text: 'Hello there',
+                upvotes: 1,
+                downvotes: 0,
+                score: 0.2,
+                authorId: 'author-a',
+              },
+            ],
+          };
+        }
+        return { ok: true, value: [] };
+      },
+    );
+
+    await startContent(ctx);
+
+    const region = await vi.waitFor(() => {
+      const node = document
+        .querySelector('pixiv-lingo-overlay')
+        ?.shadowRoot?.querySelector('[data-region-id="111-r1"]');
+      expect(node).toBeTruthy();
+      return node;
+    });
+    if (!(region instanceof HTMLElement)) {
+      throw new Error('missing region');
+    }
+
+    region.focus();
+    await vi.waitFor(() => {
+      expect(translationCalls).toBe(1);
+    });
+
+    const again = await vi.waitFor(() => {
+      const node = document
+        .querySelector('pixiv-lingo-overlay')
+        ?.shadowRoot?.querySelector('[data-region-id="111-r1"]');
+      expect(node).toBeTruthy();
+      return node;
+    });
+    if (!(again instanceof HTMLElement)) {
+      throw new Error('missing region');
+    }
+    again.blur();
+    again.focus();
+    await vi.waitFor(() => {
+      expect(translationCalls).toBe(2);
+    });
+  });
+
   it('clears artwork markers when switching to Disabled', async () => {
     await modeItem.setValue('translation');
     await startContent(ctx);

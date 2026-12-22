@@ -21,6 +21,10 @@ describe('wordTokenizer', () => {
     expect(wordTokenizer.tokenize('...!? ', 'en')).toEqual([]);
   });
 
+  it('splits a language without spaces into words', () => {
+    expect(wordTokenizer.tokenize('你好世界', 'zh').length).toBeGreaterThan(1);
+  });
+
   it('attaches surrounding punctuation to each word for display', () => {
     expect(
       annotateWords('Good morning, the weather is nice today.').map(

@@ -104,59 +104,72 @@ function lockStillActive(row: FailureRow, now: number): boolean {
   return Number.isFinite(until) && until > now;
 }
 
-/** Failures older than the window, and an expired lock, stop counting. */
-function failureWindowExpired(row: FailureRow, now: number): boolean {
-  if (row.locked_until) {
-    const until = Date.parse(row.locked_until);
-    return !Number.isFinite(until) || until <= now;
-  }
-
-  const updatedAt = Date.parse(row.updated_at);
-  return !Number.isFinite(updatedAt) || now - updatedAt >= LOCK_WINDOW_MS;
-}
-
-async function failureRow(
-  env: Env,
-  username: string,
-): Promise<FailureRow | null> {
-  return env.DB.prepare(
-    `SELECT username, failures, locked_until, updated_at
-     FROM sign_in_failures WHERE username = ?`,
-  )
-    .bind(username)
-    .first<FailureRow>();
-}
-
-async function recordFailure(
+async function countAttempt(
   env: Env,
   username: string,
   now: number,
-): Promise<void> {
-  const existing = await failureRow(env, username);
-  if (!existing || failureWindowExpired(existing, now)) {
-    await env.DB.prepare(
-      `INSERT INTO sign_in_failures (username, failures, locked_until, updated_at)
-       VALUES (?, 1, NULL, ?)
-       ON CONFLICT(username) DO UPDATE SET
-         failures = 1,
-         locked_until = NULL,
-         updated_at = excluded.updated_at`,
-    )
-      .bind(username, nowIso(now))
-      .run();
-    return;
-  }
-
-  const failures = existing.failures + 1;
-  const lockedUntil =
-    failures >= MAX_FAILURES ? nowIso(now + LOCK_WINDOW_MS) : null;
-  await env.DB.prepare(
-    `UPDATE sign_in_failures
-     SET failures = ?, locked_until = ?, updated_at = ?
-     WHERE username = ?`,
+): Promise<FailureRow> {
+  const stamped = nowIso(now);
+  const windowStart = nowIso(now - LOCK_WINDOW_MS);
+  const row = await env.DB.prepare(
+    `INSERT INTO sign_in_failures (username, failures, locked_until, updated_at)
+     VALUES (?, 1, NULL, ?)
+     ON CONFLICT(username) DO UPDATE SET
+       failures = CASE
+         WHEN sign_in_failures.locked_until IS NOT NULL
+           AND sign_in_failures.locked_until > ?
+           THEN sign_in_failures.failures
+         WHEN sign_in_failures.locked_until IS NOT NULL
+           AND sign_in_failures.locked_until <= ?
+           THEN 1
+         WHEN sign_in_failures.updated_at < ?
+           THEN 1
+         ELSE sign_in_failures.failures + 1
+       END,
+       locked_until = CASE
+         WHEN sign_in_failures.locked_until IS NOT NULL
+           AND sign_in_failures.locked_until > ?
+           THEN sign_in_failures.locked_until
+         ELSE NULL
+       END,
+       updated_at = CASE
+         WHEN sign_in_failures.locked_until IS NOT NULL
+           AND sign_in_failures.locked_until > ?
+           THEN sign_in_failures.updated_at
+         ELSE ?
+       END
+     RETURNING username, failures, locked_until, updated_at`,
   )
-    .bind(failures, lockedUntil, nowIso(now), username)
+    .bind(
+      username,
+      stamped,
+      stamped,
+      stamped,
+      windowStart,
+      stamped,
+      stamped,
+      stamped,
+    )
+    .first<FailureRow>();
+
+  if (!row) {
+    throw new Error('sign-in attempt was not recorded');
+  }
+  return row;
+}
+
+async function lockUsername(
+  env: Env,
+  username: string,
+  now: number,
+): Promise<string> {
+  const until = nowIso(now + LOCK_WINDOW_MS);
+  await env.DB.prepare(
+    `UPDATE sign_in_failures SET locked_until = ? WHERE username = ?`,
+  )
+    .bind(until, username)
     .run();
+  return until;
 }
 
 async function clearFailures(env: Env, username: string): Promise<void> {
@@ -349,9 +362,12 @@ export async function signIn(request: Request, env: Env): Promise<Response> {
   }
 
   const now = Date.now();
-  const failures = await failureRow(env, username);
-  if (failures && lockStillActive(failures, now)) {
-    return json({ error: 'locked', until: failures.locked_until }, 429);
+  const attempt = await countAttempt(env, username, now);
+  if (lockStillActive(attempt, now) || attempt.failures > MAX_FAILURES) {
+    const until = lockStillActive(attempt, now)
+      ? attempt.locked_until
+      : await lockUsername(env, username, now);
+    return json({ error: 'locked', until }, 429);
   }
 
   const account = await env.DB.prepare(
@@ -364,7 +380,9 @@ export async function signIn(request: Request, env: Env): Promise<Response> {
   const passwordHash = account?.password_hash ?? DUMMY_PASSWORD_HASH;
   const matches = await verifyPassword(password, passwordHash);
   if (!account?.username || !account.password_hash || !matches) {
-    await recordFailure(env, username, now);
+    if (attempt.failures >= MAX_FAILURES) {
+      await lockUsername(env, username, now);
+    }
     return error('invalid_credentials', 401);
   }
 

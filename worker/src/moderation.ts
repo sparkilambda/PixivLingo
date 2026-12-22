@@ -72,21 +72,41 @@ export function restrictedResponse(until: string): Response {
   return json({ error: 'restricted', until }, 403);
 }
 
-export async function recordAction(
+function auditStatement(
   env: Env,
   actorId: string,
   action: ModerationAction,
   targetType: ModerationTarget,
   targetId: string,
+  stamped: string,
+  existsSql: string,
+  existsBinds: unknown[],
   until: string | null = null,
-): Promise<void> {
-  await env.DB.prepare(
+): D1PreparedStatement {
+  return env.DB.prepare(
     `INSERT INTO moderation_actions
       (id, actor_id, action, target_type, target_id, until, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(randomId(), actorId, action, targetType, targetId, until, nowIso())
-    .run();
+     SELECT ?, ?, ?, ?, ?, ?, ?
+     WHERE EXISTS (${existsSql})`,
+  ).bind(
+    randomId(),
+    actorId,
+    action,
+    targetType,
+    targetId,
+    until,
+    stamped,
+    ...existsBinds,
+  );
+}
+
+async function writeWithAudit(
+  env: Env,
+  update: D1PreparedStatement,
+  audit: D1PreparedStatement,
+): Promise<number> {
+  const results = await env.DB.batch([update, audit]);
+  return results[0]?.meta.changes ?? 0;
 }
 
 export async function deleteCandidate(
@@ -116,18 +136,23 @@ export async function deleteCandidate(
   }
 
   const stamped = nowIso();
-  await env.DB.prepare(
-    `UPDATE candidates SET deleted_at = ?, deleted_by = ?
-     WHERE id = ? AND deleted_at IS NULL`,
-  )
-    .bind(stamped, user.id, candidateId)
-    .run();
-  await recordAction(
+  await writeWithAudit(
     env,
-    user.id,
-    'delete_candidate',
-    'candidate',
-    candidateId,
+    env.DB.prepare(
+      `UPDATE candidates SET deleted_at = ?, deleted_by = ?
+       WHERE id = ? AND deleted_at IS NULL`,
+    ).bind(stamped, user.id, candidateId),
+    auditStatement(
+      env,
+      user.id,
+      'delete_candidate',
+      'candidate',
+      candidateId,
+      stamped,
+      `SELECT 1 FROM candidates
+       WHERE id = ? AND deleted_at = ? AND deleted_by = ?`,
+      [candidateId, stamped, user.id],
+    ),
   );
 
   return empty();
@@ -160,27 +185,52 @@ export async function deleteRegion(
     return error('forbidden', 403);
   }
 
-  if (!isModerator) {
-    const remaining = await env.DB.prepare(
-      `SELECT id FROM candidates
-       WHERE region_id = ? AND deleted_at IS NULL
-       LIMIT 1`,
-    )
-      .bind(regionId)
-      .first<{ id: string }>();
-    if (remaining) {
-      return error('region_has_translations', 409);
-    }
-  }
-
   const stamped = nowIso();
-  await env.DB.prepare(
-    `UPDATE regions SET deleted_at = ?, deleted_by = ?
-     WHERE id = ? AND deleted_at IS NULL`,
-  )
-    .bind(stamped, user.id, regionId)
-    .run();
-  await recordAction(env, user.id, 'delete_region', 'region', regionId);
+  const update = isModerator
+    ? env.DB.prepare(
+        `UPDATE regions SET deleted_at = ?, deleted_by = ?
+         WHERE id = ? AND deleted_at IS NULL`,
+      ).bind(stamped, user.id, regionId)
+    : env.DB.prepare(
+        `UPDATE regions SET deleted_at = ?, deleted_by = ?
+         WHERE id = ? AND deleted_at IS NULL
+           AND NOT EXISTS (
+             SELECT 1 FROM candidates
+             WHERE region_id = ? AND deleted_at IS NULL
+           )`,
+      ).bind(stamped, user.id, regionId, regionId);
+
+  const changes = await writeWithAudit(
+    env,
+    update,
+    auditStatement(
+      env,
+      user.id,
+      'delete_region',
+      'region',
+      regionId,
+      stamped,
+      `SELECT 1 FROM regions
+       WHERE id = ? AND deleted_at = ? AND deleted_by = ?`,
+      [regionId, stamped, user.id],
+    ),
+  );
+
+  if (changes === 0) {
+    if (!isModerator) {
+      const remaining = await env.DB.prepare(
+        `SELECT id FROM candidates
+         WHERE region_id = ? AND deleted_at IS NULL
+         LIMIT 1`,
+      )
+        .bind(regionId)
+        .first<{ id: string }>();
+      if (remaining) {
+        return error('region_has_translations', 409);
+      }
+    }
+    return error('not_found', 404);
+  }
 
   return empty();
 }
@@ -228,23 +278,46 @@ export async function putRestriction(
   const now = Date.now();
   if (kind === 'ban') {
     const stamped = nowIso(now);
-    await env.DB.prepare(
-      `UPDATE users SET banned_at = ?, timeout_until = NULL WHERE id = ?`,
-    )
-      .bind(stamped, userId)
-      .run();
-    await recordAction(env, actor.id, 'ban', 'user', userId, 'permanent');
+    await writeWithAudit(
+      env,
+      env.DB.prepare(
+        `UPDATE users SET banned_at = ?, timeout_until = NULL WHERE id = ?`,
+      ).bind(stamped, userId),
+      auditStatement(
+        env,
+        actor.id,
+        'ban',
+        'user',
+        userId,
+        stamped,
+        `SELECT 1 FROM users WHERE id = ? AND banned_at = ?`,
+        [userId, stamped],
+        'permanent',
+      ),
+    );
     return json({ until: 'permanent' });
   }
 
   const days = kind === 'timeout_1d' ? 1 : 7;
   const until = nowIso(now + days * DAY_MS);
-  await env.DB.prepare(
-    `UPDATE users SET timeout_until = ?, banned_at = NULL WHERE id = ?`,
-  )
-    .bind(until, userId)
-    .run();
-  await recordAction(env, actor.id, 'timeout', 'user', userId, until);
+  const stamped = nowIso(now);
+  await writeWithAudit(
+    env,
+    env.DB.prepare(
+      `UPDATE users SET timeout_until = ?, banned_at = NULL WHERE id = ?`,
+    ).bind(until, userId),
+    auditStatement(
+      env,
+      actor.id,
+      'timeout',
+      'user',
+      userId,
+      stamped,
+      `SELECT 1 FROM users WHERE id = ? AND timeout_until = ?`,
+      [userId, until],
+      until,
+    ),
+  );
   return json({ until });
 }
 
@@ -266,12 +339,24 @@ export async function liftRestriction(
     return error('cannot_restrict', 403);
   }
 
-  await env.DB.prepare(
-    `UPDATE users SET timeout_until = NULL, banned_at = NULL WHERE id = ?`,
-  )
-    .bind(userId)
-    .run();
-  await recordAction(env, actor.id, 'lift', 'user', userId);
+  const stamped = nowIso();
+  await writeWithAudit(
+    env,
+    env.DB.prepare(
+      `UPDATE users SET timeout_until = NULL, banned_at = NULL WHERE id = ?`,
+    ).bind(userId),
+    auditStatement(
+      env,
+      actor.id,
+      'lift',
+      'user',
+      userId,
+      stamped,
+      `SELECT 1 FROM users
+       WHERE id = ? AND timeout_until IS NULL AND banned_at IS NULL`,
+      [userId],
+    ),
+  );
 
   return empty();
 }

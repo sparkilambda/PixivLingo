@@ -1,9 +1,6 @@
 import { normalizeUsername } from '../src/credentials.ts';
 import { hashPassword, normalizePassword } from '../src/password.ts';
-
-function sqlString(value: string): string {
-  return `'${value.replaceAll("'", "''")}'`;
-}
+import { passwordResetSql } from './password-reset-sql.ts';
 
 function fail(message: string): never {
   console.error(message);
@@ -40,8 +37,4 @@ if (!password) {
 }
 
 const passwordHash = await hashPassword(password);
-const quotedUsername = sqlString(username);
-const quotedHash = sqlString(passwordHash);
-process.stdout.write(
-  `UPDATE users SET password_hash = ${quotedHash} WHERE username = ${quotedUsername};\nDELETE FROM sign_in_failures WHERE username = ${quotedUsername};\n`,
-);
+process.stdout.write(passwordResetSql(username, passwordHash));

@@ -38,6 +38,7 @@ async function postJson(
 async function seed(): Promise<void> {
   const tokenHash = await sha256Hex(TOKEN);
   await workerEnv.DB.batch([
+    workerEnv.DB.prepare('DELETE FROM vote_writes'),
     workerEnv.DB.prepare('DELETE FROM votes'),
     workerEnv.DB.prepare('DELETE FROM moderation_actions'),
     workerEnv.DB.prepare('DELETE FROM candidates'),

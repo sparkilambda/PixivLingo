@@ -80,17 +80,11 @@
   gap: var(--pl-space-2);
 }
 
-.pixiv-lingo-panel-header-actions,
-.pixiv-lingo-moderation {
+.pixiv-lingo-panel-header-actions {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--pl-space-1);
-}
-
-.pixiv-lingo-restriction {
-  color: var(--pl-color-danger);
-  font-size: 12px;
 }
 
 .pixiv-lingo-tile:focus-visible,
@@ -173,6 +167,20 @@
   margin: 0;
   color: var(--pl-color-text-muted);
   font-size: 12px;
+}
+
+.pixiv-lingo-author-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--pl-color-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pixiv-lingo-author-link:focus-visible {
+  outline: none;
+  box-shadow: var(--pl-focus-ring);
 }
 
 .pixiv-lingo-votes {

@@ -7,11 +7,7 @@ import {
 } from '../../lib/storage';
 import { pickCandidate } from '../../lib/translation';
 import type { Viewer } from '../../lib/permissions';
-import type {
-  NormalizedBox,
-  RestrictionKind,
-  TranslationCandidate,
-} from '../../lib/types';
+import type { NormalizedBox, TranslationCandidate } from '../../lib/types';
 import { regionToPixels, type PageBox, type Rect } from '../geometry';
 import { AddRegionButton } from './AddRegionButton';
 import { DrawLayer, type DrawnRegion } from './DrawLayer';
@@ -68,11 +64,7 @@ export type OverlayProps = {
   onSubmit?: (values: SubmitFormValues) => void;
   onDeleteRegion?: (regionId: string) => void;
   onDeleteCandidate?: (candidateId: string) => void;
-  onRestrictUser?: (
-    userId: string,
-    kind: RestrictionKind | null,
-    candidateId: string,
-  ) => void;
+  onOpenProfile?: (userId: string) => void;
 };
 
 export function Overlay({
@@ -102,7 +94,7 @@ export function Overlay({
   onSubmit,
   onDeleteRegion,
   onDeleteCandidate,
-  onRestrictUser,
+  onOpenProfile,
 }: OverlayProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -279,7 +271,7 @@ export function Overlay({
               : undefined
           }
           onDeleteCandidate={onDeleteCandidate}
-          onRestrictUser={onRestrictUser}
+          onOpenProfile={onOpenProfile}
         />
       ) : null}
       {studyUi &&

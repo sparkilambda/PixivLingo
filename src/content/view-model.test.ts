@@ -15,7 +15,7 @@ const handlers: OverlayHandlers = {
   onSubmit: vi.fn(),
   onDeleteRegion: vi.fn(),
   onDeleteCandidate: vi.fn(),
-  onRestrictUser: vi.fn(),
+  onOpenProfile: vi.fn(),
 };
 
 describe('toOverlayProps', () => {

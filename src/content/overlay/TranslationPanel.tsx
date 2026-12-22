@@ -8,11 +8,7 @@ import {
   type Viewer,
 } from '../../lib/permissions';
 import { orderOthers, pickCandidate } from '../../lib/translation';
-import type {
-  RestrictionKind,
-  TextRegion,
-  TranslationCandidate,
-} from '../../lib/types';
+import type { TextRegion, TranslationCandidate } from '../../lib/types';
 import type { Rect } from '../geometry';
 import { ConfirmDelete } from './ConfirmDelete';
 import { PanelShell } from './PanelShell';
@@ -38,11 +34,7 @@ export type TranslationPanelProps = {
   onAddTranslation?: () => void;
   onDeleteRegion?: () => void;
   onDeleteCandidate?: (candidateId: string) => void;
-  onRestrictUser?: (
-    userId: string,
-    kind: RestrictionKind | null,
-    candidateId: string,
-  ) => void;
+  onOpenProfile?: (userId: string) => void;
 };
 
 const DEFAULT_VIEWER: Viewer = {
@@ -126,50 +118,6 @@ function VoteButtons({
   );
 }
 
-function ModeratorActions({
-  candidate,
-  onRestrictUser,
-}: {
-  candidate: TranslationCandidate;
-  onRestrictUser: (
-    userId: string,
-    kind: RestrictionKind | null,
-    candidateId: string,
-  ) => void;
-}) {
-  return (
-    <span className="pixiv-lingo-moderation">
-      <button
-        type="button"
-        className="pl-button"
-        onClick={() => {
-          onRestrictUser(candidate.authorId, 'timeout_1d', candidate.id);
-        }}
-      >
-        Time out 1 day
-      </button>
-      <button
-        type="button"
-        className="pl-button"
-        onClick={() => {
-          onRestrictUser(candidate.authorId, 'timeout_7d', candidate.id);
-        }}
-      >
-        Time out 7 days
-      </button>
-      <button
-        type="button"
-        className="pl-button pl-button-danger"
-        onClick={() => {
-          onRestrictUser(candidate.authorId, 'ban', candidate.id);
-        }}
-      >
-        Ban
-      </button>
-    </span>
-  );
-}
-
 function CardMessage({ message }: { message: PanelMessage }) {
   return (
     <p
@@ -194,7 +142,7 @@ function CandidateCard({
   message,
   onVote,
   onDeleteCandidate,
-  onRestrictUser,
+  onOpenProfile,
 }: {
   candidate: TranslationCandidate;
   vote: VoteValue | undefined;
@@ -204,15 +152,11 @@ function CandidateCard({
   message: PanelMessage | null;
   onVote: (candidateId: string, value: VoteValue | null) => void;
   onDeleteCandidate?: (candidateId: string) => void;
-  onRestrictUser?: (
-    userId: string,
-    kind: RestrictionKind | null,
-    candidateId: string,
-  ) => void;
+  onOpenProfile?: (userId: string) => void;
 }) {
   const showDelete =
     Boolean(onDeleteCandidate) && canDeleteCandidate(candidate, viewer);
-  const showModerate = Boolean(onRestrictUser) && canModerate(viewer);
+  const showProfile = Boolean(onOpenProfile) && canModerate(viewer);
 
   return (
     <div
@@ -228,7 +172,22 @@ function CandidateCard({
           {languageLabel(candidate.language)}
         </span>
         <p className="pixiv-lingo-candidate-text">{candidate.text}</p>
-        <p className="pixiv-lingo-candidate-meta">{candidate.authorId}</p>
+        {showProfile && onOpenProfile ? (
+          <p className="pixiv-lingo-candidate-meta">
+            <button
+              type="button"
+              className="pixiv-lingo-author-link"
+              aria-label={`Open profile of ${candidate.authorId}`}
+              onClick={() => {
+                onOpenProfile(candidate.authorId);
+              }}
+            >
+              {candidate.authorId}
+            </button>
+          </p>
+        ) : (
+          <p className="pixiv-lingo-candidate-meta">{candidate.authorId}</p>
+        )}
       </div>
       <div className="pixiv-lingo-candidate-footer">
         <VoteButtons
@@ -237,15 +196,9 @@ function CandidateCard({
           locked={locked}
           onVote={onVote}
         />
-        {showDelete || showModerate ? (
+        {showDelete ? (
           <span className="pixiv-lingo-candidate-actions">
-            {showModerate && onRestrictUser ? (
-              <ModeratorActions
-                candidate={candidate}
-                onRestrictUser={onRestrictUser}
-              />
-            ) : null}
-            {showDelete && onDeleteCandidate ? (
+            {onDeleteCandidate ? (
               <ConfirmDelete
                 onConfirm={() => {
                   onDeleteCandidate(candidate.id);
@@ -275,7 +228,7 @@ export function TranslationPanel({
   onAddTranslation,
   onDeleteRegion,
   onDeleteCandidate,
-  onRestrictUser,
+  onOpenProfile,
 }: TranslationPanelProps) {
   const shown = pickCandidate(candidates, languages);
   const others = orderOthers(candidates, languages, shown?.id ?? null);
@@ -332,7 +285,7 @@ export function TranslationPanel({
                 }
                 onVote={onVote}
                 onDeleteCandidate={onDeleteCandidate}
-                onRestrictUser={onRestrictUser}
+                onOpenProfile={onOpenProfile}
               />
             </li>
           ))}

@@ -9,11 +9,8 @@ import {
   sessionItem,
   type Mode,
 } from '../lib/storage';
-import {
-  deleteCandidate,
-  deleteRegion,
-  restrictUser,
-} from './actions/moderate';
+import { sendOpenProfile } from '../lib/messages/client';
+import { deleteCandidate, deleteRegion } from './actions/moderate';
 import { loadRegions, loadTranslations, type StateStore } from './actions/load';
 import { submitDraft } from './actions/submit';
 import { applyVote } from './actions/vote';
@@ -139,8 +136,8 @@ export async function startController(
     onDeleteCandidate: (candidateId) => {
       void deleteCandidate(store, candidateId);
     },
-    onRestrictUser: (userId, kind, candidateId) => {
-      void restrictUser(store, userId, kind, candidateId);
+    onOpenProfile: (userId) => {
+      void sendOpenProfile(userId);
     },
   };
 

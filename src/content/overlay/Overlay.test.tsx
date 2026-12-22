@@ -749,8 +749,8 @@ describe('Overlay', () => {
     expect(onDeleteCandidate).toHaveBeenCalledWith('mock-c-1');
   });
 
-  it('shows moderator restrict actions on a translation card', () => {
-    const onRestrictUser = vi.fn();
+  it('lets a moderator open a candidate author profile', () => {
+    const onOpenProfile = vi.fn();
     render(
       <Overlay
         regions={regions}
@@ -761,14 +761,18 @@ describe('Overlay', () => {
         viewer={{ userId: 'mod-1', role: 'moderator', source: 'remote' }}
         onClose={() => undefined}
         onVote={() => undefined}
-        onRestrictUser={onRestrictUser}
+        onOpenProfile={onOpenProfile}
         onDeleteCandidate={() => undefined}
         onDeleteRegion={() => undefined}
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ban' }));
-    expect(onRestrictUser).toHaveBeenCalledWith('author-a', 'ban', '111-c-en');
+    expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Time out 1 day' })).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Open profile of author-a' }),
+    );
+    expect(onOpenProfile).toHaveBeenCalledWith('author-a');
   });
 
   it('shows a vote error inside the card that caused it', () => {
@@ -854,7 +858,7 @@ describe('Overlay', () => {
         onClose={() => undefined}
         onDeleteCandidate={() => undefined}
         onDeleteRegion={() => undefined}
-        onRestrictUser={() => undefined}
+        onOpenProfile={() => undefined}
       />,
     );
 
@@ -864,6 +868,9 @@ describe('Overlay', () => {
     expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Time out 1 day' })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Open profile of author-a' }),
+    ).toBeNull();
   });
 
   it('moves focus into the panel and back to the region', () => {

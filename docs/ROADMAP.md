@@ -24,7 +24,7 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 | [15 Remote-only builds](#15-remote-only-builds)                                 | `step/15-remote-only`         | Done             |
 | [16 Popup redesign](#16-popup-redesign)                                         | `step/16-popup-redesign`      | Done             |
 | [17 Region panel polish](#17-region-panel-polish)                               | `step/17-region-panel`        | Done             |
-| [18 Correctness and security fixes](#18-correctness-and-security-fixes)         | `step/18-correctness`         | Ready for review |
+| [18 Correctness and security fixes](#18-correctness-and-security-fixes)         | `step/18-correctness`         | Done             |
 | [19 Client refactor](#19-client-refactor)                                       | `step/19-client-refactor`     | Planned          |
 | [20 Worker hardening](#20-worker-hardening)                                     | `step/20-worker-hardening`    | Planned          |
 | [21 User profiles](#21-user-profiles)                                           | `step/21-user-profiles`       | Planned          |

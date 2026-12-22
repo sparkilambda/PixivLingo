@@ -1,7 +1,7 @@
 # Step 18: Correctness and security fixes
 
 - Branch: `step/18-correctness`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

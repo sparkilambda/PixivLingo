@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser';
 import type { AuthClient, AuthErrorCode, AuthResult } from './auth';
 import type { TranslationProvider } from './provider/types';
-import type { Session, VoteValue } from './storage';
+import type { PublicSession, Session, VoteValue } from './storage';
 import {
   isModerationError,
   isRateError,
@@ -125,7 +125,41 @@ export type ProviderResponse =
   | undefined;
 
 export type AuthResponse =
-  AuthResult<undefined> | AuthResult<Session> | Session | null | undefined;
+  | AuthResult<undefined>
+  | AuthResult<PublicSession>
+  | PublicSession
+  | null
+  | undefined;
+
+export function isExtensionPageSender(
+  sender: { tab?: unknown; url?: string },
+  extensionRoot: string,
+): boolean {
+  return (
+    sender.tab === undefined &&
+    typeof sender.url === 'string' &&
+    sender.url.startsWith(extensionRoot)
+  );
+}
+
+function withoutToken(session: Session): PublicSession {
+  return {
+    userId: session.userId,
+    username: session.username,
+    email: session.email,
+    expiresAt: session.expiresAt,
+    role: session.role,
+  };
+}
+
+function publicAuthResult(
+  result: AuthResult<Session>,
+): AuthResult<PublicSession> {
+  if (!result.ok) {
+    return result;
+  }
+  return { ok: true, value: withoutToken(result.value) };
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -412,11 +446,15 @@ export async function handleAuthMessage(
   message: unknown,
 ): Promise<AuthResponse> {
   if (isAuthSignInRequest(message)) {
-    return auth.signIn(message.username, message.password);
+    return publicAuthResult(
+      await auth.signIn(message.username, message.password),
+    );
   }
 
   if (isAuthSignUpRequest(message)) {
-    return auth.signUp(message.username, message.email, message.password);
+    return publicAuthResult(
+      await auth.signUp(message.username, message.email, message.password),
+    );
   }
 
   if (isAuthSignOutRequest(message)) {
@@ -425,7 +463,8 @@ export async function handleAuthMessage(
   }
 
   if (isAuthGetSessionRequest(message)) {
-    return auth.getSession();
+    const session = await auth.getSession();
+    return session ? withoutToken(session) : null;
   }
 
   return undefined;
@@ -670,10 +709,9 @@ function isAuthErrorCode(value: unknown): value is AuthErrorCode {
   );
 }
 
-function parseMessageSession(entry: unknown): Session | undefined {
+function parseMessageSession(entry: unknown): PublicSession | undefined {
   if (
     !isRecord(entry) ||
-    typeof entry.token !== 'string' ||
     typeof entry.userId !== 'string' ||
     typeof entry.username !== 'string' ||
     typeof entry.email !== 'string' ||
@@ -682,7 +720,6 @@ function parseMessageSession(entry: unknown): Session | undefined {
     return undefined;
   }
   return {
-    token: entry.token,
     userId: entry.userId,
     username: entry.username,
     email: entry.email,
@@ -715,7 +752,7 @@ function parseAuthResult<T>(
 export async function signInAuth(
   username: string,
   password: string,
-): Promise<AuthResult<Session>> {
+): Promise<AuthResult<PublicSession>> {
   try {
     const response: unknown = await browser.runtime.sendMessage({
       type: 'authSignIn',
@@ -732,7 +769,7 @@ export async function signUpAuth(
   username: string,
   email: string,
   password: string,
-): Promise<AuthResult<Session>> {
+): Promise<AuthResult<PublicSession>> {
   try {
     const response: unknown = await browser.runtime.sendMessage({
       type: 'authSignUp',
@@ -756,7 +793,7 @@ export async function signOutAuth(): Promise<void> {
   }
 }
 
-export async function requestAuthSession(): Promise<Session | null> {
+export async function requestAuthSession(): Promise<PublicSession | null> {
   try {
     const response: unknown = await browser.runtime.sendMessage({
       type: 'authGetSession',

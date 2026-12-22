@@ -24,14 +24,15 @@ export type Session = {
   role: Role;
 };
 
+/** Session fields that may cross the extension message boundary. */
+export type PublicSession = Omit<Session, 'token'>;
+
 export type AccountForm = 'sign-in' | 'sign-up';
 
 export type AccountDraft = {
   form: AccountForm;
   username: string;
   email: string;
-  password: string;
-  confirmPassword: string;
 };
 
 export type MockSubmissions = {
@@ -83,49 +84,29 @@ export function parseAccountDraft(value: unknown): AccountDraft | null {
   }
 
   const record = value as Record<string, unknown>;
-  if (
-    typeof record.username !== 'string' ||
-    typeof record.email !== 'string' ||
-    typeof record.password !== 'string' ||
-    typeof record.confirmPassword !== 'string'
-  ) {
+  if (typeof record.username !== 'string' || typeof record.email !== 'string') {
     return null;
   }
 
-  if (
-    record.username.length === 0 &&
-    record.email.length === 0 &&
-    record.password.length === 0 &&
-    record.confirmPassword.length === 0
-  ) {
+  if (record.username.length === 0 && record.email.length === 0) {
     return null;
   }
 
-  const form = parseAccountForm(
-    record.form,
-    record.email,
-    record.confirmPassword,
-  );
+  const form = parseAccountForm(record.form, record.email);
 
   return {
     form,
     username: record.username.toLowerCase(),
     email: record.email,
-    password: record.password,
-    confirmPassword: record.confirmPassword,
   };
 }
 
-function parseAccountForm(
-  form: unknown,
-  email: string,
-  confirmPassword: string,
-): AccountForm {
+function parseAccountForm(form: unknown, email: string): AccountForm {
   if (form === 'sign-in' || form === 'sign-up') {
     return form;
   }
 
-  return email.length > 0 || confirmPassword.length > 0 ? 'sign-up' : 'sign-in';
+  return email.length > 0 ? 'sign-up' : 'sign-in';
 }
 
 export function parseAuthSessionCheckedAt(value: unknown): number | null {

@@ -6,6 +6,7 @@ import {
   isAuthSignInRequest,
   isAuthSignOutRequest,
   isAuthSignUpRequest,
+  isExtensionPageSender,
   isGetRegionsRequest,
   isGetTranslationsRequest,
   isRateRequest,
@@ -118,14 +119,41 @@ describe('auth message guards', () => {
   });
 });
 
+describe('isExtensionPageSender', () => {
+  it('accepts an extension page and rejects a content script', () => {
+    expect(
+      isExtensionPageSender(
+        { url: 'chrome-extension://abc/popup.html' },
+        'chrome-extension://abc/',
+      ),
+    ).toBe(true);
+    expect(
+      isExtensionPageSender(
+        {
+          tab: { id: 1 },
+          url: 'https://www.pixiv.net/en/artworks/111',
+        },
+        'chrome-extension://abc/',
+      ),
+    ).toBe(false);
+  });
+});
+
 describe('handleAuthMessage', () => {
-  it('forwards a sign-in to the auth client', async () => {
+  const session = {
+    token: 'session-token',
+    userId: 'user-1',
+    username: 'reader',
+    email: 'reader@example.com',
+    expiresAt: '2027-01-19T00:00:00.000Z',
+    role: 'user' as const,
+  };
+
+  it('forwards a sign-in to the auth client and omits the token', async () => {
     const auth = {
-      signIn: async (username: string, password: string) => ({
+      signIn: async () => ({
         ok: true as const,
-        value: undefined,
-        username,
-        password,
+        value: session,
       }),
     } as unknown as AuthClient;
 
@@ -137,9 +165,27 @@ describe('handleAuthMessage', () => {
       }),
     ).toEqual({
       ok: true,
-      value: undefined,
+      value: {
+        userId: 'user-1',
+        username: 'reader',
+        email: 'reader@example.com',
+        expiresAt: '2027-01-19T00:00:00.000Z',
+        role: 'user',
+      },
+    });
+  });
+
+  it('omits the token from a session reply', async () => {
+    const auth = {
+      getSession: async () => session,
+    } as unknown as AuthClient;
+
+    expect(await handleAuthMessage(auth, { type: 'authGetSession' })).toEqual({
+      userId: 'user-1',
       username: 'reader',
-      password: 'correct horse',
+      email: 'reader@example.com',
+      expiresAt: '2027-01-19T00:00:00.000Z',
+      role: 'user',
     });
   });
 

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import type { AccountForm, Session } from '../../lib/storage';
+import type { AccountForm, PublicSession } from '../../lib/storage';
 
 export function AccountSection({
   session,
@@ -20,7 +20,7 @@ export function AccountSection({
   onSignUp,
   onSignOut,
 }: {
-  session: Session | null;
+  session: PublicSession | null;
   accountForm: AccountForm;
   username: string;
   email: string;

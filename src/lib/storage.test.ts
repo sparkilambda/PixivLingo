@@ -177,16 +177,12 @@ describe('settings storage', () => {
       form: 'sign-up',
       username: 'Reader',
       email: 'reader@example.com',
-      password: 'horses',
-      confirmPassword: 'horses',
     });
 
     expect(await getAccountDraft()).toEqual({
       form: 'sign-up',
       username: 'reader',
       email: 'reader@example.com',
-      password: 'horses',
-      confirmPassword: 'horses',
     });
 
     await storage.setItem('session:accountDraft', {
@@ -199,11 +195,12 @@ describe('settings storage', () => {
       form: 'sign-in',
       username: 'reader',
       email: '',
-      password: 'horses',
-      confirmPassword: '',
     });
 
-    await storage.setItem('session:accountDraft', { username: 'reader' });
+    await storage.setItem('session:accountDraft', {
+      password: 'horses',
+      confirmPassword: 'horses',
+    });
     expect(await getAccountDraft()).toBeNull();
   });
 

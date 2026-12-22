@@ -9,9 +9,11 @@ const PXIMG_HOST = 'i.pximg.net';
 // Pixiv language prefixes are two letters, sometimes with a region such as zh-tw.
 const ARTWORK_PATH = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?artworks\/(\d+)\/?$/i;
 
-// Guess: Pixiv names every artwork file `{illustId}_p{page}`. Older single-page
-// files omitted `_p0`, so a missing page suffix counts as page 0.
-const ARTWORK_FILE = /^(\d+)(?:_p(\d+))?(?:_master1200)?\.[a-z0-9]+$/i;
+// Guess: Pixiv names every artwork file `{illustId}_p{page}`. Login-only works
+// insert a 32-character hex token, `{illustId}-{token}_p{page}`. Older
+// single-page files omitted `_p0`, so a missing page suffix counts as page 0.
+const ARTWORK_FILE =
+  /^(\d+)(?:-[0-9a-f]{32})?(?:_p(\d+))?(?:_master1200)?\.[a-z0-9]+$/i;
 
 export function parseArtworkUrl(url: string | URL): string | null {
   let parsed: URL;

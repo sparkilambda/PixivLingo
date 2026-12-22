@@ -15,9 +15,10 @@ import type {
 } from '../../lib/types';
 import type { Rect } from '../geometry';
 import { ConfirmDelete } from './ConfirmDelete';
+import { PanelShell } from './PanelShell';
 
 export type PanelMessage = {
-  targetId: string | 'region';
+  targetId: string;
   tone: 'error' | 'notice';
   text: string;
 };
@@ -208,6 +209,7 @@ function CardMessage({ message }: { message: PanelMessage }) {
           ? 'pixiv-lingo-card-message is-error'
           : 'pixiv-lingo-card-message is-notice'
       }
+      aria-live="polite"
     >
       {message.text}
     </p>
@@ -315,24 +317,13 @@ export function TranslationPanel({
   const pageStart = (currentPage - 1) * PAGE_SIZE;
   const pageCandidates = ordered.slice(pageStart, pageStart + PAGE_SIZE);
   const locked = new Set(lockedCandidateIds);
-  const width = 280;
-  const left = Math.max(
-    8,
-    Math.min(box.x, (globalThis.innerWidth || width) - width - 8),
-  );
-  const top = Math.max(8, box.y + box.height);
   const showRegionDelete =
     Boolean(onDeleteRegion) &&
     Boolean(region) &&
     canDeleteRegion(region ?? {}, candidates, viewer);
 
   return (
-    <div
-      className="pixiv-lingo-panel pl-surface"
-      role="dialog"
-      aria-label="Translation details"
-      style={{ left, top, width }}
-    >
+    <PanelShell box={box} width={280} label="Translation details">
       <div className="pixiv-lingo-panel-header">
         <p className="pixiv-lingo-original">{original}</p>
         <span className="pixiv-lingo-panel-header-actions">
@@ -353,7 +344,9 @@ export function TranslationPanel({
         <CardMessage message={panelMessage} />
       ) : null}
       {shown ? null : (
-        <p className="pixiv-lingo-unavailable">Translation unavailable</p>
+        <p className="pixiv-lingo-unavailable" aria-live="polite">
+          Translation unavailable
+        </p>
       )}
       {pageCandidates.length > 0 ? (
         <ul className="pixiv-lingo-candidates">
@@ -414,6 +407,6 @@ export function TranslationPanel({
           </button>
         </div>
       ) : null}
-    </div>
+    </PanelShell>
   );
 }

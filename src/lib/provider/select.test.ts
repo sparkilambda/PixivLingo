@@ -30,7 +30,10 @@ describe('selectProvider', () => {
     vi.stubEnv('WXT_API_BASE_URL', 'http://localhost:8787');
     const { RemoteProvider, selectProvider } = await loadSelect();
 
-    expect(await selectProvider()).toBeInstanceOf(RemoteProvider);
+    const first = await selectProvider();
+    const second = await selectProvider();
+    expect(first).toBeInstanceOf(RemoteProvider);
+    expect(second).toBe(first);
   });
 
   it('throws when the mock flag is off and no API URL is set', async () => {

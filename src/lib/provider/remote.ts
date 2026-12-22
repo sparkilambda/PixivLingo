@@ -1,37 +1,26 @@
-import {
-  ModerationError,
-  RateError,
-  SubmitError,
-  type ModerationErrorCode,
-  type RateResult,
-  type RestrictionKind,
-  type SubmitResult,
-  type TextRegion,
-  type TranslationCandidate,
-  type TranslationDraft,
-  type UserKnowledge,
-} from '../types';
 import { apiFetch } from '../api';
-import type { TranslationProvider } from './types';
+import { isRecord, parseNormalizedBox } from '../guards';
+import type {
+  ModerationErrorCode,
+  RestrictionKind,
+  SubmitResult,
+  TextRegion,
+  TranslationCandidate,
+  TranslationDraft,
+  UserKnowledge,
+} from '../types';
+import type {
+  ModerationResponse,
+  RateResponse,
+  ReadResult,
+  SubmitResponse,
+  TranslationProvider,
+} from './types';
 
-type FetchImpl = typeof fetch;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function isNormalizedBox(value: unknown): boolean {
-  if (!isRecord(value)) {
-    return false;
-  }
-
-  return (
-    typeof value.x === 'number' &&
-    typeof value.y === 'number' &&
-    typeof value.width === 'number' &&
-    typeof value.height === 'number'
-  );
-}
+type FetchImpl = (
+  input: RequestInfo | URL,
+  init?: RequestInit,
+) => Promise<Response>;
 
 function isTextRegion(value: unknown): value is TextRegion {
   if (!isRecord(value)) {
@@ -42,7 +31,7 @@ function isTextRegion(value: unknown): value is TextRegion {
     typeof value.id === 'string' &&
     typeof value.illustId === 'string' &&
     typeof value.pageIndex === 'number' &&
-    isNormalizedBox(value.box) &&
+    parseNormalizedBox(value.box) !== null &&
     typeof value.original === 'string' &&
     (value.authorId === undefined ||
       value.authorId === null ||
@@ -95,12 +84,35 @@ function moderationErrorFromStatus(status: number): ModerationErrorCode {
   return 'unavailable';
 }
 
-async function readJson(response: Response): Promise<unknown> {
-  if (!response.ok) {
-    throw new Error(`Remote provider request failed: ${response.status}`);
+function parseRegionSubmit(value: unknown): SubmitResult | null {
+  if (!isRecord(value) || typeof value.regionId !== 'string') {
+    return null;
   }
+  return { regionId: value.regionId };
+}
 
-  return response.json();
+function parseTranslationSubmit(
+  value: unknown,
+  regionId: string,
+): SubmitResult | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  if (typeof value.regionId === 'string') {
+    if (
+      value.candidateId !== undefined &&
+      typeof value.candidateId !== 'string'
+    ) {
+      return null;
+    }
+    return value.candidateId
+      ? { regionId: value.regionId, candidateId: value.candidateId }
+      : { regionId: value.regionId };
+  }
+  if (typeof value.candidateId === 'string') {
+    return { regionId, candidateId: value.candidateId };
+  }
+  return null;
 }
 
 /** Reads regions and translations from the PixivLingo Worker API. */
@@ -111,33 +123,41 @@ export class RemoteProvider implements TranslationProvider {
     private readonly fetchImpl: FetchImpl = apiFetch,
   ) {}
 
-  async getRegions(illustId: string): Promise<TextRegion[]> {
-    const body = await this.getJson(
-      `/v1/illusts/${encodeURIComponent(illustId)}/regions`,
-    );
-    if (!Array.isArray(body) || !body.every(isTextRegion)) {
-      throw new Error('Remote provider returned a malformed region list');
+  async getRegions(illustId: string): Promise<ReadResult<TextRegion[]>> {
+    try {
+      const body = await this.getJson(
+        `/v1/illusts/${encodeURIComponent(illustId)}/regions`,
+      );
+      if (!Array.isArray(body) || !body.every(isTextRegion)) {
+        return { ok: false, error: 'unavailable' };
+      }
+      return { ok: true, value: body };
+    } catch {
+      return { ok: false, error: 'unavailable' };
     }
-    return body;
   }
 
   async getTranslations(
     illustId: string,
     regionId: string,
-  ): Promise<TranslationCandidate[]> {
-    const body = await this.getJson(
-      `/v1/illusts/${encodeURIComponent(illustId)}/regions/${encodeURIComponent(regionId)}/translations`,
-    );
-    if (!Array.isArray(body) || !body.every(isCandidate)) {
-      throw new Error('Remote provider returned a malformed translation list');
+  ): Promise<ReadResult<TranslationCandidate[]>> {
+    try {
+      const body = await this.getJson(
+        `/v1/illusts/${encodeURIComponent(illustId)}/regions/${encodeURIComponent(regionId)}/translations`,
+      );
+      if (!Array.isArray(body) || !body.every(isCandidate)) {
+        return { ok: false, error: 'unavailable' };
+      }
+      return { ok: true, value: body };
+    } catch {
+      return { ok: false, error: 'unavailable' };
     }
-    return body;
   }
 
-  async submit(draft: TranslationDraft): Promise<SubmitResult> {
+  async submit(draft: TranslationDraft): Promise<SubmitResponse> {
     const token = await this.getToken();
     if (!token) {
-      throw new SubmitError('unauthorized');
+      return { ok: false, error: 'unauthorized' };
     }
 
     const path =
@@ -169,75 +189,63 @@ export class RemoteProvider implements TranslationProvider {
         body: JSON.stringify(body),
       });
     } catch {
-      throw new SubmitError('unavailable');
+      return { ok: false, error: 'unavailable' };
     }
 
     if (response.status === 401) {
-      throw new SubmitError('unauthorized');
+      return { ok: false, error: 'unauthorized' };
     }
     if (response.status === 400) {
-      throw new SubmitError('invalid');
+      return { ok: false, error: 'invalid' };
     }
     if (response.status === 403) {
       let until: string | undefined;
       try {
-        const body: unknown = await response.json();
+        const payload: unknown = await response.json();
         if (
-          isRecord(body) &&
-          body.error === 'restricted' &&
-          typeof body.until === 'string'
+          isRecord(payload) &&
+          payload.error === 'restricted' &&
+          typeof payload.until === 'string'
         ) {
-          until = body.until;
+          until = payload.until;
         }
       } catch {
         until = undefined;
       }
       if (until) {
-        throw new SubmitError('restricted', undefined, until);
+        return { ok: false, error: 'restricted', until };
       }
-      throw new SubmitError('unavailable');
+      return { ok: false, error: 'forbidden' };
     }
     if (response.status === 404) {
-      throw new SubmitError('not_found');
+      return { ok: false, error: 'not_found' };
     }
     if (!response.ok) {
-      throw new SubmitError('unavailable');
+      return { ok: false, error: 'unavailable' };
     }
 
     let parsed: unknown;
     try {
-      parsed = await response.json();
+      const payload: unknown = await response.json();
+      parsed = payload;
     } catch {
-      throw new SubmitError('unavailable');
+      return { ok: false, error: 'unavailable' };
     }
 
-    if (!isRecord(parsed) || typeof parsed.regionId !== 'string') {
-      if (
-        draft.kind === 'translation' &&
-        isRecord(parsed) &&
-        typeof parsed.candidateId === 'string'
-      ) {
-        return { regionId: draft.regionId, candidateId: parsed.candidateId };
-      }
-      throw new SubmitError('unavailable');
+    const value =
+      draft.kind === 'region'
+        ? parseRegionSubmit(parsed)
+        : parseTranslationSubmit(parsed, draft.regionId);
+    if (!value) {
+      return { ok: false, error: 'unavailable' };
     }
-
-    if (
-      parsed.candidateId !== undefined &&
-      typeof parsed.candidateId !== 'string'
-    ) {
-      throw new SubmitError('unavailable');
-    }
-
-    return parsed.candidateId
-      ? { regionId: parsed.regionId, candidateId: parsed.candidateId }
-      : { regionId: parsed.regionId };
+    return { ok: true, value };
   }
 
-  async rate(candidateId: string, value: 1 | -1 | null): Promise<RateResult> {
+  async rate(candidateId: string, value: 1 | -1 | null): Promise<RateResponse> {
     const token = await this.getToken();
     if (!token) {
-      throw new RateError('unauthorized');
+      return { ok: false, error: 'unauthorized' };
     }
 
     const path = `/v1/candidates/${encodeURIComponent(candidateId)}/vote`;
@@ -252,51 +260,55 @@ export class RemoteProvider implements TranslationProvider {
         body: value === null ? undefined : JSON.stringify({ value }),
       });
     } catch {
-      throw new RateError('unavailable');
+      return { ok: false, error: 'unavailable' };
     }
 
     if (response.status === 401) {
-      throw new RateError('unauthorized');
+      return { ok: false, error: 'unauthorized' };
     }
     if (response.status === 403) {
-      throw new RateError('own_candidate');
+      return { ok: false, error: 'own_candidate' };
     }
     if (response.status === 404) {
-      throw new RateError('not_found');
+      return { ok: false, error: 'not_found' };
     }
     if (response.status === 429) {
-      throw new RateError('rate_limited');
+      return { ok: false, error: 'rate_limited' };
     }
     if (!response.ok) {
-      throw new RateError('unavailable');
+      return { ok: false, error: 'unavailable' };
     }
 
     if (value === null) {
-      return { counted: true };
+      return { ok: true, value: { counted: true } };
     }
 
     let parsed: unknown;
     try {
-      parsed = await response.json();
+      const payload: unknown = await response.json();
+      parsed = payload;
     } catch {
-      throw new RateError('unavailable');
+      return { ok: false, error: 'unavailable' };
     }
     if (!isRecord(parsed) || typeof parsed.counted !== 'boolean') {
-      throw new RateError('unavailable');
+      return { ok: false, error: 'unavailable' };
     }
-    return { counted: parsed.counted };
+    return { ok: true, value: { counted: parsed.counted } };
   }
 
-  async deleteRegion(illustId: string, regionId: string): Promise<void> {
+  async deleteRegion(
+    illustId: string,
+    regionId: string,
+  ): Promise<ModerationResponse> {
     void illustId;
-    await this.moderate(
+    return this.moderate(
       `/v1/regions/${encodeURIComponent(regionId)}`,
       'DELETE',
     );
   }
 
-  async deleteCandidate(candidateId: string): Promise<void> {
-    await this.moderate(
+  async deleteCandidate(candidateId: string): Promise<ModerationResponse> {
+    return this.moderate(
       `/v1/candidates/${encodeURIComponent(candidateId)}`,
       'DELETE',
     );
@@ -305,27 +317,26 @@ export class RemoteProvider implements TranslationProvider {
   async restrictUser(
     userId: string,
     kind: RestrictionKind | null,
-  ): Promise<void> {
+  ): Promise<ModerationResponse> {
     const path = `/v1/users/${encodeURIComponent(userId)}/restriction`;
     if (kind === null) {
-      await this.moderate(path, 'DELETE');
-      return;
+      return this.moderate(path, 'DELETE');
     }
-    await this.moderate(path, 'PUT', { kind });
+    return this.moderate(path, 'PUT', { kind });
   }
 
-  async getKnowledge(): Promise<UserKnowledge> {
-    return { entries: [] };
+  getKnowledge(): Promise<UserKnowledge> {
+    return Promise.resolve({ entries: [] });
   }
 
   private async moderate(
     path: string,
     method: 'PUT' | 'DELETE',
     body?: unknown,
-  ): Promise<void> {
+  ): Promise<ModerationResponse> {
     const token = await this.getToken();
     if (!token) {
-      throw new ModerationError('unauthorized');
+      return { ok: false, error: 'unauthorized' };
     }
 
     let response: Response;
@@ -339,13 +350,13 @@ export class RemoteProvider implements TranslationProvider {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch {
-      throw new ModerationError('unavailable');
+      return { ok: false, error: 'unavailable' };
     }
 
     if (response.status === 204 || response.ok) {
-      return;
+      return { ok: true };
     }
-    throw new ModerationError(moderationErrorFromStatus(response.status));
+    return { ok: false, error: moderationErrorFromStatus(response.status) };
   }
 
   private async getJson(path: string): Promise<unknown> {
@@ -358,6 +369,10 @@ export class RemoteProvider implements TranslationProvider {
     const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
       headers,
     });
-    return readJson(response);
+    if (!response.ok) {
+      throw new Error(`Remote provider request failed: ${response.status}`);
+    }
+    const payload: unknown = await response.json();
+    return payload;
   }
 }

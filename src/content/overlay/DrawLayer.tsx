@@ -119,6 +119,10 @@ export function DrawLayer({ pages, onDrawn }: DrawLayerProps) {
       onPointerUp={(event: PointerEvent<HTMLDivElement>) => {
         finish(event.clientX, event.clientY);
       }}
+      onPointerCancel={() => {
+        startRef.current = null;
+        setPreview(null);
+      }}
     >
       {preview ? (
         <div

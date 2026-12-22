@@ -138,6 +138,24 @@ export function pageAtPoint(
   );
 }
 
+export const PANEL_VIEWPORT_PAD_PX = 8;
+
+/** Place a panel under a region box, clamped to the viewport. */
+export function panelPosition(
+  box: Rect,
+  width: number,
+  viewportWidth = globalThis.innerWidth || width,
+): { left: number; top: number; width: number } {
+  return {
+    left: Math.max(
+      PANEL_VIEWPORT_PAD_PX,
+      Math.min(box.x, viewportWidth - width - PANEL_VIEWPORT_PAD_PX),
+    ),
+    top: Math.max(PANEL_VIEWPORT_PAD_PX, box.y + box.height),
+    width,
+  };
+}
+
 /** Pair each region with the tracked image for its page. Missing pages are skipped. */
 export function layoutRegions(
   regions: readonly TextRegion[],

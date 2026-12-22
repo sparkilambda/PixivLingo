@@ -11,10 +11,7 @@ const MASTER_P0 =
   'https://i.pximg.net/img-master/img/2024/01/15/12/34/56/111_p0_master1200.jpg';
 
 function setUrl(url: string): void {
-  const happyDOM = (
-    window as unknown as { happyDOM: { setURL: (next: string) => void } }
-  ).happyDOM;
-  happyDOM.setURL(url);
+  window.happyDOM.setURL(url);
 }
 
 describe('content script mode marker', () => {
@@ -137,8 +134,10 @@ describe('content script artwork markers', () => {
     const firstRegions = new Promise<unknown>((resolve) => {
       releaseFirst = resolve;
     });
+    // The Promise overload is the one the content script awaits.
     vi.spyOn(browser.runtime, 'sendMessage').mockImplementation(
-      async (message: unknown) => {
+      // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+      (message: unknown) => {
         if (
           typeof message !== 'object' ||
           message === null ||
@@ -214,7 +213,7 @@ describe('content script artwork markers', () => {
     await modeItem.setValue('translation');
     let translationCalls = 0;
     vi.spyOn(browser.runtime, 'sendMessage').mockImplementation(
-      async (message: unknown) => {
+      (message: unknown) => {
         if (
           typeof message !== 'object' ||
           message === null ||

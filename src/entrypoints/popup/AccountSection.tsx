@@ -1,5 +1,7 @@
 import type { RefObject } from 'react';
 import type { AccountForm, PublicSession } from '../../lib/storage';
+import { PasswordField } from './PasswordField';
+import { UsernameField } from './UsernameField';
 
 export function AccountSection({
   session,
@@ -61,32 +63,13 @@ export function AccountSection({
             onSignIn();
           }}
         >
-          <label className="flex flex-col gap-1">
-            Username
-            <input
-              type="text"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              className="pl-input lowercase"
-              value={username}
-              onChange={(event) => {
-                onUsername(event.target.value);
-              }}
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            Password
-            <input
-              type="password"
-              autoComplete="current-password"
-              className="pl-input"
-              value={password}
-              onChange={(event) => {
-                onPassword(event.target.value);
-              }}
-            />
-          </label>
+          <UsernameField value={username} onChange={onUsername} />
+          <PasswordField
+            label="Password"
+            autoComplete="current-password"
+            value={password}
+            onChange={onPassword}
+          />
           <button
             type="submit"
             className="pl-button pl-button-primary"
@@ -118,20 +101,7 @@ export function AccountSection({
             onSignUp();
           }}
         >
-          <label className="flex flex-col gap-1">
-            Username
-            <input
-              type="text"
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              className="pl-input lowercase"
-              value={username}
-              onChange={(event) => {
-                onUsername(event.target.value);
-              }}
-            />
-          </label>
+          <UsernameField value={username} onChange={onUsername} />
           <label className="flex flex-col gap-1">
             Email
             <input
@@ -144,30 +114,18 @@ export function AccountSection({
               }}
             />
           </label>
-          <label className="flex flex-col gap-1">
-            Password
-            <input
-              type="password"
-              autoComplete="new-password"
-              className="pl-input"
-              value={password}
-              onChange={(event) => {
-                onPassword(event.target.value);
-              }}
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            Confirm password
-            <input
-              type="password"
-              autoComplete="new-password"
-              className="pl-input"
-              value={confirmPassword}
-              onChange={(event) => {
-                onConfirmPassword(event.target.value);
-              }}
-            />
-          </label>
+          <PasswordField
+            label="Password"
+            autoComplete="new-password"
+            value={password}
+            onChange={onPassword}
+          />
+          <PasswordField
+            label="Confirm password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={onConfirmPassword}
+          />
           <button
             type="submit"
             className="pl-button pl-button-primary"

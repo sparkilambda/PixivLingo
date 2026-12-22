@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { apiBaseUrl, apiFetch, hasApi } from './api';
+import { apiBaseUrl, apiFetch } from './api';
 
 describe('apiBaseUrl', () => {
   afterEach(() => {
@@ -9,13 +9,11 @@ describe('apiBaseUrl', () => {
   it('returns undefined when the env var is missing', () => {
     vi.stubEnv('WXT_API_BASE_URL', '');
     expect(apiBaseUrl()).toBeUndefined();
-    expect(hasApi()).toBe(false);
   });
 
   it('strips a trailing slash', () => {
     vi.stubEnv('WXT_API_BASE_URL', 'http://localhost:8787/');
     expect(apiBaseUrl()).toBe('http://localhost:8787');
-    expect(hasApi()).toBe(true);
   });
 });
 

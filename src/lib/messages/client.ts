@@ -1,0 +1,359 @@
+import { browser } from 'wxt/browser';
+import { AUTH_ERROR_CODES, type AuthErrorCode, type AuthResult } from '../auth';
+import { isRecord, oneOf, parseRole } from '../guards';
+import type { PublicSession, VoteValue } from '../storage';
+import {
+  MODERATION_ERROR_CODES,
+  RATE_ERROR_CODES,
+  SUBMIT_ERROR_CODES,
+  type ModerationErrorCode,
+  type RateErrorCode,
+  type RestrictionKind,
+  type SubmitErrorCode,
+  type TextRegion,
+  type TranslationCandidate,
+  type TranslationDraft,
+} from '../types';
+import type {
+  AuthGetSessionRequest,
+  AuthSignInRequest,
+  AuthSignOutRequest,
+  AuthSignUpRequest,
+  DeleteCandidateRequest,
+  DeleteRegionRequest,
+  GetRegionsRequest,
+  GetTranslationsRequest,
+  ModerationResponse,
+  RateRequest,
+  RateResponse,
+  RegionsResponse,
+  RestrictUserRequest,
+  SubmitRequest,
+  SubmitResponse,
+  TranslationsResponse,
+} from './protocol';
+
+function isSubmitErrorCode(value: unknown): value is SubmitErrorCode {
+  return oneOf(SUBMIT_ERROR_CODES, value);
+}
+
+function parseSubmitResponse(value: unknown): SubmitResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    const error = isSubmitErrorCode(value.error) ? value.error : 'unavailable';
+    if (error === 'restricted' && typeof value.until === 'string') {
+      return { ok: false, error, until: value.until };
+    }
+    return { ok: false, error };
+  }
+  if (
+    !isRecord(value.value) ||
+    typeof value.value.regionId !== 'string' ||
+    (value.value.candidateId !== undefined &&
+      typeof value.value.candidateId !== 'string')
+  ) {
+    return { ok: false, error: 'unavailable' };
+  }
+
+  return {
+    ok: true,
+    value: value.value.candidateId
+      ? {
+          regionId: value.value.regionId,
+          candidateId: value.value.candidateId,
+        }
+      : { regionId: value.value.regionId },
+  };
+}
+
+function isRateErrorCode(value: unknown): value is RateErrorCode {
+  return oneOf(RATE_ERROR_CODES, value);
+}
+
+function parseRateResponse(value: unknown): RateResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return {
+      ok: false,
+      error: isRateErrorCode(value.error) ? value.error : 'unavailable',
+    };
+  }
+  if (!isRecord(value.value) || typeof value.value.counted !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: { counted: value.value.counted } };
+}
+
+function isModerationErrorCode(value: unknown): value is ModerationErrorCode {
+  return oneOf(MODERATION_ERROR_CODES, value);
+}
+
+function parseModerationResponse(value: unknown): ModerationResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return {
+      ok: false,
+      error: isModerationErrorCode(value.error) ? value.error : 'unavailable',
+    };
+  }
+  return { ok: true };
+}
+
+function parseRegionsResponse(value: unknown): RegionsResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!Array.isArray(value.value)) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: value.value.filter(isRegion) };
+}
+
+function parseTranslationsResponse(value: unknown): TranslationsResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!Array.isArray(value.value)) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: value.value.filter(isCandidate) };
+}
+
+function isRegion(value: unknown): value is TextRegion {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.illustId === 'string' &&
+    typeof value.pageIndex === 'number' &&
+    isRecord(value.box) &&
+    typeof value.original === 'string'
+  );
+}
+
+function isCandidate(value: unknown): value is TranslationCandidate {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.regionId === 'string' &&
+    typeof value.language === 'string' &&
+    typeof value.text === 'string' &&
+    typeof value.authorId === 'string'
+  );
+}
+
+export async function requestRegions(
+  illustId: string,
+): Promise<RegionsResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'getRegions',
+      illustId,
+    } satisfies GetRegionsRequest);
+    return parseRegionsResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function requestTranslations(
+  illustId: string,
+  regionId: string,
+): Promise<TranslationsResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'getTranslations',
+      illustId,
+      regionId,
+    } satisfies GetTranslationsRequest);
+    return parseTranslationsResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function sendSubmit(
+  draft: TranslationDraft,
+): Promise<SubmitResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'submit',
+      draft,
+    } satisfies SubmitRequest);
+    return parseSubmitResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function sendDeleteRegion(
+  illustId: string,
+  regionId: string,
+): Promise<ModerationResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'deleteRegion',
+      illustId,
+      regionId,
+    } satisfies DeleteRegionRequest);
+    return parseModerationResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function sendDeleteCandidate(
+  candidateId: string,
+): Promise<ModerationResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'deleteCandidate',
+      candidateId,
+    } satisfies DeleteCandidateRequest);
+    return parseModerationResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function sendRestrictUser(
+  userId: string,
+  kind: RestrictionKind | null,
+): Promise<ModerationResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'restrictUser',
+      userId,
+      kind,
+    } satisfies RestrictUserRequest);
+    return parseModerationResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function sendRate(
+  candidateId: string,
+  value: VoteValue | null,
+): Promise<RateResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'rate',
+      candidateId,
+      value,
+    } satisfies RateRequest);
+    return parseRateResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+function isAuthErrorCode(value: unknown): value is AuthErrorCode {
+  return oneOf(AUTH_ERROR_CODES, value);
+}
+
+function parseMessageSession(entry: unknown): PublicSession | undefined {
+  if (
+    !isRecord(entry) ||
+    typeof entry.userId !== 'string' ||
+    typeof entry.username !== 'string' ||
+    typeof entry.email !== 'string' ||
+    typeof entry.expiresAt !== 'string'
+  ) {
+    return undefined;
+  }
+  return {
+    userId: entry.userId,
+    username: entry.username,
+    email: entry.email,
+    expiresAt: entry.expiresAt,
+    role: parseRole(entry.role),
+  };
+}
+
+function parseAuthResult<T>(
+  value: unknown,
+  parseValue: (entry: unknown) => T | undefined,
+): AuthResult<T> {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return {
+      ok: false,
+      error: isAuthErrorCode(value.error) ? value.error : 'unavailable',
+    };
+  }
+
+  const parsed = parseValue(value.value);
+  if (parsed === undefined) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: parsed };
+}
+
+export async function signInAuth(
+  username: string,
+  password: string,
+): Promise<AuthResult<PublicSession>> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'authSignIn',
+      username,
+      password,
+    } satisfies AuthSignInRequest);
+    return parseAuthResult(response, parseMessageSession);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function signUpAuth(
+  username: string,
+  email: string,
+  password: string,
+): Promise<AuthResult<PublicSession>> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'authSignUp',
+      username,
+      email,
+      password,
+    } satisfies AuthSignUpRequest);
+    return parseAuthResult(response, parseMessageSession);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function signOutAuth(): Promise<void> {
+  try {
+    await browser.runtime.sendMessage({
+      type: 'authSignOut',
+    } satisfies AuthSignOutRequest);
+  } catch {
+    // The popup still treats the user as signed out.
+  }
+}
+
+export async function requestAuthSession(): Promise<PublicSession | null> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'authGetSession',
+    } satisfies AuthGetSessionRequest);
+    return parseMessageSession(response) ?? null;
+  } catch {
+    return null;
+  }
+}

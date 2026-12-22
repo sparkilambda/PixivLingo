@@ -71,15 +71,16 @@ export function normalizeEmail(value: unknown): string | null {
 
 async function readJson(request: Request): Promise<unknown> {
   try {
-    return await request.json();
+    const value: unknown = await request.json();
+    return value;
   } catch {
     return null;
   }
 }
 
 function recordBody(body: unknown): Record<string, unknown> | null {
-  return body && typeof body === 'object'
-    ? (body as Record<string, unknown>)
+  return body && typeof body === 'object' && !Array.isArray(body)
+    ? Object.fromEntries(Object.entries(body))
     : null;
 }
 

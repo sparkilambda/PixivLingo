@@ -4,6 +4,7 @@ import { RemoteProvider } from './remote';
 import type { TranslationProvider } from './types';
 
 let mockProvider: Promise<TranslationProvider> | undefined;
+let remoteProvider: RemoteProvider | undefined;
 
 async function loadMockProvider(): Promise<TranslationProvider> {
   const { MockProvider, createStorageSubmissionStore, createStorageVoteStore } =
@@ -27,5 +28,6 @@ export async function selectProvider(): Promise<TranslationProvider> {
     throw new Error('WXT_API_BASE_URL is required for a remote build');
   }
 
-  return new RemoteProvider(baseUrl, getSessionToken);
+  remoteProvider ??= new RemoteProvider(baseUrl, getSessionToken);
+  return remoteProvider;
 }

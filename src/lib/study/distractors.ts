@@ -1,3 +1,4 @@
+import { shuffle } from './random';
 import type { DistractorPicker } from './types';
 import { WORD_LISTS } from './wordlists';
 
@@ -15,17 +16,6 @@ function nearestLengthDistance(
   return Math.min(
     ...answer.map((entry) => Math.abs(word.length - entry.length)),
   );
-}
-
-function shuffle<T>(items: readonly T[], random: () => number): T[] {
-  const next = [...items];
-  for (let index = next.length - 1; index > 0; index -= 1) {
-    const swap = Math.floor(random() * (index + 1));
-    const current = next[index]!;
-    next[index] = next[swap]!;
-    next[swap] = current;
-  }
-  return next;
 }
 
 /**

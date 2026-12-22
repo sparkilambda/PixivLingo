@@ -1,9 +1,8 @@
-import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Env } from '../src/env';
 import worker from '../src/index';
+import { getWorkerEnv, readJson, readRecordList } from './helpers';
 
-const workerEnv = env as Env;
+const workerEnv = getWorkerEnv();
 
 async function fetchWorker(
   path: string,
@@ -46,7 +45,7 @@ describe('regions API', () => {
 
   it('returns regions ordered by page then id', async () => {
     const response = await fetchWorker('/v1/illusts/333/regions');
-    const body = (await response.json()) as Array<{ id: string }>;
+    const body = readRecordList(await readJson(response));
 
     expect(response.status).toBe(200);
     expect(body.map((region) => region.id)).toEqual([
@@ -68,21 +67,21 @@ describe('regions API', () => {
     const response = await fetchWorker('/v1/illusts/999/regions');
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual([]);
+    expect(await readJson(response)).toEqual([]);
   });
 
   it('rejects a non-numeric illust id', async () => {
     const response = await fetchWorker('/v1/illusts/abc/regions');
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: 'invalid_illust_id' });
+    expect(await readJson(response)).toEqual({ error: 'invalid_illust_id' });
   });
 
   it('returns translations ordered by score then id', async () => {
     const response = await fetchWorker(
       '/v1/illusts/333/regions/333-r2/translations',
     );
-    const body = (await response.json()) as Array<{ id: string }>;
+    const body = readRecordList(await readJson(response));
 
     expect(response.status).toBe(200);
     expect(body.map((candidate) => candidate.id)).toEqual([
@@ -107,7 +106,7 @@ describe('regions API', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual([]);
+    expect(await readJson(response)).toEqual([]);
   });
 
   it('returns 401 for an unsigned write and 405 for another method', async () => {

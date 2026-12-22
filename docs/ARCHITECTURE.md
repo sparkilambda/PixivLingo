@@ -10,7 +10,7 @@ The popup stores the mode, the ordered language list, mock votes, the signed-in 
 | ------------------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `local:mode`                   | `translation` | One of `translation`, `study`, `disabled`. An unknown value reads as `translation`.                                                                                                       |
 | `local:preferredLanguages`     | `['en']`      | Ordered catalogue codes. The popup can search, add, reorder, and remove languages from `src/lib/languages.ts`. Unknown codes and duplicates are dropped. An empty list reads as `['en']`. |
-| `local:preferredLanguage`      | `en`          | Legacy single code from step 02. Read once as a one-item list when `local:preferredLanguages` is missing. The popup no longer writes it.                                                  |
+| `local:preferredLanguage`      | `en`          | Legacy single code from step 02. Copied once into `local:preferredLanguages` when that list is missing, then removed.                                                                     |
 | `local:votes`                  | `{}`          | Map of candidate id to `1` or `-1`. Mock votes stay on this device. Remote votes live in D1.                                                                                              |
 | `local:session`                | `null`        | `{ token, userId, username, email, expiresAt, role }` after sign-in. A value without a username, and any other malformed value, reads as signed out.                                      |
 | `session:accountDraft`         | `null`        | Sign-in or create-account fields, including which form was open. Kept until sign-up, sign-in, sign-out, or the browser closes. An empty or malformed value reads as none.                 |
@@ -43,6 +43,8 @@ flowchart LR
   Remote --> Worker["Cloudflare Worker + D1"]
 ```
 
+`src/content/index.ts` only starts the controller. The controller holds page state. Detector, tracker, and overlay for one artwork live in `page-session.ts`. Async loads, votes, submits, and moderation live in `content/actions/`. Overlay props come from the pure `toOverlayProps` helper.
+
 The content script asks the background worker for data. Only the worker talks to `TranslationProvider` and to the API, so a remote call does not leak into the page. The content script sends `{ type: 'getRegions', illustId }`, `{ type: 'getTranslations', illustId, regionId }`, `{ type: 'rate', candidateId, value }`, and `{ type: 'submit', draft }`. The popup sends `authSignIn`, `authSignUp`, `authSignOut`, and `authGetSession`. The worker answers region and translation requests from `MockProvider` or `RemoteProvider`. A submit or a vote answers `{ ok: true, value }` or `{ ok: false, error }`. An unknown message is ignored. In Translation, translations are fetched on the first hover or click of a region. In Study they are fetched on the first click. They are cached for the current artwork. A response that arrives after the artwork id changed is dropped. After a successful submit, the content script refetches regions and the affected region's translations.
 
 Production builds and ordinary `pnpm dev` require `WXT_API_BASE_URL`. The manifest gains a host permission for that host. The match pattern omits the port, because Firefox ignores a pattern that includes one. A localhost URL also grants `127.0.0.1`, and the reverse. A mock build (`WXT_USE_MOCK=true`) may omit the URL; without it, the manifest still requests only `storage`. The Worker answers CORS preflight for those extension requests.
@@ -51,7 +53,7 @@ Production builds and ordinary `pnpm dev` require `WXT_API_BASE_URL`. The manife
 
 While the mode is Translation or Study, the content script watches the current URL. An artwork is `https://www.pixiv.net/artworks/:id`, with or without a language prefix such as `/en/`. Leaving that path clears the current id. Pixiv is a SPA, so the detector re-reads `location.href` on load, `popstate`, WXT `locationchange`, and a short poll. Content scripts cannot hook `history.pushState`, and the Navigation API does not fire for `pushState` / `replaceState`.
 
-Artwork images are the uncropped `i.pximg.net` `img-master` (`_master1200`) and `img-original` files whose illust id matches the page. Thumbnails, crops, and avatars are ignored. A mutation observer picks up later pages after "Show all". Each collected image is measured in viewport pixels, including `object-fit: contain` letterboxing, and remeasured on resize, scroll, element resize, and image load. The overlay paints normalized regions onto those boxes.
+Artwork images are the uncropped `i.pximg.net` `img-master` (`_master1200`) and `img-original` files whose illust id matches the page. Login-only works add a 32-character token after the id in the filename; the detector still reads the numeric id. Thumbnails, crops, and avatars are ignored. A mutation observer picks up later pages after "Show all". Each collected image is measured in viewport pixels, including `object-fit: contain` letterboxing, and remeasured on resize, scroll, element resize, and image load. The overlay paints normalized regions onto those boxes.
 
 All Pixiv URL patterns live in `src/content/pixiv.ts`.
 
@@ -71,21 +73,24 @@ Leaving an artwork, switching to Disabled, or invalidating the content script re
 
 `MockProvider` is backed by fixtures in `src/fixtures/posts.ts`. `RemoteProvider` calls the Worker API in `worker/`. Signed-out users may read. Remote writes need a signed-in user.
 
-`MockProvider` serves three posts: `111` (one page, matching the saved single-image Playwright fixture), `333` (three pages, matching the saved multi-page fixture), and `127177883` (a real two-page artwork whose region text and boxes are placeholders). An unknown illust or region returns an empty list unless a mock submission created it. Candidates for a region come back in every language, ordered by Wilson score descending, then fewer downvotes, then candidate id. `submit` stores the region and optional candidate in `local:mockSubmissions` with author `you` and zero votes. A candidate for an unknown region rejects with `not_found`. `rate` writes `local:votes`, rejects a vote on author `you`, and always reports `{ counted: true }`. `getKnowledge` returns `{ entries: [] }`. The constructor can take a custom post list, a submission store, and a vote store for tests.
+`MockProvider` serves three posts: `111` (one page, matching the saved single-image Playwright fixture), `333` (three pages, matching the saved multi-page fixture), and `127177883` (a real two-page artwork whose region text and boxes are placeholders). An unknown illust or region returns an empty list unless a mock submission created it. Candidates for a region come back in every language, ordered by Wilson score descending, then fewer downvotes, then candidate id. `submit` stores the region and optional candidate in `local:mockSubmissions` with author `you` and zero votes. A candidate for an unknown region returns `{ ok: false, error: 'not_found' }`. `rate` writes `local:votes`, rejects a vote on author `you`, and always reports `{ counted: true }`. `getKnowledge` returns `{ entries: [] }`. The constructor can take a custom post list, a submission store, and a vote store for tests.
 
-`RemoteProvider.getRegions` and `getTranslations` `fetch` the Worker, encode ids, and reject a non-2xx or malformed body. The content-script helpers turn that failure into an empty list. A stored session token is sent as `Authorization: Bearer` when present. `submit` POSTs to the Worker write routes and maps 401, 400, and 404 to `unauthorized`, `invalid`, and `not_found`. A missing token is `unauthorized`. `rate` PUTs or DELETEs `/v1/candidates/:candidateId/vote` and maps 401, 403, 404, and 429 to `unauthorized`, `own_candidate`, `not_found`, and `rate_limited`. `getKnowledge` returns empty.
+`RemoteProvider.getRegions` and `getTranslations` `fetch` the Worker, encode ids, and return `{ ok: false, error: 'unavailable' }` for a non-2xx or malformed body. A stored session token is sent as `Authorization: Bearer` when present. `submit` POSTs to the Worker write routes and maps 401, 400, 403, and 404 to `unauthorized`, `invalid`, `forbidden` or `restricted`, and `not_found`. A missing token is `unauthorized`. `rate` PUTs or DELETEs `/v1/candidates/:candidateId/vote` and maps 401, 403, 404, and 429 to `unauthorized`, `own_candidate`, `not_found`, and `rate_limited`. `getKnowledge` returns empty. Reads and writes return a `Result`.
 
 The background worker picks the provider from the compile-time `WXT_USE_MOCK` flag. Production builds always use `RemoteProvider`. Unit tests, Playwright, and the mock scripts set the flag so they keep using `MockProvider`. A production bundle must not contain the fixture marker; `pnpm check:bundle` verifies that.
 
 ```typescript
 interface TranslationProvider {
-  getRegions(illustId: string): Promise<TextRegion[]>;
+  getRegions(illustId: string): Promise<Result<TextRegion[], 'unavailable'>>;
   getTranslations(
     illustId: string,
     regionId: string,
-  ): Promise<TranslationCandidate[]>;
-  submit(draft: TranslationDraft): Promise<SubmitResult>;
-  rate(candidateId: string, value: 1 | -1 | null): Promise<RateResult>;
+  ): Promise<Result<TranslationCandidate[], 'unavailable'>>;
+  submit(draft: TranslationDraft): Promise<SubmitResponse>;
+  rate(
+    candidateId: string,
+    value: 1 | -1 | null,
+  ): Promise<Result<RateResult, RateErrorCode>>;
   getKnowledge(): Promise<UserKnowledge>;
 }
 ```

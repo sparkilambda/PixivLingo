@@ -9,10 +9,6 @@ export function apiBaseUrl(): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-export function hasApi(): boolean {
-  return apiBaseUrl() !== undefined;
-}
-
 /**
  * Call `fetch` as a free function. Firefox throws if native fetch is invoked
  * as a method, which happens when a class stores `fetch` and calls `this.fetchImpl()`.

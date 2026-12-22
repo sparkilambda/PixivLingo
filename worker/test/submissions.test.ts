@@ -1,10 +1,15 @@
-import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sha256Hex } from '../src/crypto';
-import type { Env } from '../src/env';
 import worker from '../src/index';
+import {
+  getWorkerEnv,
+  readJson,
+  readRecord,
+  readRecordList,
+  readString,
+} from './helpers';
 
-const workerEnv = env as Env;
+const workerEnv = getWorkerEnv();
 const TOKEN = 'submit-session-token';
 
 async function fetchWorker(
@@ -78,7 +83,7 @@ describe('submissions API', () => {
     );
 
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ error: 'unauthorized' });
+    expect(await readJson(response)).toEqual({ error: 'unauthorized' });
   });
 
   it('creates a region from the original text alone', async () => {
@@ -88,21 +93,17 @@ describe('submissions API', () => {
       original: '  テスト  ',
       flags: ['no_translation'],
     });
-    const body = (await created.json()) as { regionId: string };
+    const body = readRecord(await readJson(created));
+    const regionId = readString(body.regionId);
 
     expect(created.status).toBe(201);
-    expect(body.regionId).toEqual(expect.any(String));
     expect(body).not.toHaveProperty('candidateId');
 
     const regions = await fetchWorker('/v1/illusts/333/regions');
-    const list = (await regions.json()) as Array<{
-      id: string;
-      original: string;
-      pageIndex: number;
-    }>;
-    expect(list.some((region) => region.id === body.regionId)).toBe(true);
-    expect(list.find((region) => region.id === body.regionId)).toEqual({
-      id: body.regionId,
+    const list = readRecordList(await readJson(regions));
+    expect(list.some((region) => region.id === regionId)).toBe(true);
+    expect(list.find((region) => region.id === regionId)).toEqual({
+      id: regionId,
       illustId: '333',
       pageIndex: 1,
       box: { x: 0.2, y: 0.3, width: 0.25, height: 0.1 },
@@ -111,9 +112,9 @@ describe('submissions API', () => {
     });
 
     const translations = await fetchWorker(
-      `/v1/illusts/333/regions/${body.regionId}/translations`,
+      `/v1/illusts/333/regions/${regionId}/translations`,
     );
-    expect(await translations.json()).toEqual([]);
+    expect(await readJson(translations)).toEqual([]);
   });
 
   it('stores line breaks in the original and translation', async () => {
@@ -123,28 +124,26 @@ describe('submissions API', () => {
       original: 'こん\nにちは',
       flags: ['no_translation'],
     });
-    const body = (await created.json()) as { regionId: string };
+    const body = readRecord(await readJson(created));
+    const regionId = readString(body.regionId);
     expect(created.status).toBe(201);
 
     const translated = await postJson(
-      `/v1/illusts/333/regions/${body.regionId}/translations`,
+      `/v1/illusts/333/regions/${regionId}/translations`,
       { language: 'en', text: 'Hello\nthere', flags: [] },
     );
     expect(translated.status).toBe(201);
 
     const regions = await fetchWorker('/v1/illusts/333/regions');
-    const list = (await regions.json()) as Array<{
-      id: string;
-      original: string;
-    }>;
-    expect(list.find((region) => region.id === body.regionId)?.original).toBe(
+    const list = readRecordList(await readJson(regions));
+    expect(list.find((region) => region.id === regionId)?.original).toBe(
       'こん\nにちは',
     );
 
     const translations = await fetchWorker(
-      `/v1/illusts/333/regions/${body.regionId}/translations`,
+      `/v1/illusts/333/regions/${regionId}/translations`,
     );
-    expect(await translations.json()).toEqual([
+    expect(await readJson(translations)).toEqual([
       expect.objectContaining({ text: 'Hello\nthere' }),
     ]);
   });
@@ -159,7 +158,7 @@ describe('submissions API', () => {
     });
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: 'invalid_submission' });
+    expect(await readJson(response)).toEqual({ error: 'invalid_submission' });
   });
 
   it('adds a translation to an existing region', async () => {
@@ -167,14 +166,14 @@ describe('submissions API', () => {
       '/v1/illusts/333/regions/333-r1/translations',
       { language: 'es', text: 'Buenos días', flags: [] },
     );
-    const body = (await created.json()) as { candidateId: string };
+    const body = readRecord(await readJson(created));
 
     expect(created.status).toBe(201);
 
     const translations = await fetchWorker(
       '/v1/illusts/333/regions/333-r1/translations',
     );
-    expect(await translations.json()).toEqual([
+    expect(await readJson(translations)).toEqual([
       {
         id: body.candidateId,
         regionId: '333-r1',
@@ -195,7 +194,7 @@ describe('submissions API', () => {
     );
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: 'invalid_submission' });
+    expect(await readJson(response)).toEqual({ error: 'invalid_submission' });
   });
 
   it('accepts a catalogue language beyond the old en, es, and pt picker', async () => {
@@ -203,14 +202,14 @@ describe('submissions API', () => {
       '/v1/illusts/333/regions/333-r1/translations',
       { language: 'fr', text: 'Bonjour', flags: [] },
     );
-    const body = (await created.json()) as { candidateId: string };
+    const body = readRecord(await readJson(created));
 
     expect(created.status).toBe(201);
 
     const translations = await fetchWorker(
       '/v1/illusts/333/regions/333-r1/translations',
     );
-    expect(await translations.json()).toEqual(
+    expect(await readJson(translations)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: body.candidateId,
@@ -228,7 +227,7 @@ describe('submissions API', () => {
     );
 
     expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({ error: 'not_found' });
+    expect(await readJson(response)).toEqual({ error: 'not_found' });
   });
 
   it('rejects a box that leaves the image', async () => {
@@ -240,7 +239,7 @@ describe('submissions API', () => {
     });
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: 'invalid_submission' });
+    expect(await readJson(response)).toEqual({ error: 'invalid_submission' });
   });
 
   it('rejects empty original text', async () => {
@@ -252,7 +251,7 @@ describe('submissions API', () => {
     });
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: 'invalid_submission' });
+    expect(await readJson(response)).toEqual({ error: 'invalid_submission' });
   });
 
   it('stores known flags and drops unknown ones', async () => {
@@ -262,14 +261,16 @@ describe('submissions API', () => {
       original: 'フラグ',
       flags: ['long_text', 'spam', 'duplicate', 'long_text'],
     });
-    const body = (await created.json()) as { regionId: string };
+    const body = readRecord(await readJson(created));
+    const regionId = readString(body.regionId);
     const row = await workerEnv.DB.prepare(
       `SELECT flags FROM regions WHERE id = ?`,
     )
-      .bind(body.regionId)
+      .bind(regionId)
       .first<{ flags: string }>();
 
     expect(created.status).toBe(201);
-    expect(JSON.parse(row?.flags ?? '[]')).toEqual(['long_text', 'duplicate']);
+    const flags: unknown = JSON.parse(row?.flags ?? '[]');
+    expect(flags).toEqual(['long_text', 'duplicate']);
   });
 });

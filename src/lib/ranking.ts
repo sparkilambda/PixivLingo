@@ -29,10 +29,6 @@ export function wilsonLowerBound(upvotes: number, downvotes: number): number {
   return (centre - margin) / denominator;
 }
 
-export function scoreFromVotes(upvotes: number, downvotes: number): number {
-  return wilsonLowerBound(upvotes, downvotes);
-}
-
 /**
  * Higher Wilson score first. Equal scores prefer fewer downvotes, then id.
  * Unvoted candidates all score 0, so a new translation ranks above one that

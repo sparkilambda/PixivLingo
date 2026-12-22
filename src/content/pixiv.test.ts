@@ -79,6 +79,19 @@ describe('parseArtworkImageUrl', () => {
     ).toEqual({ illustId: '111', pageIndex: 0 });
   });
 
+  it('reads the illust id from a login-only hashed filename', () => {
+    expect(
+      parseArtworkImageUrl(
+        'https://i.pximg.net/img-master/img/2026/03/01/07/35/25/141762848-757d4d64b92a41c496c04aa34ae56855_p0_master1200.jpg',
+      ),
+    ).toEqual({ illustId: '141762848', pageIndex: 0 });
+    expect(
+      parseArtworkImageUrl(
+        'https://i.pximg.net/img-original/img/2026/03/01/07/35/25/141762848-757d4d64b92a41c496c04aa34ae56855_p1.png',
+      ),
+    ).toEqual({ illustId: '141762848', pageIndex: 1 });
+  });
+
   it('rejects thumbnail decoys', () => {
     expect(
       parseArtworkImageUrl(
@@ -93,6 +106,11 @@ describe('parseArtworkImageUrl', () => {
     expect(
       parseArtworkImageUrl(
         'https://i.pximg.net/c/540x540_70/img-master/img/2024/01/15/12/34/56/111_p0_master1200.jpg',
+      ),
+    ).toBeNull();
+    expect(
+      parseArtworkImageUrl(
+        'https://i.pximg.net/c/250x250_80_a2/img-master/img/2026/03/01/07/35/25/141762848-757d4d64b92a41c496c04aa34ae56855_p0_square1200.jpg',
       ),
     ).toBeNull();
   });
@@ -126,5 +144,17 @@ describe('collectArtworkImages', () => {
     expect(images.map((image) => image.pageIndex)).toEqual([0, 1]);
     expect(images[0]?.element.getAttribute('src')).toBe(MASTER_P0);
     expect(images[1]?.element.getAttribute('src')).toBe(MASTER_P1);
+  });
+
+  it('collects a login-only hashed master image', () => {
+    const hashed =
+      'https://i.pximg.net/img-master/img/2026/12/18/00/00/00/153371298-0123456789abcdef0123456789abcdef_p0_master1200.jpg';
+    document.body.innerHTML = `<img src="${hashed}" />`;
+
+    const images = collectArtworkImages(document, '153371298');
+
+    expect(images).toHaveLength(1);
+    expect(images[0]?.pageIndex).toBe(0);
+    expect(images[0]?.element.getAttribute('src')).toBe(hashed);
   });
 });

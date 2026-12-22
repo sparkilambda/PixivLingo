@@ -134,14 +134,12 @@ export async function setLanguages(
       .click();
   }
 
-  for (const code of Object.keys(LANGUAGE_LABELS) as Array<
-    keyof typeof LANGUAGE_LABELS
-  >) {
-    if (codes.includes(code)) {
+  for (const [code, label] of Object.entries(LANGUAGE_LABELS)) {
+    if (codes.some((entry) => entry === code)) {
       continue;
     }
     const remove = popup.getByRole('button', {
-      name: `Remove ${LANGUAGE_LABELS[code]}`,
+      name: `Remove ${label}`,
     });
     if ((await remove.count()) > 0 && (await remove.isEnabled())) {
       await remove.click();

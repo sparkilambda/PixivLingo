@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_LANGUAGES,
   type LanguageCode,
@@ -15,6 +15,7 @@ import type {
 import { regionToPixels, type PageBox, type Rect } from '../geometry';
 import { AddRegionButton } from './AddRegionButton';
 import { DrawLayer, type DrawnRegion } from './DrawLayer';
+import { RegionHotspot } from './RegionHotspot';
 import { StudyPanel } from './StudyPanel';
 import { SubmitForm, type SubmitFormValues } from './SubmitForm';
 import { Tooltip } from './Tooltip';
@@ -105,10 +106,20 @@ export function Overlay({
 }: OverlayProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const previousOpenId = useRef<string | null>(openRegionId);
   const translationUi = ui === 'translation';
   const studyUi = ui === 'study';
   const interactive = translationUi || studyUi;
   const defaultLanguage = languages[0] ?? 'en';
+  const onCloseRef = useRef(onClose);
+  const onCancelDrawRef = useRef(onCancelDraw);
+  const onCancelSubmitRef = useRef(onCancelSubmit);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    onCancelDrawRef.current = onCancelDraw;
+    onCancelSubmitRef.current = onCancelSubmit;
+  }, [onClose, onCancelDraw, onCancelSubmit]);
 
   const hovered = regions.find((region) => region.id === hoveredId);
   const opened = regions.find((region) => region.id === openRegionId);
@@ -128,10 +139,7 @@ export function Overlay({
       : null;
 
   useEffect(() => {
-    if (
-      (!openRegionId && !draft && !drawing) ||
-      (!onClose && !onCancelDraw && !onCancelSubmit)
-    ) {
+    if (!openRegionId && !draft && !drawing) {
       return;
     }
 
@@ -140,14 +148,14 @@ export function Overlay({
         return;
       }
       if (drawing) {
-        onCancelDraw?.();
+        onCancelDrawRef.current?.();
         return;
       }
       if (draft) {
-        onCancelSubmit?.();
+        onCancelSubmitRef.current?.();
         return;
       }
-      onClose?.();
+      onCloseRef.current?.();
     };
 
     const onPointerDown = (event: PointerEvent) => {
@@ -160,11 +168,11 @@ export function Overlay({
         return;
       }
       if (draft) {
-        onCancelSubmit?.();
+        onCancelSubmitRef.current?.();
         return;
       }
       if (openRegionId) {
-        onClose?.();
+        onCloseRef.current?.();
       }
     };
 
@@ -174,15 +182,39 @@ export function Overlay({
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [openRegionId, draft, drawing, onClose, onCancelDraw, onCancelSubmit]);
+  }, [openRegionId, draft, drawing]);
 
-  const hoverRegion = (regionId: string | null) => {
-    if (!translationUi || drawing) {
+  useEffect(() => {
+    const lastOpenId = previousOpenId.current;
+    previousOpenId.current = openRegionId;
+    if (openRegionId || draft || drawing || !lastOpenId) {
       return;
     }
-    setHoveredId(regionId);
-    onHover?.(regionId);
-  };
+    const region = layerRef.current?.querySelector(
+      `[data-region-id="${lastOpenId}"]`,
+    );
+    if (region instanceof HTMLElement) {
+      region.focus();
+    }
+  }, [openRegionId, draft, drawing]);
+
+  const hoverRegion = useCallback(
+    (regionId: string | null) => {
+      if (!translationUi || drawing) {
+        return;
+      }
+      setHoveredId(regionId);
+      onHover?.(regionId);
+    },
+    [translationUi, drawing, onHover],
+  );
+
+  const openRegion = useCallback(
+    (regionId: string) => {
+      onOpen?.(regionId);
+    },
+    [onOpen],
+  );
 
   return (
     <div
@@ -190,65 +222,17 @@ export function Overlay({
       className="pixiv-lingo-layer"
       data-drawing={drawing ? 'true' : 'false'}
     >
-      {regions.map((region) => {
-        const reachable = interactive && !drawing;
-        return (
-          <div
-            key={region.id}
-            className={[
-              'pixiv-lingo-region',
-              interactive ? 'is-outlined' : '',
-              drawing ? 'is-drawing' : '',
-              reachable ? 'is-interactive' : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-            data-region-id={region.id}
-            role={reachable ? 'button' : undefined}
-            tabIndex={reachable ? 0 : undefined}
-            aria-label={
-              reachable
-                ? region.original
-                  ? `Text region: ${region.original}`
-                  : 'Text region'
-                : undefined
-            }
-            style={{
-              left: region.box.x,
-              top: region.box.y,
-              width: region.box.width,
-              height: region.box.height,
-            }}
-            onMouseEnter={() => {
-              hoverRegion(region.id);
-            }}
-            onMouseLeave={() => {
-              hoverRegion(null);
-            }}
-            onFocus={() => {
-              hoverRegion(region.id);
-            }}
-            onBlur={() => {
-              hoverRegion(null);
-            }}
-            onClick={() => {
-              if (!reachable) {
-                return;
-              }
-              onOpen?.(region.id);
-            }}
-            onKeyDown={(event) => {
-              if (!reachable) {
-                return;
-              }
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                onOpen?.(region.id);
-              }
-            }}
-          />
-        );
-      })}
+      {regions.map((region) => (
+        <RegionHotspot
+          key={region.id}
+          region={region}
+          interactive={interactive}
+          drawing={drawing}
+          outlined={interactive}
+          onHover={hoverRegion}
+          onOpen={openRegion}
+        />
+      ))}
       {translationUi &&
       hovered &&
       hoveredCandidates &&

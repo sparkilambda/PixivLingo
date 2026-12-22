@@ -1,0 +1,252 @@
+import type { ContentScriptContext } from 'wxt/utils/content-script-context';
+import {
+  getLanguages,
+  getMode,
+  getSession,
+  languagesItem,
+  modeItem,
+  parseMode,
+  sessionItem,
+  type Mode,
+} from '../lib/storage';
+import {
+  deleteCandidate,
+  deleteRegion,
+  restrictUser,
+} from './actions/moderate';
+import { loadRegions, loadTranslations, type StateStore } from './actions/load';
+import { submitDraft } from './actions/submit';
+import { applyVote } from './actions/vote';
+import { openRegionId } from './interaction';
+import { applyMode, MODE_ATTRIBUTE } from './mode';
+import { startPageSession, type PageSession } from './page-session';
+import {
+  createContentState,
+  omitKey,
+  resetPage,
+  resetTranslationUi,
+  withoutValue,
+} from './state';
+import { toOverlayProps, type OverlayHandlers } from './view-model';
+
+export async function startController(
+  ctx: ContentScriptContext,
+): Promise<void> {
+  const root = document.documentElement;
+  let state = createContentState();
+  let session: PageSession | undefined;
+
+  const store: StateStore = {
+    get: () => state,
+    set: (next) => {
+      state = next;
+      paint();
+    },
+  };
+
+  const paint = () => {
+    session?.overlay()?.update(toOverlayProps(state, handlers));
+  };
+
+  const handlers: OverlayHandlers = {
+    onHover: (regionId) => {
+      if (regionId && state.currentIllustId) {
+        void loadTranslations(store, state.currentIllustId, regionId);
+      }
+    },
+    onOpen: (regionId) => {
+      store.set({
+        ...state,
+        interaction: { kind: 'open', regionId },
+      });
+      if (state.currentIllustId) {
+        void loadTranslations(store, state.currentIllustId, regionId);
+      }
+    },
+    onClose: () => {
+      const closedRegionId = openRegionId(state.interaction);
+      const illustId = state.currentIllustId;
+      const stale = closedRegionId
+        ? state.staleRegions.has(closedRegionId)
+        : false;
+      store.set({
+        ...state,
+        interaction: { kind: 'idle' },
+        submitError: null,
+        panelMessage: null,
+      });
+      if (closedRegionId && stale && illustId) {
+        store.set({
+          ...state,
+          staleRegions: withoutValue(state.staleRegions, closedRegionId),
+          translations: omitKey(state.translations, closedRegionId),
+          pendingTranslations: withoutValue(
+            state.pendingTranslations,
+            closedRegionId,
+          ),
+        });
+        void loadTranslations(store, illustId, closedRegionId);
+      }
+    },
+    onVote: (candidateId, value) => {
+      void applyVote(store, candidateId, value);
+    },
+    onStartDraw: () => {
+      store.set({
+        ...state,
+        interaction: { kind: 'drawing' },
+        submitError: null,
+      });
+    },
+    onDrawn: (next) => {
+      store.set({
+        ...state,
+        interaction: { kind: 'region-draft', drawn: next },
+        submitError: null,
+      });
+    },
+    onCancelDraw: () => {
+      store.set({
+        ...state,
+        interaction: { kind: 'idle' },
+        submitError: null,
+      });
+    },
+    onAddTranslation: (regionId) => {
+      store.set({
+        ...state,
+        interaction: { kind: 'translation-draft', regionId },
+        submitError: null,
+      });
+    },
+    onCancelSubmit: () => {
+      const interaction = state.interaction;
+      store.set({
+        ...state,
+        interaction:
+          interaction.kind === 'translation-draft'
+            ? { kind: 'open', regionId: interaction.regionId }
+            : { kind: 'idle' },
+        submitError: null,
+      });
+    },
+    onSubmit: (values) => {
+      void submitDraft(store, values);
+    },
+    onDeleteRegion: (regionId) => {
+      void deleteRegion(store, regionId);
+    },
+    onDeleteCandidate: (candidateId) => {
+      void deleteCandidate(store, candidateId);
+    },
+    onRestrictUser: (userId, kind, candidateId) => {
+      void restrictUser(store, userId, kind, candidateId);
+    },
+  };
+
+  const stopPageWork = () => {
+    session?.stop();
+    session = undefined;
+    store.set(resetPage(state));
+  };
+
+  const startPageWork = () => {
+    if (session) {
+      return;
+    }
+
+    session = startPageSession(ctx, root, {
+      onArtwork: (illustId) => {
+        const idChanged = state.currentIllustId !== illustId;
+        if (idChanged) {
+          store.set({
+            ...resetPage(state),
+            currentIllustId: illustId,
+            currentMode: state.currentMode,
+            languages: state.languages,
+            sessionUserId: state.sessionUserId,
+            sessionRole: state.sessionRole,
+          });
+          void loadRegions(store, illustId);
+        } else {
+          store.set({ ...state, currentIllustId: illustId });
+        }
+        void session?.ensureOverlay().then(() => {
+          paint();
+        });
+      },
+      onLeaveArtwork: () => {
+        store.set({
+          ...resetPage(state),
+          currentMode: state.currentMode,
+          languages: state.languages,
+          sessionUserId: state.sessionUserId,
+          sessionRole: state.sessionRole,
+        });
+      },
+      onTracked: (tracked) => {
+        store.set({ ...state, tracked });
+      },
+      onOverlayReady: () => {
+        paint();
+      },
+    });
+  };
+
+  const syncMode = (mode: Mode) => {
+    applyMode(root, mode);
+    if (mode === 'disabled') {
+      store.set({ ...state, currentMode: mode });
+      stopPageWork();
+      return;
+    }
+    store.set({
+      ...resetTranslationUi(state),
+      currentMode: mode,
+    });
+    startPageWork();
+    paint();
+  };
+
+  const [initialMode, initialLanguages, initialSession] = await Promise.all([
+    getMode(),
+    getLanguages(),
+    getSession(),
+  ]);
+  state = {
+    ...state,
+    languages: initialLanguages,
+    sessionUserId: initialSession?.userId ?? null,
+    sessionRole: initialSession?.role ?? 'user',
+    currentMode: initialMode,
+  };
+
+  if (initialMode !== 'disabled') {
+    syncMode(initialMode);
+  }
+
+  const unwatchMode = modeItem.watch((value) => {
+    syncMode(parseMode(value));
+  });
+  const unwatchLanguages = languagesItem.watch(() => {
+    void getLanguages().then((next) => {
+      store.set({ ...state, languages: next });
+    });
+  });
+  const unwatchSession = sessionItem.watch(() => {
+    void getSession().then((next) => {
+      store.set({
+        ...state,
+        sessionUserId: next?.userId ?? null,
+        sessionRole: next?.role ?? 'user',
+      });
+    });
+  });
+  ctx.onInvalidated(() => {
+    unwatchMode();
+    unwatchLanguages();
+    unwatchSession();
+    stopPageWork();
+    root.removeAttribute(MODE_ATTRIBUTE);
+  });
+}

@@ -8,19 +8,21 @@ import {
   type MockSubmissions,
   type Votes,
 } from '../storage';
-import {
-  ModerationError,
-  RateError,
-  SubmitError,
-  type RateResult,
-  type RestrictionKind,
-  type SubmitResult,
-  type TextRegion,
-  type TranslationCandidate,
-  type TranslationDraft,
-  type UserKnowledge,
+import { MOCK_AUTHOR_ID } from '../permissions';
+import type {
+  RestrictionKind,
+  TextRegion,
+  TranslationCandidate,
+  TranslationDraft,
+  UserKnowledge,
 } from '../types';
-import type { TranslationProvider } from './types';
+import type {
+  ModerationResponse,
+  RateResponse,
+  ReadResult,
+  SubmitResponse,
+  TranslationProvider,
+} from './types';
 
 export type SubmissionStore = {
   load(): Promise<MockSubmissions>;
@@ -44,16 +46,16 @@ export function createMemorySubmissionStore(
   };
 
   return {
-    async load() {
-      return {
+    load() {
+      return Promise.resolve({
         regions: current.regions.map((region) => ({
           ...region,
           box: { ...region.box },
         })),
         candidates: current.candidates.map((candidate) => ({ ...candidate })),
-      };
+      });
     },
-    async save(value) {
+    save(value) {
       current = {
         regions: value.regions.map((region) => ({
           ...region,
@@ -61,6 +63,7 @@ export function createMemorySubmissionStore(
         })),
         candidates: value.candidates.map((candidate) => ({ ...candidate })),
       };
+      return Promise.resolve();
     },
   };
 }
@@ -75,11 +78,12 @@ export function createStorageSubmissionStore(): SubmissionStore {
 export function createMemoryVoteStore(initial: Votes = {}): VoteStore {
   let current: Votes = { ...initial };
   return {
-    async load() {
-      return { ...current };
+    load() {
+      return Promise.resolve({ ...current });
     },
-    async save(value) {
+    save(value) {
       current = { ...value };
+      return Promise.resolve();
     },
   };
 }
@@ -117,7 +121,7 @@ function applyVote(
   const myVote = vote ?? null;
   let upvotes = candidate.upvotes;
   let downvotes = candidate.downvotes;
-  if (candidate.authorId !== 'you') {
+  if (candidate.authorId !== MOCK_AUTHOR_ID) {
     if (myVote === 1) {
       upvotes += 1;
     } else if (myVote === -1) {
@@ -152,41 +156,39 @@ export class MockProvider implements TranslationProvider {
     this.votes = votes;
   }
 
-  async getRegions(illustId: string): Promise<TextRegion[]> {
-    const stored = await this.store.load();
-    const fixture = this.posts.get(illustId)?.regions ?? [];
-    const extra = stored.regions.filter(
-      (region) => region.illustId === illustId,
-    );
-    return [...fixture, ...extra].sort(compareRegions).map(cloneRegion);
+  async getRegions(illustId: string): Promise<ReadResult<TextRegion[]>> {
+    return { ok: true, value: await this.readRegions(illustId) };
   }
 
   async getTranslations(
     illustId: string,
     regionId: string,
-  ): Promise<TranslationCandidate[]> {
-    const regions = await this.getRegions(illustId);
+  ): Promise<ReadResult<TranslationCandidate[]>> {
+    const regions = await this.readRegions(illustId);
     if (!regions.some((region) => region.id === regionId)) {
-      return [];
+      return { ok: true, value: [] };
     }
 
     const stored = await this.store.load();
     const votes = await this.votes.load();
     const fixture = this.posts.get(illustId)?.candidates ?? [];
-    return rankCandidates(
-      [...fixture, ...stored.candidates]
-        .filter((candidate) => candidate.regionId === regionId)
-        .map((candidate) => applyVote(candidate, votes[candidate.id])),
-    ).map(cloneCandidate);
+    return {
+      ok: true,
+      value: rankCandidates(
+        [...fixture, ...stored.candidates]
+          .filter((candidate) => candidate.regionId === regionId)
+          .map((candidate) => applyVote(candidate, votes[candidate.id])),
+      ).map(cloneCandidate),
+    };
   }
 
-  async submit(draft: TranslationDraft): Promise<SubmitResult> {
+  async submit(draft: TranslationDraft): Promise<SubmitResponse> {
     const stored = await this.store.load();
 
     if (draft.kind === 'region') {
       const original = draft.original.trim();
       if (!original) {
-        throw new SubmitError('invalid');
+        return { ok: false, error: 'invalid' };
       }
 
       const region: TextRegion = {
@@ -195,22 +197,22 @@ export class MockProvider implements TranslationProvider {
         pageIndex: draft.pageIndex,
         box: { ...draft.box },
         original,
-        authorId: 'you',
+        authorId: MOCK_AUTHOR_ID,
       };
       stored.regions.push(region);
       await this.store.save(stored);
-      return { regionId: region.id };
+      return { ok: true, value: { regionId: region.id } };
     }
 
-    const regions = await this.getRegions(draft.illustId);
+    const regions = await this.readRegions(draft.illustId);
     if (!regions.some((region) => region.id === draft.regionId)) {
-      throw new SubmitError('not_found');
+      return { ok: false, error: 'not_found' };
     }
 
     const text = draft.text.trim();
     const language = draft.language.trim();
     if (!text || !language) {
-      throw new SubmitError('invalid');
+      return { ok: false, error: 'invalid' };
     }
 
     const candidateId = nextId('mock-c-');
@@ -222,19 +224,19 @@ export class MockProvider implements TranslationProvider {
       upvotes: 0,
       downvotes: 0,
       score: 0,
-      authorId: 'you',
+      authorId: MOCK_AUTHOR_ID,
     });
     await this.store.save(stored);
-    return { regionId: draft.regionId, candidateId };
+    return { ok: true, value: { regionId: draft.regionId, candidateId } };
   }
 
-  async rate(candidateId: string, value: 1 | -1 | null): Promise<RateResult> {
+  async rate(candidateId: string, value: 1 | -1 | null): Promise<RateResponse> {
     const candidate = await this.findCandidate(candidateId);
     if (!candidate) {
-      throw new RateError('not_found');
+      return { ok: false, error: 'not_found' };
     }
-    if (candidate.authorId === 'you') {
-      throw new RateError('own_candidate');
+    if (candidate.authorId === MOCK_AUTHOR_ID) {
+      return { ok: false, error: 'own_candidate' };
     }
 
     const votes = await this.votes.load();
@@ -244,7 +246,16 @@ export class MockProvider implements TranslationProvider {
       votes[candidateId] = value;
     }
     await this.votes.save(votes);
-    return { counted: true };
+    return { ok: true, value: { counted: true } };
+  }
+
+  private async readRegions(illustId: string): Promise<TextRegion[]> {
+    const stored = await this.store.load();
+    const fixture = this.posts.get(illustId)?.regions ?? [];
+    const extra = stored.regions.filter(
+      (region) => region.illustId === illustId,
+    );
+    return [...fixture, ...extra].sort(compareRegions).map(cloneRegion);
   }
 
   private async findCandidate(
@@ -266,18 +277,21 @@ export class MockProvider implements TranslationProvider {
     );
   }
 
-  async deleteRegion(illustId: string, regionId: string): Promise<void> {
+  async deleteRegion(
+    illustId: string,
+    regionId: string,
+  ): Promise<ModerationResponse> {
     const stored = await this.store.load();
     const storedRegion = stored.regions.find(
       (region) => region.id === regionId && region.illustId === illustId,
     );
     if (storedRegion) {
-      if (storedRegion.authorId !== 'you') {
-        throw new ModerationError('forbidden');
+      if (storedRegion.authorId !== MOCK_AUTHOR_ID) {
+        return { ok: false, error: 'forbidden' };
       }
       const remaining = await this.getTranslations(illustId, regionId);
-      if (remaining.length > 0) {
-        throw new ModerationError('has_translations');
+      if (remaining.ok && remaining.value.length > 0) {
+        return { ok: false, error: 'has_translations' };
       }
       stored.regions = stored.regions.filter(
         (region) => region.id !== regionId,
@@ -286,52 +300,52 @@ export class MockProvider implements TranslationProvider {
         (candidate) => candidate.regionId !== regionId,
       );
       await this.store.save(stored);
-      return;
+      return { ok: true };
     }
 
     const fixture = this.posts
       .get(illustId)
       ?.regions.find((region) => region.id === regionId);
     if (!fixture) {
-      throw new ModerationError('not_found');
+      return { ok: false, error: 'not_found' };
     }
-    throw new ModerationError('forbidden');
+    return { ok: false, error: 'forbidden' };
   }
 
-  async deleteCandidate(candidateId: string): Promise<void> {
+  async deleteCandidate(candidateId: string): Promise<ModerationResponse> {
     const stored = await this.store.load();
     const storedCandidate = stored.candidates.find(
       (candidate) => candidate.id === candidateId,
     );
     if (storedCandidate) {
-      if (storedCandidate.authorId !== 'you') {
-        throw new ModerationError('forbidden');
+      if (storedCandidate.authorId !== MOCK_AUTHOR_ID) {
+        return { ok: false, error: 'forbidden' };
       }
       stored.candidates = stored.candidates.filter(
         (candidate) => candidate.id !== candidateId,
       );
       await this.store.save(stored);
-      return;
+      return { ok: true };
     }
 
     for (const post of this.posts.values()) {
       if (post.candidates.some((candidate) => candidate.id === candidateId)) {
-        throw new ModerationError('forbidden');
+        return { ok: false, error: 'forbidden' };
       }
     }
-    throw new ModerationError('not_found');
+    return { ok: false, error: 'not_found' };
   }
 
-  async restrictUser(
+  restrictUser(
     userId: string,
     kind: RestrictionKind | null,
-  ): Promise<void> {
+  ): Promise<ModerationResponse> {
     void userId;
     void kind;
-    throw new ModerationError('unsupported');
+    return Promise.resolve({ ok: false, error: 'unsupported' });
   }
 
-  async getKnowledge(): Promise<UserKnowledge> {
-    return { entries: [] };
+  getKnowledge(): Promise<UserKnowledge> {
+    return Promise.resolve({ entries: [] });
   }
 }

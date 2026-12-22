@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
+import process from 'node:process';
 import { seedSql } from './seed-sql.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');

@@ -1,0 +1,114 @@
+import type { AuthResult } from '../auth';
+import type {
+  ModerationResponse,
+  RateResponse,
+  SubmitResponse,
+} from '../provider/types';
+import type { PublicSession, VoteValue } from '../storage';
+import type {
+  RestrictionKind,
+  TextRegion,
+  TranslationCandidate,
+  TranslationDraft,
+} from '../types';
+
+export type GetRegionsRequest = {
+  type: 'getRegions';
+  illustId: string;
+};
+
+export type GetTranslationsRequest = {
+  type: 'getTranslations';
+  illustId: string;
+  regionId: string;
+};
+
+export type RateRequest = {
+  type: 'rate';
+  candidateId: string;
+  value: VoteValue | null;
+};
+
+export type SubmitRequest = {
+  type: 'submit';
+  draft: TranslationDraft;
+};
+
+export type DeleteRegionRequest = {
+  type: 'deleteRegion';
+  illustId: string;
+  regionId: string;
+};
+
+export type DeleteCandidateRequest = {
+  type: 'deleteCandidate';
+  candidateId: string;
+};
+
+export type RestrictUserRequest = {
+  type: 'restrictUser';
+  userId: string;
+  kind: RestrictionKind | null;
+};
+
+export type AuthSignInRequest = {
+  type: 'authSignIn';
+  username: string;
+  password: string;
+};
+
+export type AuthSignUpRequest = {
+  type: 'authSignUp';
+  username: string;
+  email: string;
+  password: string;
+};
+
+export type AuthSignOutRequest = {
+  type: 'authSignOut';
+};
+
+export type AuthGetSessionRequest = {
+  type: 'authGetSession';
+};
+
+export type ProviderRequest =
+  | GetRegionsRequest
+  | GetTranslationsRequest
+  | RateRequest
+  | SubmitRequest
+  | DeleteRegionRequest
+  | DeleteCandidateRequest
+  | RestrictUserRequest;
+
+export type AuthRequest =
+  | AuthSignInRequest
+  | AuthSignUpRequest
+  | AuthSignOutRequest
+  | AuthGetSessionRequest;
+
+export type ReadErrorCode = 'unavailable';
+
+export type RegionsResponse =
+  { ok: true; value: TextRegion[] } | { ok: false; error: ReadErrorCode };
+
+export type TranslationsResponse =
+  | { ok: true; value: TranslationCandidate[] }
+  | { ok: false; error: ReadErrorCode };
+
+export type ProviderResponse =
+  | RegionsResponse
+  | TranslationsResponse
+  | SubmitResponse
+  | RateResponse
+  | ModerationResponse
+  | undefined;
+
+export type AuthResponse =
+  | AuthResult<undefined>
+  | AuthResult<PublicSession>
+  | PublicSession
+  | null
+  | undefined;
+
+export type { ModerationResponse, RateResponse, SubmitResponse };

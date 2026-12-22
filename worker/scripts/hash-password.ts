@@ -1,3 +1,4 @@
+import process from 'node:process';
 import { normalizeUsername } from '../src/credentials.ts';
 import { hashPassword, normalizePassword } from '../src/password.ts';
 import { passwordResetSql } from './password-reset-sql.ts';
@@ -14,9 +15,15 @@ if (process.stdin.isTTY) {
   );
 }
 
-const chunks: Buffer[] = [];
+const chunks: Uint8Array[] = [];
 for await (const chunk of process.stdin) {
-  chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  if (typeof chunk === 'string') {
+    chunks.push(Buffer.from(chunk));
+    continue;
+  }
+  if (chunk instanceof Uint8Array) {
+    chunks.push(chunk);
+  }
 }
 
 const raw = Buffer.concat(chunks).toString('utf8');

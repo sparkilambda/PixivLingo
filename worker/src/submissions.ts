@@ -1,3 +1,4 @@
+import { isLanguageCode } from '../../src/lib/languages';
 import { requireUser } from './auth';
 import { randomId } from './crypto';
 import type { Env } from './env';
@@ -5,7 +6,6 @@ import { error, json } from './http';
 import { restrictedResponse, restrictionUntil } from './moderation';
 
 const KNOWN_FLAGS = new Set(['long_text', 'no_translation', 'duplicate']);
-const LANGUAGE_PATTERN = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
 const MAX_TEXT_LENGTH = 2000;
 const MAX_PAGE_INDEX = 199;
 
@@ -62,7 +62,7 @@ function parseLanguage(value: unknown): string | null {
     return null;
   }
   const language = value.trim();
-  if (!LANGUAGE_PATTERN.test(language)) {
+  if (!isLanguageCode(language)) {
     return null;
   }
   return language;

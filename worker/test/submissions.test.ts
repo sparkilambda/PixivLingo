@@ -187,6 +187,39 @@ describe('submissions API', () => {
     ]);
   });
 
+  it('rejects a language outside the catalogue', async () => {
+    const response = await postJson(
+      '/v1/illusts/333/regions/333-r1/translations',
+      { language: 'xx', text: 'Hello', flags: [] },
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'invalid_submission' });
+  });
+
+  it('accepts a catalogue language beyond the old en, es, and pt picker', async () => {
+    const created = await postJson(
+      '/v1/illusts/333/regions/333-r1/translations',
+      { language: 'fr', text: 'Bonjour', flags: [] },
+    );
+    const body = (await created.json()) as { candidateId: string };
+
+    expect(created.status).toBe(201);
+
+    const translations = await fetchWorker(
+      '/v1/illusts/333/regions/333-r1/translations',
+    );
+    expect(await translations.json()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: body.candidateId,
+          language: 'fr',
+          text: 'Bonjour',
+        }),
+      ]),
+    );
+  });
+
   it('returns 404 when the region is not on that illust', async () => {
     const response = await postJson(
       '/v1/illusts/333/regions/missing/translations',

@@ -20,7 +20,7 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 | [11 Ratings and ranking](#11-ratings-and-ranking)                               | `step/11-ratings`             | Done             |
 | [12 Moderation](#12-moderation)                                                 | `step/12-moderation`          | Done             |
 | [13 Mail provider and sign-in decision](#13-mail-provider-and-sign-in-decision) | `step/13-mail-decision`       | Done             |
-| [14 Username and password sign-in](#14-username-and-password-sign-in)           | `step/14-password-sign-in`    | Ready for review |
+| [14 Username and password sign-in](#14-username-and-password-sign-in)           | `step/14-password-sign-in`    | Done             |
 | [15 Remote-only builds](#15-remote-only-builds)                                 | `step/15-remote-only`         | Planned          |
 | [16 Popup redesign](#16-popup-redesign)                                         | `step/16-popup-redesign`      | Planned          |
 | [17 Region panel polish](#17-region-panel-polish)                               | `step/17-region-panel`        | Planned          |

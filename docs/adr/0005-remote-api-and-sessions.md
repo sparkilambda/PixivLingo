@@ -51,3 +51,7 @@ The sign-in routes, login-code hashing, `MailSender`, and `AUTH_SECRET` in this 
 - Defaulting to remote was rejected so CI and e2e stay on fixtures.
 - A Hono or auth library was rejected because the Worker has about six routes.
 - Adding `identity` was rejected because email codes do not need it.
+
+## Addendum (2026-12-22)
+
+Step 20 adds an hourly cron trigger on the Worker. The scheduled handler deletes sessions whose `expires_at` is in the past, and `sign_in_failures` rows whose `updated_at` is older than the 15-minute lock window and whose lock has ended. A lookup still deletes an expired session it finds. The cron is the background cleanup for rows nobody looks up. Staging and production declare the same schedule.

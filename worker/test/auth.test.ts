@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { sha256Hex } from '../src/crypto';
 import { handleRequest } from '../src/index';
 import worker from '../src/index';
 import { getWorkerEnv, readJson, readRecord, readString } from './helpers';
@@ -10,11 +11,13 @@ const PASSWORD = 'correct horse';
 function readSession(value: unknown): {
   token: string;
   user: Record<string, unknown>;
+  expiresAt: string;
 } {
   const session = readRecord(value);
   return {
     token: readString(session.token),
     user: readRecord(session.user),
+    expiresAt: readString(session.expiresAt),
   };
 }
 
@@ -70,7 +73,10 @@ describe('auth API', () => {
       headers: { Authorization: `Bearer ${session.token}` },
     });
     expect(current.status).toBe(200);
-    expect(await readJson(current)).toEqual(session.user);
+    expect(await readJson(current)).toEqual({
+      ...session.user,
+      expiresAt: session.expiresAt,
+    });
 
     const signedOut = await request('/v1/auth/sign-out', {
       method: 'POST',
@@ -253,7 +259,61 @@ describe('auth API', () => {
       username: 'mod',
       email: 'mod@example.com',
       role: 'moderator',
+      expiresAt: session.expiresAt,
     });
+  });
+
+  it('rejects an expired session and deletes the row', async () => {
+    const created = await signUp();
+    const session = readSession(await readJson(created));
+    const tokenHash = await sha256Hex(session.token);
+    await workerEnv.DB.prepare(
+      `UPDATE sessions SET expires_at = ? WHERE token_hash = ?`,
+    )
+      .bind('2020-01-01T00:00:00.000Z', tokenHash)
+      .run();
+
+    const current = await request('/v1/auth/session', {
+      headers: { Authorization: `Bearer ${session.token}` },
+    });
+    expect(current.status).toBe(401);
+    expect(await readJson(current)).toEqual({ error: 'unauthorized' });
+
+    const row = await workerEnv.DB.prepare(
+      `SELECT token_hash FROM sessions WHERE token_hash = ?`,
+    )
+      .bind(tokenHash)
+      .first<{ token_hash: string }>();
+    expect(row).toBeNull();
+  });
+
+  it('extends a session with fewer than 15 days left', async () => {
+    const created = await signUp();
+    const session = readSession(await readJson(created));
+    const tokenHash = await sha256Hex(session.token);
+    const soon = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
+    await workerEnv.DB.prepare(
+      `UPDATE sessions SET expires_at = ? WHERE token_hash = ?`,
+    )
+      .bind(soon, tokenHash)
+      .run();
+
+    const before = Date.now();
+    const current = await request('/v1/auth/session', {
+      headers: { Authorization: `Bearer ${session.token}` },
+    });
+    const body = readRecord(await readJson(current));
+    const expiresAt = Date.parse(readString(body.expiresAt));
+    const stored = await workerEnv.DB.prepare(
+      `SELECT expires_at FROM sessions WHERE token_hash = ?`,
+    )
+      .bind(tokenHash)
+      .first<{ expires_at: string }>();
+
+    expect(current.status).toBe(200);
+    expect(expiresAt).toBeGreaterThan(Date.parse(soon));
+    expect(expiresAt).toBeGreaterThanOrEqual(before + 29 * 24 * 60 * 60 * 1000);
+    expect(stored?.expires_at).toBe(body.expiresAt);
   });
 
   it('returns 401 for a session request without a token', async () => {

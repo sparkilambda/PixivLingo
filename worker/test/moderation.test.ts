@@ -236,7 +236,8 @@ describe('moderation API', () => {
     const translations = await fetchWorker(
       '/v1/illusts/333/regions/333-r-own/translations',
     );
-    expect(await readJson(translations)).toEqual([]);
+    expect(translations.status).toBe(404);
+    expect(await readJson(translations)).toEqual({ error: 'not_found' });
 
     const vote = await fetchWorker('/v1/candidates/333-c-own/vote', {
       method: 'PUT',
@@ -437,6 +438,45 @@ describe('moderation API', () => {
         target_id: 'user-author',
         actor_id: 'user-mod',
       }),
+    ]);
+  });
+
+  it('writes audit rows for restrict, lift, and author delete', async () => {
+    expect(
+      (await deletePath('/v1/candidates/333-c-own', AUTHOR_TOKEN)).status,
+    ).toBe(204);
+    expect(
+      (
+        await putJson(
+          '/v1/users/user-other/restriction',
+          { kind: 'timeout_7d' },
+          MOD_TOKEN,
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      (await deletePath('/v1/users/user-other/restriction', MOD_TOKEN)).status,
+    ).toBe(204);
+
+    expect(await actionRows()).toEqual([
+      {
+        action: 'delete_candidate',
+        target_type: 'candidate',
+        target_id: '333-c-own',
+        actor_id: 'user-author',
+      },
+      {
+        action: 'timeout',
+        target_type: 'user',
+        target_id: 'user-other',
+        actor_id: 'user-mod',
+      },
+      {
+        action: 'lift',
+        target_type: 'user',
+        target_id: 'user-other',
+        actor_id: 'user-mod',
+      },
     ]);
   });
 

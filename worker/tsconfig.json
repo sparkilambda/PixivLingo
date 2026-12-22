@@ -19,7 +19,9 @@
     "src/**/*.ts",
     "scripts/**/*.ts",
     "../src/fixtures/posts.ts",
+    "../src/lib/guards.ts",
     "../src/lib/languages.ts",
+    "../src/lib/moderation.ts",
     "../src/lib/ranking.ts",
     "../src/lib/types.ts"
   ]

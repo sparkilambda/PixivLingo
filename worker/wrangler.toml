@@ -1,4 +1,4 @@
-name = "pixiv-lingo-api"
+name = "pixiv-lingo-api-dev"
 main = "src/index.ts"
 compatibility_date = "2026-12-17"
 
@@ -7,6 +7,9 @@ binding = "DB"
 database_name = "pixiv-lingo-local"
 database_id = "00000000-0000-0000-0000-000000000001"
 migrations_dir = "migrations"
+
+[triggers]
+crons = ["0 * * * *"]
 
 [env.staging]
 name = "pixiv-lingo-api-staging"
@@ -17,6 +20,9 @@ database_name = "pixiv-lingo-staging"
 database_id = "cb8a64c5-81b9-42a5-bda2-7b84b6306778"
 migrations_dir = "migrations"
 
+[env.staging.triggers]
+crons = ["0 * * * *"]
+
 [env.production]
 name = "pixiv-lingo-api"
 
@@ -25,3 +31,6 @@ binding = "DB"
 database_name = "pixiv-lingo-production"
 database_id = "cba88c61-25c4-41a4-b47a-26217c4db1d9"
 migrations_dir = "migrations"
+
+[env.production.triggers]
+crons = ["0 * * * *"]

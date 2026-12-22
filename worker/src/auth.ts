@@ -1,32 +1,31 @@
+import { isRecord, parseRole } from '../../src/lib/guards';
+import type { Role } from '../../src/lib/types';
 import { normalizeUsername } from './credentials';
 import { randomId, randomToken, sha256Hex } from './crypto';
 import type { Env } from './env';
-import { empty, error, json } from './http';
+import { empty, error, json, nowIso, readJsonBody } from './http';
 import { normalizePassword, verifyPassword, hashPassword } from './password';
 
-const LOCK_WINDOW_MS = 15 * 60 * 1000;
+export const LOCK_WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILURES = 5;
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const SESSION_SLIDE_MS = 15 * 24 * 60 * 60 * 1000;
 
 /**
  * Hash of a password that is not a real account. Sign-in checks this when the
- * username is missing or has no hash, so both cases take one PBKDF2.
+ * username is missing, so that case still takes one PBKDF2.
  */
 const DUMMY_PASSWORD_HASH =
   'pbkdf2-sha256$100000$3VclENNbLE4TbyVO6QvVPw==$D5HRDdBlhjUd0n7blgGFlsLzMm36c4318RYbVFLV8AU=';
-
-export type UserRole = 'user' | 'moderator';
 
 export type AuthUser = {
   id: string;
   username: string;
   email: string;
-  role: UserRole;
+  role: Role;
 };
 
-export type SessionUser = Omit<AuthUser, 'username'> & {
-  username: string | null;
+export type SessionUser = AuthUser & {
   created_at: string;
   timeout_until: string | null;
   banned_at: string | null;
@@ -39,23 +38,26 @@ type FailureRow = {
   updated_at: string;
 };
 
-type SessionRow = {
-  token_hash: string;
-  user_id: string;
+type SessionJoinRow = {
   expires_at: string;
+  id: string;
+  username: string;
+  email: string;
+  created_at: string;
+  role: string;
+  timeout_until: string | null;
+  banned_at: string | null;
 };
+
+export type ResolvedSession = SessionUser & { expiresAt: string };
 
 type UserCredentialRow = {
   id: string;
-  username: string | null;
+  username: string;
   email: string;
   role: string;
-  password_hash: string | null;
+  password_hash: string;
 };
-
-function nowIso(now = Date.now()): string {
-  return new Date(now).toISOString();
-}
 
 export function normalizeEmail(value: unknown): string | null {
   if (typeof value !== 'string') {
@@ -69,19 +71,8 @@ export function normalizeEmail(value: unknown): string | null {
   return email;
 }
 
-async function readJson(request: Request): Promise<unknown> {
-  try {
-    const value: unknown = await request.json();
-    return value;
-  } catch {
-    return null;
-  }
-}
-
 function recordBody(body: unknown): Record<string, unknown> | null {
-  return body && typeof body === 'object' && !Array.isArray(body)
-    ? Object.fromEntries(Object.entries(body))
-    : null;
+  return isRecord(body) ? body : null;
 }
 
 function bearerToken(request: Request): string | null {
@@ -91,10 +82,6 @@ function bearerToken(request: Request): string | null {
   }
   const match = /^Bearer\s+(\S+)$/i.exec(header);
   return match?.[1] ?? null;
-}
-
-function asRole(role: string): UserRole {
-  return role === 'moderator' ? 'moderator' : 'user';
 }
 
 function lockStillActive(row: FailureRow, now: number): boolean {
@@ -216,84 +203,67 @@ async function createSession(env: Env, user: AuthUser): Promise<Response> {
 export async function findUser(
   request: Request,
   env: Env,
-): Promise<SessionUser | null> {
+): Promise<ResolvedSession | null> {
   const token = bearerToken(request);
   if (!token) {
     return null;
   }
 
   const tokenHash = await sha256Hex(token);
-  const session = await env.DB.prepare(
-    `SELECT token_hash, user_id, expires_at FROM sessions WHERE token_hash = ?`,
+  const row = await env.DB.prepare(
+    `SELECT
+       s.expires_at,
+       u.id,
+       u.username,
+       u.email,
+       u.created_at,
+       u.role,
+       u.timeout_until,
+       u.banned_at
+     FROM sessions s
+     JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = ?`,
   )
     .bind(tokenHash)
-    .first<SessionRow>();
+    .first<SessionJoinRow>();
 
-  if (!session) {
+  if (!row) {
     return null;
   }
 
-  const expiresAt = Date.parse(session.expires_at);
+  const expiresAtMs = Date.parse(row.expires_at);
   const now = Date.now();
-  if (!Number.isFinite(expiresAt) || expiresAt <= now) {
+  if (!Number.isFinite(expiresAtMs) || expiresAtMs <= now) {
     await env.DB.prepare(`DELETE FROM sessions WHERE token_hash = ?`)
       .bind(tokenHash)
       .run();
     return null;
   }
 
-  if (expiresAt - now < SESSION_SLIDE_MS) {
+  let expiresAt = row.expires_at;
+  if (expiresAtMs - now < SESSION_SLIDE_MS) {
+    expiresAt = nowIso(now + SESSION_TTL_MS);
     await env.DB.prepare(
       `UPDATE sessions SET expires_at = ? WHERE token_hash = ?`,
     )
-      .bind(nowIso(now + SESSION_TTL_MS), tokenHash)
+      .bind(expiresAt, tokenHash)
       .run();
   }
 
-  const user = await env.DB.prepare(
-    `SELECT id, username, email, created_at, role, timeout_until, banned_at
-     FROM users WHERE id = ?`,
-  )
-    .bind(session.user_id)
-    .first<SessionUser>();
-
-  if (!user) {
-    return null;
-  }
-
   return {
-    ...user,
-    role: asRole(user.role),
+    id: row.id,
+    username: row.username,
+    email: row.email,
+    created_at: row.created_at,
+    role: parseRole(row.role),
+    timeout_until: row.timeout_until,
+    banned_at: row.banned_at,
+    expiresAt,
   };
 }
 
-export async function requireUser(
-  request: Request,
-  env: Env,
-): Promise<SessionUser | Response> {
-  const user = await findUser(request, env);
-  if (!user) {
-    return error('unauthorized', 401);
-  }
-  return user;
-}
-
-export async function requireModerator(
-  request: Request,
-  env: Env,
-): Promise<SessionUser | Response> {
-  const user = await requireUser(request, env);
-  if (user instanceof Response) {
-    return user;
-  }
-  if (user.role !== 'moderator') {
-    return error('forbidden', 403);
-  }
-  return user;
-}
-
 export async function signUp(request: Request, env: Env): Promise<Response> {
-  const body = recordBody(await readJson(request));
+  const body = recordBody(await readJsonBody(request));
   const username = normalizeUsername(body?.username);
   if (!username) {
     return error('invalid_username', 400);
@@ -355,7 +325,7 @@ export async function signUp(request: Request, env: Env): Promise<Response> {
 }
 
 export async function signIn(request: Request, env: Env): Promise<Response> {
-  const body = recordBody(await readJson(request));
+  const body = recordBody(await readJsonBody(request));
   const username = normalizeUsername(body?.username);
   const password = normalizePassword(body?.password);
   if (!username || !password) {
@@ -380,7 +350,7 @@ export async function signIn(request: Request, env: Env): Promise<Response> {
 
   const passwordHash = account?.password_hash ?? DUMMY_PASSWORD_HASH;
   const matches = await verifyPassword(password, passwordHash);
-  if (!account?.username || !account.password_hash || !matches) {
+  if (!account || !matches) {
     if (attempt.failures >= MAX_FAILURES) {
       await lockUsername(env, username, now);
     }
@@ -392,23 +362,17 @@ export async function signIn(request: Request, env: Env): Promise<Response> {
     id: account.id,
     username: account.username,
     email: account.email,
-    role: asRole(account.role),
+    role: parseRole(account.role),
   });
 }
 
-export async function getSession(
-  request: Request,
-  env: Env,
-): Promise<Response> {
-  const user = await requireUser(request, env);
-  if (user instanceof Response) {
-    return user;
-  }
+export function getSession(user: ResolvedSession): Response {
   return json({
     id: user.id,
     username: user.username,
     email: user.email,
     role: user.role,
+    expiresAt: user.expiresAt,
   });
 }
 

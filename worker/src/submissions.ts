@@ -1,33 +1,19 @@
+import { isRecord, parseNormalizedBox } from '../../src/lib/guards';
 import { isLanguageCode } from '../../src/lib/languages';
-import { requireUser } from './auth';
+import { LONG_TEXT_LIMIT } from '../../src/lib/moderation';
+import {
+  MODERATION_FLAGS,
+  type ModerationFlag,
+  type NormalizedBox,
+} from '../../src/lib/types';
+import type { SessionUser } from './auth';
 import { randomId } from './crypto';
 import type { Env } from './env';
-import { error, json } from './http';
+import { error, json, nowIso, readJsonBody } from './http';
 import { restrictedResponse, restrictionUntil } from './moderation';
 
-const KNOWN_FLAGS = new Set(['long_text', 'no_translation', 'duplicate']);
 const MAX_TEXT_LENGTH = 2000;
 const MAX_PAGE_INDEX = 199;
-
-type Box = {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-};
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-async function readJson(request: Request): Promise<unknown> {
-  try {
-    const value: unknown = await request.json();
-    return value;
-  } catch {
-    return null;
-  }
-}
 
 function parseFlags(value: unknown): string[] | null {
   if (!Array.isArray(value)) {
@@ -38,13 +24,33 @@ function parseFlags(value: unknown): string[] | null {
   for (const entry of value) {
     if (
       typeof entry === 'string' &&
-      KNOWN_FLAGS.has(entry) &&
+      MODERATION_FLAGS.some((flag) => flag === entry) &&
       !flags.includes(entry)
     ) {
       flags.push(entry);
     }
   }
   return flags;
+}
+
+function mergeFlags(
+  clientFlags: string[],
+  text: string,
+  kind: 'region' | 'translation',
+): ModerationFlag[] {
+  const flags = new Set<ModerationFlag>();
+  for (const flag of MODERATION_FLAGS) {
+    if (clientFlags.includes(flag)) {
+      flags.add(flag);
+    }
+  }
+  if (text.length > LONG_TEXT_LIMIT) {
+    flags.add('long_text');
+  }
+  if (kind === 'region') {
+    flags.add('no_translation');
+  }
+  return MODERATION_FLAGS.filter((flag) => flags.has(flag));
 }
 
 function parseText(value: unknown): string | null {
@@ -79,17 +85,14 @@ function parsePageIndex(value: unknown): number | null {
   return value;
 }
 
-function parseBox(value: unknown): Box | null {
-  if (!isRecord(value)) {
+function parseBox(value: unknown): NormalizedBox | null {
+  const box = parseNormalizedBox(value);
+  if (!box) {
     return null;
   }
 
-  const { x, y, width, height } = value;
+  const { x, y, width, height } = box;
   if (
-    typeof x !== 'number' ||
-    typeof y !== 'number' ||
-    typeof width !== 'number' ||
-    typeof height !== 'number' ||
     !Number.isFinite(x) ||
     !Number.isFinite(y) ||
     !Number.isFinite(width) ||
@@ -105,28 +108,21 @@ function parseBox(value: unknown): Box | null {
     return null;
   }
 
-  return { x, y, width, height };
-}
-
-function nowIso(): string {
-  return new Date().toISOString();
+  return box;
 }
 
 export async function createRegion(
   request: Request,
   env: Env,
   illustId: string,
+  user: SessionUser,
 ): Promise<Response> {
-  const user = await requireUser(request, env);
-  if (user instanceof Response) {
-    return user;
-  }
   const restrictedUntil = restrictionUntil(user);
   if (restrictedUntil) {
     return restrictedResponse(restrictedUntil);
   }
 
-  const body = await readJson(request);
+  const body = await readJsonBody(request);
   if (!isRecord(body)) {
     return error('invalid_submission', 400);
   }
@@ -162,7 +158,7 @@ export async function createRegion(
       original,
       nowIso(),
       user.id,
-      JSON.stringify(flags),
+      JSON.stringify(mergeFlags(flags, original, 'region')),
     )
     .run();
 
@@ -174,11 +170,8 @@ export async function createTranslation(
   env: Env,
   illustId: string,
   regionId: string,
+  user: SessionUser,
 ): Promise<Response> {
-  const user = await requireUser(request, env);
-  if (user instanceof Response) {
-    return user;
-  }
   const restrictedUntil = restrictionUntil(user);
   if (restrictedUntil) {
     return restrictedResponse(restrictedUntil);
@@ -195,7 +188,7 @@ export async function createTranslation(
     return error('not_found', 404);
   }
 
-  const body = await readJson(request);
+  const body = await readJsonBody(request);
   if (!isRecord(body)) {
     return error('invalid_submission', 400);
   }
@@ -220,9 +213,9 @@ export async function createTranslation(
       text,
       user.id,
       nowIso(),
-      JSON.stringify(flags),
+      JSON.stringify(mergeFlags(flags, text, 'translation')),
     )
     .run();
 
-  return json({ candidateId }, 201);
+  return json({ regionId, candidateId }, 201);
 }

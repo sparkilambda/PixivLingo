@@ -1,7 +1,7 @@
 # Step 16: Popup redesign
 
 - Branch: `step/16-popup-redesign`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

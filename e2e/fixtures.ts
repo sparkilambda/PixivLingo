@@ -155,7 +155,9 @@ export async function setLanguages(
       if ((await item.textContent())?.includes(label)) {
         break;
       }
-      await popup.getByRole('button', { name: `Move ${label} up` }).click();
+      await popup
+        .getByRole('button', { name: `Drag ${label}` })
+        .press('ArrowUp');
     }
   }
 

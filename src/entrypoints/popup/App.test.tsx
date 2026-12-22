@@ -111,11 +111,22 @@ describe('App', () => {
     ).toHaveProperty('disabled', true);
   });
 
-  it('reorders languages with the move buttons', async () => {
+  it('does not show Up or Down buttons', async () => {
+    await languagesItem.setValue(['en', 'pt']);
     render(<App />);
 
-    await addLanguage('port', /Português/i);
-    fireEvent.click(screen.getByRole('button', { name: 'Move Português up' }));
+    await screen.findByRole('button', { name: 'Drag English' });
+    expect(screen.queryByRole('button', { name: /Move / })).toBeNull();
+  });
+
+  it('reorders languages with the drag handle arrow keys', async () => {
+    await languagesItem.setValue(['en', 'pt']);
+    render(<App />);
+
+    fireEvent.keyDown(
+      await screen.findByRole('button', { name: 'Drag Português' }),
+      { key: 'ArrowUp' },
+    );
 
     await vi.waitFor(async () => {
       expect(await languagesItem.getValue()).toEqual(['pt', 'en']);
@@ -146,13 +157,28 @@ describe('App', () => {
       });
     });
 
-    fireEvent.pointerDown(english, { pointerId: 1, clientY: 10 });
-    fireEvent.pointerMove(english, { pointerId: 1, clientY: 50 });
+    fireEvent.pointerDown(english, {
+      pointerId: 1,
+      clientX: 12,
+      clientY: 10,
+    });
+    fireEvent.pointerMove(english, {
+      pointerId: 1,
+      clientX: 18,
+      clientY: 50,
+    });
+
+    const floating = document.body.querySelector('.fixed');
+    expect(floating).toBeInstanceOf(HTMLElement);
+    expect((floating as HTMLElement).style.left).toBe('6px');
+    expect((floating as HTMLElement).style.top).toBe('40px');
+
     fireEvent.pointerUp(english, { pointerId: 1, clientY: 50 });
 
     await vi.waitFor(async () => {
       expect(await languagesItem.getValue()).toEqual(['pt', 'en']);
     });
+    expect(document.body.querySelector('.fixed')).toBeNull();
   });
 
   it('shows the last stored mode and languages after a remount', async () => {

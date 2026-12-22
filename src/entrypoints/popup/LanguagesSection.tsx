@@ -1,10 +1,29 @@
-import { useMemo, useRef, useState } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
+import { createPortal } from 'react-dom';
 import {
   LANGUAGE_CODES,
   languageNames,
   matchesLanguageQuery,
   type LanguageCode,
 } from '../../lib/languages';
+
+type DragState = {
+  code: LanguageCode;
+  pointerId: number;
+  offsetX: number;
+  offsetY: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
 
 function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
   if (from === to || from < 0 || to < 0 || from >= items.length) {
@@ -19,6 +38,68 @@ function moveItem<T>(items: readonly T[], from: number, to: number): T[] {
   return next;
 }
 
+function LanguagePill({
+  code,
+  index,
+  last,
+  dragging,
+  onRemove,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onKeyDown,
+}: {
+  code: LanguageCode;
+  index: number;
+  last: boolean;
+  dragging: boolean;
+  onRemove: () => void;
+  onPointerDown: (event: PointerEvent<HTMLButtonElement>) => void;
+  onPointerMove: (event: PointerEvent<HTMLButtonElement>) => void;
+  onPointerUp: (event: PointerEvent<HTMLButtonElement>) => void;
+  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+}) {
+  const names = languageNames(code);
+  return (
+    <li
+      data-language-row=""
+      data-language-index={index}
+      className={`flex min-w-0 items-center gap-2 rounded-pl-sm border border-pl-border bg-pl-surface-raised px-2 py-1 text-sm ${
+        dragging ? 'opacity-40' : ''
+      }`}
+    >
+      <button
+        type="button"
+        className="pl-button pl-button-ghost pl-button-icon shrink-0 cursor-grab touch-none"
+        aria-label={`Drag ${names.native}`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onKeyDown={onKeyDown}
+      >
+        ⋮⋮
+      </button>
+      <span className="w-4 shrink-0 text-pl-text-muted">{index + 1}.</span>
+      <span className="min-w-0 flex-1 overflow-hidden">
+        <span className="block truncate text-pl-text">{names.native}</span>
+        <span className="block truncate text-xs text-pl-text-muted">
+          {names.english}
+        </span>
+      </span>
+      <button
+        type="button"
+        className="pl-button pl-button-icon pl-button-danger shrink-0"
+        aria-label={`Remove ${names.native}`}
+        disabled={last}
+        onClick={onRemove}
+      >
+        Remove
+      </button>
+    </li>
+  );
+}
+
 export function LanguagesSection({
   languages,
   onChange,
@@ -29,8 +110,14 @@ export function LanguagesSection({
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const dragFrom = useRef<number | null>(null);
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const languagesRef = useRef(languages);
+  const dragRef = useRef<DragState | null>(null);
   const listId = 'language-search-results';
+
+  useEffect(() => {
+    languagesRef.current = languages;
+  }, [languages]);
 
   const results = useMemo(() => {
     return LANGUAGE_CODES.filter(
@@ -75,94 +162,106 @@ export function LanguagesSection({
     return null;
   };
 
+  const endDrag = () => {
+    dragRef.current = null;
+    setDrag(null);
+  };
+
   return (
-    <fieldset className="mt-4">
+    <fieldset className="mt-4 min-w-0">
       <legend className="text-sm font-medium text-pl-text">Languages</legend>
-      <ol className="mt-2 flex flex-col gap-1">
-        {languages.map((code, index) => {
-          const names = languageNames(code);
-          const last = languages.length === 1;
-          return (
-            <li
-              key={code}
-              data-language-row=""
-              data-language-index={index}
-              className="flex items-center gap-2 rounded-pl-sm border border-pl-border bg-pl-surface-raised px-2 py-1 text-sm"
+      <ol className="mt-2 flex min-w-0 flex-col gap-1">
+        {languages.map((code, index) => (
+          <LanguagePill
+            key={code}
+            code={code}
+            index={index}
+            last={languages.length === 1}
+            dragging={drag?.code === code}
+            onRemove={() => {
+              removeLanguage(code);
+            }}
+            onPointerDown={(event) => {
+              const row = event.currentTarget.closest('[data-language-row]');
+              if (!(row instanceof HTMLElement)) {
+                return;
+              }
+              const rect = row.getBoundingClientRect();
+              event.currentTarget.setPointerCapture(event.pointerId);
+              const nextDrag = {
+                code,
+                pointerId: event.pointerId,
+                offsetX: event.clientX - rect.left,
+                offsetY: event.clientY - rect.top,
+                x: event.clientX,
+                y: event.clientY,
+                width: rect.width,
+                height: rect.height,
+              };
+              dragRef.current = nextDrag;
+              setDrag(nextDrag);
+            }}
+            onPointerMove={(event) => {
+              const active = dragRef.current;
+              if (!active || active.pointerId !== event.pointerId) {
+                return;
+              }
+              const nextDrag = {
+                ...active,
+                x: event.clientX,
+                y: event.clientY,
+              };
+              dragRef.current = nextDrag;
+              setDrag(nextDrag);
+              const current = languagesRef.current;
+              const from = current.indexOf(active.code);
+              const target = rowIndexFromPoint(event.clientY);
+              if (from < 0 || target === null || target === from) {
+                return;
+              }
+              const nextLanguages = moveItem(current, from, target);
+              languagesRef.current = nextLanguages;
+              onChange(nextLanguages);
+            }}
+            onPointerUp={endDrag}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                moveLanguage(index, -1);
+              }
+              if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                moveLanguage(index, 1);
+              }
+            }}
+          />
+        ))}
+      </ol>
+      {drag
+        ? createPortal(
+            <div
+              className="pointer-events-none fixed z-50 flex items-center gap-2 rounded-pl-sm border border-pl-accent bg-pl-surface px-2 py-1 text-sm shadow-pl-panel"
+              style={{
+                left: drag.x - drag.offsetX,
+                top: drag.y - drag.offsetY,
+                width: drag.width,
+                minHeight: drag.height,
+              }}
             >
-              <button
-                type="button"
-                className="pl-button pl-button-ghost pl-button-icon cursor-grab"
-                aria-label={`Drag ${names.native}`}
-                onPointerDown={(event) => {
-                  dragFrom.current = index;
-                  event.currentTarget.setPointerCapture(event.pointerId);
-                }}
-                onPointerMove={(event) => {
-                  if (dragFrom.current === null) {
-                    return;
-                  }
-                  const target = rowIndexFromPoint(event.clientY);
-                  if (target === null || target === dragFrom.current) {
-                    return;
-                  }
-                  onChange(moveItem(languages, dragFrom.current, target));
-                  dragFrom.current = target;
-                }}
-                onPointerUp={() => {
-                  dragFrom.current = null;
-                }}
-              >
-                ⋮⋮
-              </button>
-              <span className="w-4 text-pl-text-muted">{index + 1}.</span>
-              <span className="min-w-0 flex-1">
+              <span className="shrink-0 text-pl-text-muted">⋮⋮</span>
+              <span className="min-w-0 flex-1 overflow-hidden">
                 <span className="block truncate text-pl-text">
-                  {names.native}
+                  {languageNames(drag.code).native}
                 </span>
                 <span className="block truncate text-xs text-pl-text-muted">
-                  {names.english}
+                  {languageNames(drag.code).english}
                 </span>
               </span>
-              <span className="flex gap-1">
-                <button
-                  type="button"
-                  className="pl-button pl-button-icon"
-                  aria-label={`Move ${names.native} up`}
-                  disabled={index === 0}
-                  onClick={() => {
-                    moveLanguage(index, -1);
-                  }}
-                >
-                  Up
-                </button>
-                <button
-                  type="button"
-                  className="pl-button pl-button-icon"
-                  aria-label={`Move ${names.native} down`}
-                  disabled={index === languages.length - 1}
-                  onClick={() => {
-                    moveLanguage(index, 1);
-                  }}
-                >
-                  Down
-                </button>
-                <button
-                  type="button"
-                  className="pl-button pl-button-icon pl-button-danger"
-                  aria-label={`Remove ${names.native}`}
-                  disabled={last}
-                  onClick={() => {
-                    removeLanguage(code);
-                  }}
-                >
-                  Remove
-                </button>
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      <div className="relative mt-2">
+            </div>,
+            document.body,
+          )
+        : null}
+      <div className="relative mt-2 min-w-0">
         <label className="flex flex-col gap-1 text-sm text-pl-text">
           Add a language
           <input
@@ -240,8 +339,8 @@ export function LanguagesSection({
                     addLanguage(code);
                   }}
                 >
-                  <span className="block">{names.native}</span>
-                  <span className="block text-xs text-pl-text-muted">
+                  <span className="block truncate">{names.native}</span>
+                  <span className="block truncate text-xs text-pl-text-muted">
                     {names.english}
                   </span>
                 </li>

@@ -110,7 +110,7 @@ test('multi-page artwork draws later pages after Show all', async ({
   await expect(pixiv.locator('[data-region-id="333-r3"]')).toHaveCount(1);
 });
 
-test('regions draw a faint outline without an id label', async ({
+test('regions draw a visible outline without an id label', async ({
   context,
   extensionId,
 }) => {
@@ -130,7 +130,7 @@ test('regions draw a faint outline without an id label', async ({
     return { style: style.outlineStyle, width: style.outlineWidth };
   });
   expect(outline.style).not.toBe('none');
-  expect(outline.width).toBe('1px');
+  expect(outline.width).toBe('2px');
 });
 
 test('Disabled mode draws no overlay', async ({ context }) => {

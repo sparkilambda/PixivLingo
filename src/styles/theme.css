@@ -10,8 +10,10 @@
   --pl-color-danger: #b91c1c;
   --pl-color-success: #15803d;
   --pl-color-unavailable: #9f1239;
-  --pl-region-idle: rgb(15 23 42 / 0.35);
+  --pl-region-idle: rgb(15 23 42 / 0.7);
+  --pl-region-idle-contrast: rgb(255 255 255 / 0.85);
   --pl-region-active: #4338ca;
+  --pl-region-active-fill: rgb(67 56 202 / 0.16);
   --pl-region-draw: #0369a1;
   --pl-region-pending: rgb(3 105 161 / 0.16);
   --pl-font: 13px / 1.4 ui-sans-serif, system-ui, sans-serif;
@@ -42,8 +44,10 @@
     --pl-color-danger: #fda4af;
     --pl-color-success: #86efac;
     --pl-color-unavailable: #fda4af;
-    --pl-region-idle: rgb(248 250 252 / 0.4);
+    --pl-region-idle: rgb(248 250 252 / 0.8);
+    --pl-region-idle-contrast: rgb(15 23 42 / 0.75);
     --pl-region-active: #818cf8;
+    --pl-region-active-fill: rgb(129 140 248 / 0.2);
     --pl-region-draw: #38bdf8;
     --pl-region-pending: rgb(56 189 248 / 0.16);
     --pl-shadow-panel: 0 8px 24px rgb(2 6 23 / 0.55);

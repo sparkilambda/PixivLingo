@@ -20,12 +20,15 @@
 }
 
 .pixiv-lingo-region.is-outlined {
-  outline: 1px solid var(--pl-region-idle);
+  outline: 2px solid var(--pl-region-idle);
+  box-shadow: 0 0 0 1px var(--pl-region-idle-contrast);
 }
 
 .pixiv-lingo-region.is-outlined:hover,
 .pixiv-lingo-region.is-outlined:focus-visible {
   outline: 2px solid var(--pl-region-active);
+  background: var(--pl-region-active-fill);
+  box-shadow: 0 0 0 1px var(--pl-region-idle-contrast);
 }
 
 .pixiv-lingo-region.is-interactive:focus-visible {

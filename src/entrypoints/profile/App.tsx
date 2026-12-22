@@ -13,6 +13,7 @@ import type {
   RestrictionKind,
   UserProfile,
 } from '../../lib/types';
+import { DisplayNameForm } from './DisplayNameForm';
 
 type PageState =
   | { kind: 'loading' }
@@ -87,6 +88,17 @@ async function loadProfile(source: ProviderSource): Promise<PageState> {
   }
 
   return { kind: 'ready', profile: result.value, session };
+}
+
+function isOwnProfile(
+  source: ProviderSource,
+  session: PublicSession | null,
+  profile: UserProfile,
+): boolean {
+  if (source === 'mock') {
+    return profile.id === 'you';
+  }
+  return session?.userId === profile.id;
 }
 
 function canModerateProfile(
@@ -217,11 +229,22 @@ export default function App({
       ? 'Local mock account'
       : `Joined ${formatWhen(profile.joinedAt) ?? profile.joinedAt}`;
   const showModeration = canModerateProfile(source, session, profile);
+  const showDisplayNameForm = isOwnProfile(source, session, profile);
+  const heading = profile.displayName ?? profile.username;
 
   return (
     <main className="profile-page">
-      <h1>{profile.username}</h1>
+      <h1>{heading}</h1>
+      <p className="profile-meta">@{profile.username}</p>
       <p className="profile-meta">{joined}</p>
+      {showDisplayNameForm ? (
+        <DisplayNameForm
+          displayName={profile.displayName}
+          onSaved={async () => {
+            setState(await loadProfile(source));
+          }}
+        />
+      ) : null}
       <div className="profile-counts">
         <p>
           {profile.counts.regions}{' '}

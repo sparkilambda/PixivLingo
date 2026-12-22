@@ -39,6 +39,7 @@ export function parseUserProfile(value: unknown): UserProfile | null {
   if (
     typeof value.id !== 'string' ||
     typeof value.username !== 'string' ||
+    (value.displayName !== null && typeof value.displayName !== 'string') ||
     (value.joinedAt !== null && typeof value.joinedAt !== 'string') ||
     typeof value.counts.regions !== 'number' ||
     typeof value.counts.translations !== 'number' ||
@@ -70,6 +71,7 @@ export function parseUserProfile(value: unknown): UserProfile | null {
   return {
     id: value.id,
     username: value.username,
+    displayName: value.displayName,
     role: parseRole(value.role),
     joinedAt: value.joinedAt,
     counts: {

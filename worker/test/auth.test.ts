@@ -51,6 +51,7 @@ async function signUp(
 describe('auth API', () => {
   beforeEach(async () => {
     await workerEnv.DB.batch([
+      workerEnv.DB.prepare('DELETE FROM display_name_changes'),
       workerEnv.DB.prepare('DELETE FROM vote_writes'),
       workerEnv.DB.prepare('DELETE FROM votes'),
       workerEnv.DB.prepare('DELETE FROM moderation_actions'),
@@ -100,6 +101,17 @@ describe('auth API', () => {
     expect(signedIn.status).toBe(200);
     const session = readSession(await readJson(signedIn));
     expect(session.user.username).toBe('reader');
+  });
+
+  it('rejects a username that matches another user display name', async () => {
+    expect((await signUp()).status).toBe(200);
+    await workerEnv.DB.prepare(
+      `UPDATE users SET display_name = 'TakenName', display_name_key = 'takenname' WHERE username = 'reader'`,
+    ).run();
+
+    const duplicate = await signUp('TakenName', 'other@example.com');
+    expect(duplicate.status).toBe(409);
+    expect(await readJson(duplicate)).toEqual({ error: 'username_taken' });
   });
 
   it('rejects a duplicate username regardless of case', async () => {

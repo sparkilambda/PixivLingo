@@ -72,6 +72,7 @@ describe('computeFlags', () => {
           downvotes: 0,
           score: 0.2,
           authorId: 'author-a',
+          authorName: 'author-a',
         },
       ],
     });

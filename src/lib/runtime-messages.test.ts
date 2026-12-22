@@ -32,6 +32,13 @@ describe('replyToMessage', () => {
         sender,
       ),
     ).resolves.toBeUndefined();
+    await expect(
+      replyToMessage(
+        auth,
+        { type: 'setDisplayName', displayName: 'Reader' },
+        sender,
+      ),
+    ).resolves.toBeUndefined();
   });
 
   it('serves getProfile to an extension page', async () => {
@@ -48,6 +55,7 @@ describe('replyToMessage', () => {
       value: {
         id: 'you',
         username: 'you',
+        displayName: null,
         role: 'user',
         joinedAt: null,
         counts: { regions: 0, translations: 0 },

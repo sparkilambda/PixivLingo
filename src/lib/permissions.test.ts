@@ -16,6 +16,7 @@ const candidate: TranslationCandidate = {
   downvotes: 0,
   score: 0,
   authorId: 'user-1',
+  authorName: 'user-1',
 };
 
 const signedIn: Viewer = {

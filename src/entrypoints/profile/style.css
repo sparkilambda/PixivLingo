@@ -79,3 +79,13 @@ body {
   margin: var(--pl-space-2) 0 0;
   color: var(--pl-color-danger);
 }
+
+.profile-display-name {
+  margin: var(--pl-space-3) 0;
+}
+
+.profile-display-name-label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pl-space-1);
+}

@@ -28,6 +28,7 @@ const candidates: TranslationCandidate[] = [
     downvotes: 0,
     score: wilsonLowerBound(10, 0),
     authorId: 'author-a',
+    authorName: 'author-a',
   },
   {
     id: '111-c-pt',
@@ -38,6 +39,7 @@ const candidates: TranslationCandidate[] = [
     downvotes: 0,
     score: wilsonLowerBound(8, 0),
     authorId: 'author-c',
+    authorName: 'author-c',
   },
   {
     id: '111-c-es',
@@ -48,6 +50,7 @@ const candidates: TranslationCandidate[] = [
     downvotes: 0,
     score: wilsonLowerBound(5, 0),
     authorId: 'author-b',
+    authorName: 'author-b',
   },
 ];
 
@@ -192,6 +195,7 @@ describe('Overlay', () => {
         downvotes: 0,
         score: wilsonLowerBound(2, 0),
         authorId: 'author-d',
+        authorName: 'author-d',
       },
       {
         id: '111-c-en-c',
@@ -202,6 +206,7 @@ describe('Overlay', () => {
         downvotes: 0,
         score: wilsonLowerBound(1, 0),
         authorId: 'author-e',
+        authorName: 'author-e',
       },
     ];
 
@@ -655,6 +660,7 @@ describe('Overlay', () => {
         downvotes: 0,
         score: wilsonLowerBound(7, 0),
         authorId: 'author-a',
+        authorName: 'author-a',
       },
     ];
 
@@ -747,6 +753,25 @@ describe('Overlay', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]!);
     fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
     expect(onDeleteCandidate).toHaveBeenCalledWith('mock-c-1');
+  });
+
+  it('shows the author display name on a candidate card', () => {
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        translations={{
+          '111-r1': [{ ...candidates[0]!, authorName: 'Public Name' }],
+        }}
+        openRegionId="111-r1"
+        onClose={() => undefined}
+        onVote={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText('Public Name')).toBeTruthy();
+    expect(screen.queryByText('author-a')).toBeNull();
   });
 
   it('lets a moderator open a candidate author profile', () => {
@@ -850,6 +875,7 @@ describe('Overlay', () => {
               downvotes: 0,
               score: 0,
               authorId: 'you',
+              authorName: 'you',
             },
           ],
         }}

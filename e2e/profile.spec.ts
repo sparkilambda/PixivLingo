@@ -36,6 +36,16 @@ test('shows the mock profile after a local submission', async ({
   const profile = await context.newPage();
   await profile.goto(`chrome-extension://${extensionId}/profile.html?user=you`);
   await expect(profile.getByRole('heading', { name: 'you' })).toBeVisible();
+  await expect(profile.getByText('@you')).toBeVisible();
+  await profile.getByLabel('Display name').fill('Reader');
+  await profile.getByRole('button', { name: 'Save' }).click();
+  await expect(profile.getByRole('heading', { name: 'Reader' })).toBeVisible();
+  await pixiv.reload();
+  await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
+  await pixiv.locator('[data-region-id="111-r1"]').click();
+  await expect(
+    pixiv.locator('[data-candidate-id^="mock-c-"] .pixiv-lingo-candidate-meta'),
+  ).toHaveText('Reader');
   await expect(profile.getByText('Local mock account')).toBeVisible();
   await expect(profile.getByText('0 regions')).toBeVisible();
   await expect(profile.getByText('1 translation')).toBeVisible();

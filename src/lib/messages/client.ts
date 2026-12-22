@@ -3,10 +3,12 @@ import { AUTH_ERROR_CODES, type AuthErrorCode, type AuthResult } from '../auth';
 import { isRecord, oneOf, parseRole } from '../guards';
 import type { PublicSession, VoteValue } from '../storage';
 import {
+  DISPLAY_NAME_ERROR_CODES,
   MODERATION_ERROR_CODES,
   PROFILE_ERROR_CODES,
   RATE_ERROR_CODES,
   SUBMIT_ERROR_CODES,
+  type DisplayNameErrorCode,
   type ModerationErrorCode,
   type ProfileErrorCode,
   type RateErrorCode,
@@ -24,12 +26,14 @@ import type {
   AuthSignUpRequest,
   DeleteCandidateRequest,
   DeleteRegionRequest,
+  DisplayNameResponse,
   GetProfileRequest,
   GetRegionsRequest,
   GetTranslationsRequest,
   ModerationResponse,
   OpenProfileRequest,
   ProfileResponse,
+  SetDisplayNameRequest,
   RateRequest,
   RateResponse,
   RegionsResponse,
@@ -155,7 +159,8 @@ function isCandidate(value: unknown): value is TranslationCandidate {
     typeof value.regionId === 'string' &&
     typeof value.language === 'string' &&
     typeof value.text === 'string' &&
-    typeof value.authorId === 'string'
+    typeof value.authorId === 'string' &&
+    typeof value.authorName === 'string'
   );
 }
 
@@ -274,6 +279,47 @@ export async function sendOpenProfile(userId: string): Promise<void> {
     } satisfies OpenProfileRequest);
   } catch {
     // The overlay keeps the panel open if the tab cannot be created.
+  }
+}
+
+function isDisplayNameErrorCode(value: unknown): value is DisplayNameErrorCode {
+  return oneOf(DISPLAY_NAME_ERROR_CODES, value);
+}
+
+function parseDisplayNameResponse(value: unknown): DisplayNameResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    const error = isDisplayNameErrorCode(value.error)
+      ? value.error
+      : 'unavailable';
+    if (error === 'restricted' && typeof value.until === 'string') {
+      return { ok: false, error, until: value.until };
+    }
+    return { ok: false, error };
+  }
+  if (
+    !isRecord(value.value) ||
+    (value.value.displayName !== null &&
+      typeof value.value.displayName !== 'string')
+  ) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: { displayName: value.value.displayName } };
+}
+
+export async function sendSetDisplayName(
+  displayName: string | null,
+): Promise<DisplayNameResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'setDisplayName',
+      displayName,
+    } satisfies SetDisplayNameRequest);
+    return parseDisplayNameResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
   }
 }
 

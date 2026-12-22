@@ -28,7 +28,7 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 | [19 Client refactor](#19-client-refactor)                                       | `step/19-client-refactor`     | Done    |
 | [20 Worker hardening](#20-worker-hardening)                                     | `step/20-worker-hardening`    | Done    |
 | [21 User profiles](#21-user-profiles)                                           | `step/21-user-profiles`       | Done    |
-| [22 Display names](#22-display-names)                                           | `step/22-display-names`       | Planned |
+| [22 Display names](#22-display-names)                                           | `step/22-display-names`       | Done    |
 | [23 Extension icon](#23-extension-icon)                                         | `step/23-icon`                | Planned |
 | [24 Landing page](#24-landing-page)                                             | `step/24-landing-page`        | Planned |
 | [25 Release prep](#25-release-prep)                                             | `step/25-release`             | Planned |
@@ -344,6 +344,7 @@ A signed-in user can pick a public display name. Until they do, translations sho
 - The profile page lets the user set that name. Submitting is allowed before they do.
 - Reads return the author's display name, or the username when none is set, instead of the raw `authorId`. The panel shows that name.
 - Changing a name is rate limited, or added as a follow-up. The step decides which.
+- This step rate-limits changes to 5 per user per rolling hour.
 
 ## 23 Extension icon
 
@@ -418,6 +419,9 @@ Not scheduled. Do not open a branch for these.
   - Moderators re-tagging regions.
 - A live style guide preview page.
 - An in-popup theme override, instead of following `prefers-color-scheme`.
+- Moderator reset of a display name.
+- A reserved or offensive word list for display names.
+- A stricter display-name cooldown if abuse appears.
 
 ## Open items
 

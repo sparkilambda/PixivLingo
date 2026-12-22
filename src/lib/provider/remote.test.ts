@@ -19,6 +19,7 @@ const candidate = {
   downvotes: 0,
   score: 0.72,
   authorId: 'author-a',
+  authorName: 'author-a',
 };
 
 const draft: TranslationDraft = {
@@ -409,6 +410,7 @@ describe('RemoteProvider', () => {
     const profile = {
       id: 'user-1',
       username: 'reader',
+      displayName: null,
       role: 'user',
       joinedAt: '2026-01-01T00:00:00.000Z',
       counts: { regions: 0, translations: 0 },
@@ -510,5 +512,52 @@ describe('RemoteProvider', () => {
       'http://localhost:8787/v1/users/user-2/restriction',
       expect.objectContaining({ method: 'DELETE' }),
     );
+  });
+
+  it('sets a display name and maps error statuses', async () => {
+    const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      void init;
+      return Promise.resolve(jsonResponse({ displayName: 'Reader' }));
+    });
+    const signedIn = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      fetchImpl,
+      () => Promise.resolve('user-1'),
+    );
+    const signedOut = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve(null),
+      fetchImpl,
+      () => Promise.resolve(null),
+    );
+
+    await expect(signedIn.setDisplayName('Reader')).resolves.toEqual({
+      ok: true,
+      value: { displayName: 'Reader' },
+    });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8787/v1/users/user-1/display-name',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ displayName: 'Reader' }),
+      }),
+    );
+    await expect(signedOut.setDisplayName('Reader')).resolves.toEqual({
+      ok: false,
+      error: 'unauthorized',
+    });
+
+    const taken = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'display_name_taken' }, 409)),
+      () => Promise.resolve('user-1'),
+    );
+    await expect(taken.setDisplayName('Reader')).resolves.toEqual({
+      ok: false,
+      error: 'taken',
+    });
   });
 });

@@ -23,6 +23,7 @@ type CandidateVoteRow = {
   language: string;
   text: string;
   author_id: string;
+  author_name: string;
   upvotes: number | null;
   downvotes: number | null;
   my_vote: number | null;
@@ -64,6 +65,7 @@ function toCandidate(
     downvotes,
     score: wilsonLowerBound(upvotes, downvotes),
     authorId: row.author_id,
+    authorName: row.author_name,
     ...(signedIn
       ? {
           myVote: row.my_vote === 1 || row.my_vote === -1 ? row.my_vote : null,
@@ -113,6 +115,7 @@ export async function getTranslations(
        c.language,
        c.text,
        c.author_id,
+       COALESCE(au.display_name, au.username, c.author_id) AS author_name,
        SUM(
          CASE
            WHEN v.value = 1
@@ -133,6 +136,7 @@ export async function getTranslations(
        ) AS downvotes,
        MAX(CASE WHEN v.user_id = ? THEN v.value END) AS my_vote
      FROM candidates c
+     LEFT JOIN users au ON au.id = c.author_id
      LEFT JOIN votes v ON v.candidate_id = c.id
      LEFT JOIN users u ON u.id = v.user_id
      WHERE c.region_id = ? AND c.deleted_at IS NULL

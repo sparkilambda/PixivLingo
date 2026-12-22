@@ -7,12 +7,17 @@ let mockProvider: Promise<TranslationProvider> | undefined;
 let remoteProvider: RemoteProvider | undefined;
 
 async function loadMockProvider(): Promise<TranslationProvider> {
-  const { MockProvider, createStorageSubmissionStore, createStorageVoteStore } =
-    await import('./mock');
+  const {
+    MockProvider,
+    createStorageSubmissionStore,
+    createStorageVoteStore,
+    createStorageDisplayNameStore,
+  } = await import('./mock');
   return new MockProvider(
     undefined,
     createStorageSubmissionStore(),
     createStorageVoteStore(),
+    createStorageDisplayNameStore(),
   );
 }
 

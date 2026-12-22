@@ -14,6 +14,7 @@ import {
   isGetTranslationsRequest,
   isOpenProfileRequest,
   isRateRequest,
+  isSetDisplayNameRequest,
   isSubmitRequest,
 } from './messages';
 import { AuthClient } from './auth';
@@ -142,9 +143,23 @@ describe('profile messages', () => {
   it('treats getProfile and restrictUser as extension-page messages', () => {
     expect(isExtensionPageOnlyMessage({ type: 'getProfile' })).toBe(true);
     expect(isExtensionPageOnlyMessage({ type: 'restrictUser' })).toBe(true);
+    expect(isExtensionPageOnlyMessage({ type: 'setDisplayName' })).toBe(true);
     expect(isExtensionPageOnlyMessage({ type: 'authGetSession' })).toBe(true);
     expect(isExtensionPageOnlyMessage({ type: 'openProfile' })).toBe(false);
     expect(isExtensionPageOnlyMessage({ type: 'getRegions' })).toBe(false);
+  });
+
+  it('accepts setDisplayName with a string or null', () => {
+    expect(
+      isSetDisplayNameRequest({
+        type: 'setDisplayName',
+        displayName: 'Reader',
+      }),
+    ).toBe(true);
+    expect(
+      isSetDisplayNameRequest({ type: 'setDisplayName', displayName: null }),
+    ).toBe(true);
+    expect(isSetDisplayNameRequest({ type: 'setDisplayName' })).toBe(false);
   });
 });
 
@@ -351,6 +366,8 @@ describe('handleMessage', () => {
         Promise.resolve({ ok: false, error: 'unavailable' }),
       restrictUser: () => Promise.resolve({ ok: false, error: 'unavailable' }),
       getProfile: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      setDisplayName: () =>
+        Promise.resolve({ ok: false, error: 'unavailable' }),
       getKnowledge: () => Promise.resolve({ entries: [] }),
     };
 
@@ -472,6 +489,16 @@ describe('handleMessage', () => {
     ).toEqual({ ok: false, error: 'forbidden' });
   });
 
+  it('sets a mock display name through the provider', async () => {
+    const mock = new MockProvider();
+    expect(
+      await handleMessage(mock, {
+        type: 'setDisplayName',
+        displayName: 'Reader',
+      }),
+    ).toEqual({ ok: true, value: { displayName: 'Reader' } });
+  });
+
   it('returns the mock profile for the local user', async () => {
     const mock = new MockProvider();
     expect(
@@ -481,6 +508,7 @@ describe('handleMessage', () => {
       value: {
         id: 'you',
         username: 'you',
+        displayName: null,
         role: 'user',
         joinedAt: null,
         counts: { regions: 0, translations: 0 },

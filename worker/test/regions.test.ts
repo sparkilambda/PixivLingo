@@ -97,6 +97,7 @@ describe('regions API', () => {
       downvotes: 0,
       score: 0,
       authorId: 'author-a',
+      authorName: 'author-a',
     });
     expect(body[0]).not.toHaveProperty('authorRestriction');
   });

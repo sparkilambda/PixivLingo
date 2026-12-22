@@ -43,6 +43,7 @@ describe('lockedCandidateIds', () => {
             downvotes: 0,
             score: 0,
             authorId: 'user-1',
+            authorName: 'user-1',
           },
           {
             id: 'mock',
@@ -53,6 +54,7 @@ describe('lockedCandidateIds', () => {
             downvotes: 0,
             score: 0,
             authorId: MOCK_AUTHOR_ID,
+            authorName: MOCK_AUTHOR_ID,
           },
           {
             id: 'other',
@@ -63,6 +65,7 @@ describe('lockedCandidateIds', () => {
             downvotes: 0,
             score: 0,
             authorId: 'user-2',
+            authorName: 'user-2',
           },
         ],
       },

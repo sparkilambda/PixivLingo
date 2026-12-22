@@ -40,6 +40,7 @@ const customPost: FixturePost = {
       downvotes: 0,
       score: wilsonLowerBound(1, 0),
       authorId: 'author-custom',
+      authorName: 'author-custom',
     },
   ],
 };
@@ -405,6 +406,7 @@ describe('MockProvider', () => {
       value: {
         id: 'you',
         username: 'you',
+        displayName: null,
         role: 'user',
         joinedAt: null,
         counts: { regions: 1, translations: 1 },
@@ -438,6 +440,46 @@ describe('MockProvider', () => {
 
   it('returns empty knowledge', async () => {
     expect(await provider.getKnowledge()).toEqual({ entries: [] });
+  });
+
+  it('sets a mock display name and shows it on later reads', async () => {
+    const mock = new MockProvider();
+    await expect(mock.setDisplayName('  Reader ')).resolves.toEqual({
+      ok: true,
+      value: { displayName: 'Reader' },
+    });
+    await expect(mock.getProfile('you')).resolves.toMatchObject({
+      ok: true,
+      value: { displayName: 'Reader' },
+    });
+
+    const submitted = valueOf(
+      await mock.submit({
+        kind: 'translation',
+        illustId: '111',
+        regionId: '111-r1',
+        language: 'en',
+        text: 'Mine',
+        flags: [],
+      }),
+    );
+    const translations = valueOf(await mock.getTranslations('111', '111-r1'));
+    expect(
+      translations.find((candidate) => candidate.id === submitted.candidateId)
+        ?.authorName,
+    ).toBe('Reader');
+    expect(
+      translations.find((candidate) => candidate.id === '111-c-en')?.authorName,
+    ).toBe('author-a');
+
+    await expect(mock.setDisplayName('x')).resolves.toEqual({
+      ok: false,
+      error: 'invalid',
+    });
+    await expect(mock.setDisplayName(null)).resolves.toEqual({
+      ok: true,
+      value: { displayName: null },
+    });
   });
 
   it('serves an injected custom post', async () => {

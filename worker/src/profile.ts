@@ -14,6 +14,7 @@ export { PROFILE_ACTIVITY_LIMIT };
 type UserRow = {
   id: string;
   username: string;
+  display_name: string | null;
   role: string;
   created_at: string;
   timeout_until: string | null;
@@ -60,7 +61,7 @@ export async function getProfile(
   }
 
   const user = await env.DB.prepare(
-    `SELECT id, username, role, created_at, timeout_until, banned_at
+    `SELECT id, username, display_name, role, created_at, timeout_until, banned_at
      FROM users WHERE id = ?`,
   )
     .bind(userId)
@@ -122,6 +123,7 @@ export async function getProfile(
   const profile: UserProfile = {
     id: user.id,
     username: user.username,
+    displayName: user.display_name,
     role: parseRole(user.role),
     joinedAt: user.created_at,
     counts: {

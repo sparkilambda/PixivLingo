@@ -2,13 +2,16 @@ import { LOCK_WINDOW_MS } from './auth';
 import type { Env } from './env';
 import { nowIso } from './http';
 
-/** Delete expired sessions and sign-in failure rows that can no longer lock. */
+const DISPLAY_NAME_CHANGE_WINDOW_MS = 60 * 60 * 1000;
+
+/** Delete expired sessions, stale sign-in failures, and old display-name changes. */
 export async function cleanupExpired(
   env: Env,
   now = Date.now(),
 ): Promise<void> {
   const stamped = nowIso(now);
   const staleBefore = nowIso(now - LOCK_WINDOW_MS);
+  const changesBefore = nowIso(now - DISPLAY_NAME_CHANGE_WINDOW_MS);
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM sessions WHERE expires_at <= ?`).bind(stamped),
     env.DB.prepare(
@@ -16,5 +19,8 @@ export async function cleanupExpired(
        WHERE updated_at < ?
          AND (locked_until IS NULL OR locked_until <= ?)`,
     ).bind(staleBefore, stamped),
+    env.DB.prepare(`DELETE FROM display_name_changes WHERE at < ?`).bind(
+      changesBefore,
+    ),
   ]);
 }

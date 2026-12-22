@@ -1,4 +1,5 @@
 import { storage } from 'wxt/utils/storage';
+import { isLanguageCode, type LanguageCode } from './languages';
 import { wilsonLowerBound } from './ranking';
 import {
   ROLES,
@@ -9,13 +10,7 @@ import {
 
 export const MODES = ['translation', 'study', 'disabled'] as const;
 export type Mode = (typeof MODES)[number];
-
-export const LANGUAGES = [
-  { code: 'en', label: 'English' },
-  { code: 'es', label: 'Español' },
-  { code: 'pt', label: 'Português' },
-] as const;
-export type LanguageCode = (typeof LANGUAGES)[number]['code'];
+export type { LanguageCode };
 
 export type VoteValue = 1 | -1;
 export type Votes = Record<string, VoteValue>;
@@ -56,10 +51,6 @@ export const DEFAULT_MOCK_SUBMISSIONS: MockSubmissions = {
   regions: [],
   candidates: [],
 };
-
-function isLanguageCode(value: unknown): value is LanguageCode {
-  return LANGUAGES.some((language) => language.code === value);
-}
 
 export function parseMode(value: unknown): Mode {
   return MODES.includes(value as Mode) ? (value as Mode) : DEFAULT_MODE;

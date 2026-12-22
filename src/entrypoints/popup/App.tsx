@@ -6,8 +6,8 @@ import {
   signOutAuth,
   signUpAuth,
 } from '../../lib/messages';
+import { LANGUAGE_CODES, languageLabel } from '../../lib/languages';
 import {
-  LANGUAGES,
   MODES,
   accountDraftItem,
   debugOverlayItem,
@@ -42,10 +42,6 @@ const AUTH_ERRORS: Record<AuthErrorCode, string> = {
   unauthorized: 'Sign in again.',
   unavailable: 'Could not reach the sign-in server.',
 };
-
-function languageLabel(code: LanguageCode): string {
-  return LANGUAGES.find((language) => language.code === code)?.label ?? code;
-}
 
 export default function App() {
   const [mode, setMode] = useState<Mode | null>(null);
@@ -282,12 +278,12 @@ export default function App() {
       <fieldset className="mt-4">
         <legend className="text-sm font-medium">Languages</legend>
         <div className="mt-2 flex flex-col gap-1">
-          {LANGUAGES.map((option) => {
-            const checked = languages.includes(option.code);
+          {LANGUAGE_CODES.map((codeValue) => {
+            const checked = languages.includes(codeValue);
             const lastSelected = checked && languages.length === 1;
             return (
               <label
-                key={option.code}
+                key={codeValue}
                 className="flex items-center gap-2 text-sm"
               >
                 <input
@@ -295,10 +291,10 @@ export default function App() {
                   checked={checked}
                   disabled={lastSelected}
                   onChange={(event) => {
-                    toggleLanguage(option.code, event.target.checked);
+                    toggleLanguage(codeValue, event.target.checked);
                   }}
                 />
-                {option.label}
+                {languageLabel(codeValue)}
               </label>
             );
           })}

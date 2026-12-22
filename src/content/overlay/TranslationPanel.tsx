@@ -1,9 +1,5 @@
-import {
-  LANGUAGES,
-  type LanguageCode,
-  type VoteValue,
-  type Votes,
-} from '../../lib/storage';
+import { languageLabel } from '../../lib/languages';
+import type { LanguageCode, VoteValue, Votes } from '../../lib/storage';
 import {
   canDeleteCandidate,
   canDeleteRegion,
@@ -44,10 +40,6 @@ const DEFAULT_VIEWER: Viewer = {
   role: 'user',
   source: 'mock',
 };
-
-function languageLabel(code: string): string {
-  return LANGUAGES.find((language) => language.code === code)?.label ?? code;
-}
 
 function restrictionLabel(until: string): string {
   if (until === 'permanent') {

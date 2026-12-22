@@ -50,8 +50,8 @@ describe('App', () => {
     expect(radio('Disabled').checked).toBe(true);
     expect(languageCheckbox('English').checked).toBe(true);
     expect(languageCheckbox('English').disabled).toBe(true);
-    expect(languageCheckbox('Español').checked).toBe(false);
-    expect(languageCheckbox('Português').checked).toBe(false);
+    expect(languageCheckbox('español').checked).toBe(false);
+    expect(languageCheckbox('português').checked).toBe(false);
     expect(debugCheckbox().checked).toBe(false);
   });
 
@@ -59,7 +59,7 @@ describe('App', () => {
     render(<App />);
 
     fireEvent.click(await screen.findByRole('radio', { name: 'Study' }));
-    fireEvent.click(languageCheckbox('Português'));
+    fireEvent.click(languageCheckbox('português'));
 
     await vi.waitFor(async () => {
       expect(await modeItem.getValue()).toBe('study');
@@ -80,8 +80,8 @@ describe('App', () => {
   it('reorders languages with the move buttons', async () => {
     render(<App />);
 
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Português' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Move Português up' }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'português' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move português up' }));
 
     await vi.waitFor(async () => {
       expect(await languagesItem.getValue()).toEqual(['pt', 'en']);
@@ -109,8 +109,8 @@ describe('App', () => {
     await screen.findByRole('radio', { name: 'Translation' });
     expect(radio('Translation').checked).toBe(true);
     expect(languageCheckbox('English').checked).toBe(false);
-    expect(languageCheckbox('Español').checked).toBe(true);
-    expect(languageCheckbox('Português').checked).toBe(true);
+    expect(languageCheckbox('español').checked).toBe(true);
+    expect(languageCheckbox('português').checked).toBe(true);
     expect(debugCheckbox().checked).toBe(true);
 
     unmount();
@@ -118,8 +118,8 @@ describe('App', () => {
 
     await screen.findByRole('radio', { name: 'Translation' });
     expect(radio('Translation').checked).toBe(true);
-    expect(languageCheckbox('Español').checked).toBe(true);
-    expect(languageCheckbox('Português').checked).toBe(true);
+    expect(languageCheckbox('español').checked).toBe(true);
+    expect(languageCheckbox('português').checked).toBe(true);
     expect(debugCheckbox().checked).toBe(true);
   });
 

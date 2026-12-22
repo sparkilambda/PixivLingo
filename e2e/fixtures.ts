@@ -113,8 +113,8 @@ export async function setDebugOverlay(
 
 const LANGUAGE_LABELS = {
   en: 'English',
-  es: 'Español',
-  pt: 'Português',
+  es: 'español',
+  pt: 'português',
 } as const;
 
 export async function setLanguages(

@@ -316,6 +316,7 @@ export function Overlay({
           kind="region"
           box={pendingBox}
           defaultLanguage={defaultLanguage}
+          preferredLanguages={languages}
           error={submitError}
           submitting={submitting}
           onSubmit={onSubmit}
@@ -327,6 +328,7 @@ export function Overlay({
           kind="translation"
           box={opened.box}
           defaultLanguage={defaultLanguage}
+          preferredLanguages={languages}
           error={submitError}
           submitting={submitting}
           onSubmit={onSubmit}

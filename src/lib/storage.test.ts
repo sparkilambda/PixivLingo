@@ -102,6 +102,12 @@ describe('settings storage', () => {
     expect(await getLanguages()).toEqual(['pt', 'es', 'en']);
   });
 
+  it('keeps a catalogue language that was not in the old fixed list', async () => {
+    await storage.setItem('local:preferredLanguages', ['fr', 'en']);
+
+    expect(await getLanguages()).toEqual(['fr', 'en']);
+  });
+
   it('reads an empty language list as English', async () => {
     await storage.setItem('local:preferredLanguages', []);
 

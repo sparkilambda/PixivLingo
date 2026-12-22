@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { LANGUAGES, type LanguageCode } from '../../lib/storage';
+import { languageLabel } from '../../lib/languages';
+import type { LanguageCode } from '../../lib/storage';
 import { bankDisplays, wordOrderGame } from '../../lib/study/wordOrder';
 import { pickCandidate } from '../../lib/translation';
 import type { TranslationCandidate } from '../../lib/types';
@@ -13,10 +14,6 @@ export type StudyPanelProps = {
   onClose: () => void;
   onAddTranslation?: () => void;
 };
-
-function languageLabel(code: string): string {
-  return LANGUAGES.find((language) => language.code === code)?.label ?? code;
-}
 
 export function StudyPanel({
   box,

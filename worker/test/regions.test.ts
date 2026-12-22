@@ -98,6 +98,7 @@ describe('regions API', () => {
       score: 0,
       authorId: 'author-a',
     });
+    expect(body[0]).not.toHaveProperty('authorRestriction');
   });
 
   it('returns 404 for an unknown region', async () => {

@@ -1,6 +1,7 @@
 import type { AuthResult } from '../auth';
 import type {
   ModerationResponse,
+  ProfileResponse,
   RateResponse,
   SubmitResponse,
 } from '../provider/types';
@@ -51,6 +52,16 @@ export type RestrictUserRequest = {
   kind: RestrictionKind | null;
 };
 
+export type GetProfileRequest = {
+  type: 'getProfile';
+  userId: string;
+};
+
+export type OpenProfileRequest = {
+  type: 'openProfile';
+  userId: string;
+};
+
 export type AuthSignInRequest = {
   type: 'authSignIn';
   username: string;
@@ -79,7 +90,8 @@ export type ProviderRequest =
   | SubmitRequest
   | DeleteRegionRequest
   | DeleteCandidateRequest
-  | RestrictUserRequest;
+  | RestrictUserRequest
+  | GetProfileRequest;
 
 export type AuthRequest =
   | AuthSignInRequest
@@ -102,6 +114,7 @@ export type ProviderResponse =
   | SubmitResponse
   | RateResponse
   | ModerationResponse
+  | ProfileResponse
   | undefined;
 
 export type AuthResponse =
@@ -111,4 +124,9 @@ export type AuthResponse =
   | null
   | undefined;
 
-export type { ModerationResponse, RateResponse, SubmitResponse };
+export type {
+  ModerationResponse,
+  ProfileResponse,
+  RateResponse,
+  SubmitResponse,
+};

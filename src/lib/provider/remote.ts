@@ -1,7 +1,9 @@
 import { apiFetch } from '../api';
 import { isRecord, parseNormalizedBox } from '../guards';
+import { parseUserProfile } from '../profile';
 import type {
   ModerationErrorCode,
+  ProfileErrorCode,
   RestrictionKind,
   SubmitResult,
   TextRegion,
@@ -11,6 +13,7 @@ import type {
 } from '../types';
 import type {
   ModerationResponse,
+  ProfileResponse,
   RateResponse,
   ReadResult,
   SubmitResponse,
@@ -39,13 +42,6 @@ function isTextRegion(value: unknown): value is TextRegion {
   );
 }
 
-function isAuthorRestriction(value: unknown): boolean {
-  if (value === undefined || value === null) {
-    return true;
-  }
-  return isRecord(value) && typeof value.until === 'string';
-}
-
 function isCandidate(value: unknown): value is TranslationCandidate {
   if (!isRecord(value)) {
     return false;
@@ -63,9 +59,21 @@ function isCandidate(value: unknown): value is TranslationCandidate {
     (value.myVote === undefined ||
       value.myVote === null ||
       value.myVote === 1 ||
-      value.myVote === -1) &&
-    isAuthorRestriction(value.authorRestriction)
+      value.myVote === -1)
   );
+}
+
+function profileErrorFromStatus(status: number): ProfileErrorCode {
+  if (status === 401) {
+    return 'unauthorized';
+  }
+  if (status === 403) {
+    return 'forbidden';
+  }
+  if (status === 404) {
+    return 'not_found';
+  }
+  return 'unavailable';
 }
 
 function moderationErrorFromStatus(status: number): ModerationErrorCode {
@@ -323,6 +331,42 @@ export class RemoteProvider implements TranslationProvider {
       return this.moderate(path, 'DELETE');
     }
     return this.moderate(path, 'PUT', { kind });
+  }
+
+  async getProfile(userId: string): Promise<ProfileResponse> {
+    const token = await this.getToken();
+    if (!token) {
+      return { ok: false, error: 'unauthorized' };
+    }
+
+    let response: Response;
+    try {
+      response = await this.fetchImpl(
+        `${this.baseUrl}/v1/users/${encodeURIComponent(userId)}/profile`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
+
+    if (!response.ok) {
+      return { ok: false, error: profileErrorFromStatus(response.status) };
+    }
+
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
+
+    const profile = parseUserProfile(payload);
+    if (!profile) {
+      return { ok: false, error: 'unavailable' };
+    }
+    return { ok: true, value: profile };
   }
 
   getKnowledge(): Promise<UserKnowledge> {

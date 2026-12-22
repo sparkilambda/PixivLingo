@@ -1,5 +1,4 @@
 import type { LanguageCode, VoteValue } from '../lib/storage';
-import type { RestrictionKind } from '../lib/types';
 import { layoutRegions } from './geometry';
 import { isDrawing, openRegionId, overlayDraft } from './interaction';
 import type { DrawnRegion } from './overlay/DrawLayer';
@@ -21,11 +20,7 @@ export type OverlayHandlers = {
   onSubmit: (values: SubmitFormValues) => void;
   onDeleteRegion: (regionId: string) => void;
   onDeleteCandidate: (candidateId: string) => void;
-  onRestrictUser: (
-    userId: string,
-    kind: RestrictionKind | null,
-    candidateId: string,
-  ) => void;
+  onOpenProfile: (userId: string) => void;
 };
 
 export function toOverlayProps(

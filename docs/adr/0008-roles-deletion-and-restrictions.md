@@ -48,3 +48,11 @@ Step 12 lets authors remove their own submissions and lets moderators remove any
 - Stacking a time-out and a ban was rejected because one active restriction is enough for the submit check and the Lift button.
 - Restricting voting in this step was rejected because the roadmap leaves that as a follow-up.
 - Letting Mock time out or ban users was rejected because moderator actions are remote only.
+
+## Addendum (2026-12-22)
+
+Step 21 adds an unlisted extension page, `profile.html`. `GET /v1/users/:id/profile` requires a signed-in caller. The handler returns `403 forbidden` unless the caller is that user or a moderator, and it checks that rule before looking the user up, so a regular user cannot probe for ids. An unknown id requested by a moderator returns 404. The response has the username, role, join date, counts of undeleted regions and translations, the current restriction, and up to 20 recent activity items that link to artworks. It does not include the email address. Soft-deleted rows, and translations whose region is deleted, are omitted.
+
+Time out, ban, and lift move from the Translation panel to the profile. The profile shows the current restriction. Moderator controls appear only when the viewer is a moderator, the profile is not their own, and the target is not a moderator. Translation reads no longer return `authorRestriction`. For a moderator, the author name on a candidate opens that user's profile. Study still has no delete or moderator actions.
+
+`getProfile` and `restrictUser` messages are accepted only from extension pages. The profile page opens in a tab, so the sender check uses the extension URL and does not require `sender.tab` to be undefined. Mock builds serve a profile for the local user `you` from `local:mockSubmissions`. Mock `restrictUser` still returns `unsupported`.

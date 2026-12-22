@@ -4,9 +4,11 @@ import { isRecord, oneOf, parseRole } from '../guards';
 import type { PublicSession, VoteValue } from '../storage';
 import {
   MODERATION_ERROR_CODES,
+  PROFILE_ERROR_CODES,
   RATE_ERROR_CODES,
   SUBMIT_ERROR_CODES,
   type ModerationErrorCode,
+  type ProfileErrorCode,
   type RateErrorCode,
   type RestrictionKind,
   type SubmitErrorCode,
@@ -14,6 +16,7 @@ import {
   type TranslationCandidate,
   type TranslationDraft,
 } from '../types';
+import { parseUserProfile } from '../profile';
 import type {
   AuthGetSessionRequest,
   AuthSignInRequest,
@@ -21,9 +24,12 @@ import type {
   AuthSignUpRequest,
   DeleteCandidateRequest,
   DeleteRegionRequest,
+  GetProfileRequest,
   GetRegionsRequest,
   GetTranslationsRequest,
   ModerationResponse,
+  OpenProfileRequest,
+  ProfileResponse,
   RateRequest,
   RateResponse,
   RegionsResponse,
@@ -224,6 +230,50 @@ export async function sendDeleteCandidate(
     return parseModerationResponse(response);
   } catch {
     return { ok: false, error: 'unavailable' };
+  }
+}
+
+function isProfileErrorCode(value: unknown): value is ProfileErrorCode {
+  return oneOf(PROFILE_ERROR_CODES, value);
+}
+
+function parseProfileResponse(value: unknown): ProfileResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return {
+      ok: false,
+      error: isProfileErrorCode(value.error) ? value.error : 'unavailable',
+    };
+  }
+  const profile = parseUserProfile(value.value);
+  if (!profile) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: profile };
+}
+
+export async function requestProfile(userId: string): Promise<ProfileResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'getProfile',
+      userId,
+    } satisfies GetProfileRequest);
+    return parseProfileResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function sendOpenProfile(userId: string): Promise<void> {
+  try {
+    await browser.runtime.sendMessage({
+      type: 'openProfile',
+      userId,
+    } satisfies OpenProfileRequest);
+  } catch {
+    // The overlay keeps the panel open if the tab cannot be created.
   }
 }
 

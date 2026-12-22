@@ -1,0 +1,81 @@
+@import 'tailwindcss';
+@import '../../styles/theme.css';
+@import '../../styles/components.css';
+
+body {
+  margin: 0;
+  background: var(--pl-color-surface);
+  color: var(--pl-color-text);
+  font: var(--pl-font);
+}
+
+.profile-page {
+  box-sizing: border-box;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--pl-space-4);
+}
+
+.profile-page h1 {
+  margin: 0 0 var(--pl-space-3);
+  font: var(--pl-font-lg);
+}
+
+.profile-meta {
+  margin: 0 0 var(--pl-space-2);
+  color: var(--pl-color-text-muted);
+}
+
+.profile-counts {
+  display: flex;
+  gap: var(--pl-space-4);
+  margin: var(--pl-space-3) 0;
+}
+
+.profile-restriction {
+  margin: var(--pl-space-3) 0;
+  color: var(--pl-color-danger);
+}
+
+.profile-activity {
+  margin: var(--pl-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-activity li {
+  margin: 0 0 var(--pl-space-2);
+  padding: var(--pl-space-3);
+  border: 1px solid var(--pl-color-border);
+  border-radius: var(--pl-radius-md);
+  background: var(--pl-color-surface-raised);
+}
+
+.profile-activity-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pl-space-2);
+  margin-bottom: var(--pl-space-2);
+}
+
+.profile-activity-text {
+  margin: 0 0 var(--pl-space-2);
+  white-space: pre-wrap;
+}
+
+.profile-activity a {
+  color: var(--pl-color-accent);
+}
+
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pl-space-2);
+  margin-top: var(--pl-space-3);
+}
+
+.profile-error {
+  margin: var(--pl-space-2) 0 0;
+  color: var(--pl-color-danger);
+}

@@ -1,5 +1,6 @@
 import type {
   ModerationErrorCode,
+  ProfileErrorCode,
   RateErrorCode,
   RateResult,
   RestrictionKind,
@@ -10,6 +11,7 @@ import type {
   TranslationCandidate,
   TranslationDraft,
   UserKnowledge,
+  UserProfile,
 } from '../types';
 
 export type ReadResult<T> = Result<T, 'unavailable'>;
@@ -22,6 +24,8 @@ export type RateResponse = Result<RateResult, RateErrorCode>;
 
 export type ModerationResponse =
   { ok: true } | { ok: false; error: ModerationErrorCode };
+
+export type ProfileResponse = Result<UserProfile, ProfileErrorCode>;
 
 /**
  * Source of regions, translations, ratings, and knowledge.
@@ -41,5 +45,6 @@ export interface TranslationProvider {
     userId: string,
     kind: RestrictionKind | null,
   ): Promise<ModerationResponse>;
+  getProfile(userId: string): Promise<ProfileResponse>;
   getKnowledge(): Promise<UserKnowledge>;
 }

@@ -4,6 +4,7 @@ import type { ResolvedSession } from './auth';
 import { corsPreflight, withCors } from './cors';
 import type { Env } from './env';
 import { error, isNumericId, methodNotAllowed } from './http';
+import { getProfile } from './profile';
 import { getRegions, getTranslations } from './regions';
 import {
   deleteCandidate,
@@ -137,6 +138,18 @@ const ROUTES: Route[] = [
         return regionId;
       }
       return deleteRegion(env, regionId, signedIn(user));
+    },
+  },
+  {
+    method: 'GET',
+    pattern: /^\/v1\/users\/([^/]+)\/profile$/,
+    auth: 'user',
+    handle: ({ env, params, user }) => {
+      const userId = requireParam(params[0]);
+      if (userId instanceof Response) {
+        return userId;
+      }
+      return getProfile(env, userId, signedIn(user));
     },
   },
   {

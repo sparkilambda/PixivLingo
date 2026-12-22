@@ -11,6 +11,8 @@ const MASTER_P1 =
   'https://i.pximg.net/img-master/img/2024/01/15/12/34/56/111_p1_master1200.jpg';
 const ORIGINAL_P0 =
   'https://i.pximg.net/img-original/img/2024/01/15/12/34/56/111_p0.png';
+const MASTER_P2 =
+  'https://i.pximg.net/img-master/img/2024/01/15/12/34/56/111_p2_master1200.jpg';
 
 describe('parseArtworkUrl', () => {
   it('reads the id from an artwork URL without a language prefix', () => {
@@ -156,5 +158,23 @@ describe('collectArtworkImages', () => {
     expect(images).toHaveLength(1);
     expect(images[0]?.pageIndex).toBe(0);
     expect(images[0]?.element.getAttribute('src')).toBe(hashed);
+  });
+
+  it('prefers the later copy of a page when the manga reader duplicates it', () => {
+    document.body.innerHTML = `
+      <figure><img id="original-p0" src="${MASTER_P0}" /></figure>
+      <div id="reader">
+        <img id="reader-p0" src="${MASTER_P0}" />
+        <img id="reader-p1" src="${MASTER_P1}" />
+        <img id="reader-p2" src="${MASTER_P2}" />
+      </div>
+    `;
+
+    const images = collectArtworkImages(document, '111');
+
+    expect(images.map((image) => image.pageIndex)).toEqual([0, 1, 2]);
+    expect(images[0]?.element).toBe(document.getElementById('reader-p0'));
+    expect(images[1]?.element).toBe(document.getElementById('reader-p1'));
+    expect(images[2]?.element).toBe(document.getElementById('reader-p2'));
   });
 });

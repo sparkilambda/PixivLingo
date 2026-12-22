@@ -6,6 +6,7 @@ import { modeItem } from '../lib/storage';
 import { startContent } from './index';
 import { ILLUST_ATTRIBUTE, PAGES_ATTRIBUTE } from './markers';
 import { MODE_ATTRIBUTE } from './mode';
+import { OVERLAY_Z_INDEX } from './overlay/mount';
 
 const MASTER_P0 =
   'https://i.pximg.net/img-master/img/2024/01/15/12/34/56/111_p0_master1200.jpg';
@@ -126,6 +127,23 @@ describe('content script artwork markers', () => {
 
     expect(document.documentElement.getAttribute(ILLUST_ATTRIBUTE)).toBe('111');
     expect(document.documentElement.getAttribute(PAGES_ATTRIBUTE)).toBe('1');
+  });
+
+  it('keeps the overlay host above a fixed page layer', async () => {
+    await modeItem.setValue('translation');
+    await startContent(ctx);
+
+    const host = await vi.waitFor(() => {
+      const node = document.querySelector('pixiv-lingo-overlay');
+      expect(node).toBeTruthy();
+      return node;
+    });
+    if (!(host instanceof HTMLElement)) {
+      throw new Error('missing overlay host');
+    }
+
+    expect(getComputedStyle(host).zIndex).toBe(String(OVERLAY_Z_INDEX));
+    expect(getComputedStyle(host).position).toBe('relative');
   });
 
   it('keeps the next artwork regions after a late response from the previous one', async () => {

@@ -136,6 +136,42 @@ describe('page detector', () => {
     });
   });
 
+  it('rebinds page 0 when the manga reader opens and closes', async () => {
+    setUrl('https://www.pixiv.net/en/artworks/111');
+    const original = document.createElement('img');
+    original.src = MASTER_P0;
+    document.body.append(original);
+
+    stop();
+    detections = [];
+    stop = startPageDetector(ctx, (detection) => {
+      detections.push(detection);
+    });
+    expect(detections.at(-1)?.images[0]?.element).toBe(original);
+
+    const reader = document.createElement('div');
+    const readerP0 = document.createElement('img');
+    readerP0.src = MASTER_P0;
+    const readerP1 = document.createElement('img');
+    readerP1.src = MASTER_P1;
+    reader.append(readerP0, readerP1);
+    document.body.append(reader);
+
+    await vi.waitFor(() => {
+      expect(detections.at(-1)?.images.map((item) => item.pageIndex)).toEqual([
+        0, 1,
+      ]);
+      expect(detections.at(-1)?.images[0]?.element).toBe(readerP0);
+    });
+
+    reader.remove();
+
+    await vi.waitFor(() => {
+      expect(detections.at(-1)?.images).toHaveLength(1);
+      expect(detections.at(-1)?.images[0]?.element).toBe(original);
+    });
+  });
+
   it('does not rescan images when the poll sees the same URL', async () => {
     setUrl('https://www.pixiv.net/en/artworks/111');
     const first = document.createElement('img');

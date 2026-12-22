@@ -90,12 +90,13 @@ export function collectArtworkImages(
     if (!parsed || parsed.illustId !== illustId) {
       continue;
     }
-    if (!byPage.has(parsed.pageIndex)) {
-      byPage.set(parsed.pageIndex, {
-        element,
-        pageIndex: parsed.pageIndex,
-      });
-    }
+    // Guess: Pixiv's manga reader mounts after the original viewer and covers
+    // it, leaving a second copy of page 0 in the DOM. The later copy is the
+    // visible one.
+    byPage.set(parsed.pageIndex, {
+      element,
+      pageIndex: parsed.pageIndex,
+    });
   }
 
   return [...byPage.values()].sort((a, b) => a.pageIndex - b.pageIndex);

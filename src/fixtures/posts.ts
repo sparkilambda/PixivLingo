@@ -1,10 +1,14 @@
 import { wilsonLowerBound } from '../lib/ranking.ts';
 import type { TextRegion, TranslationCandidate } from '../lib/types.ts';
 
+/** Present in mock bundles so a production scan can prove fixtures were dropped. */
+export const FIXTURE_MARKER = 'pixiv-lingo-fixture-marker';
+
 /** One mock artwork: normalized regions plus every translation candidate. */
 export type FixturePost = {
   illustId: string;
   pageCount: number;
+  marker: typeof FIXTURE_MARKER;
   regions: TextRegion[];
   candidates: TranslationCandidate[];
 };
@@ -34,6 +38,7 @@ function candidate(
 const post111: FixturePost = {
   illustId: '111',
   pageCount: 1,
+  marker: FIXTURE_MARKER,
   regions: [
     {
       id: '111-r1',
@@ -74,6 +79,7 @@ const post111: FixturePost = {
 const post333: FixturePost = {
   illustId: '333',
   pageCount: 3,
+  marker: FIXTURE_MARKER,
   regions: [
     {
       id: '333-r1',
@@ -145,6 +151,7 @@ const post333: FixturePost = {
 const post127177883: FixturePost = {
   illustId: '127177883',
   pageCount: 2,
+  marker: FIXTURE_MARKER,
   regions: [
     {
       id: '127177883-r1',

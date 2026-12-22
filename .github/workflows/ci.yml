@@ -25,7 +25,12 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+        env:
+          WXT_API_BASE_URL: ${{ vars.WXT_API_BASE_URL }}
       - run: pnpm build:firefox
+        env:
+          WXT_API_BASE_URL: ${{ vars.WXT_API_BASE_URL }}
+      - run: pnpm check:bundle
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FixturePost } from '../../fixtures/posts';
+import { FIXTURE_MARKER, type FixturePost } from '../../fixtures/posts';
 import { wilsonLowerBound } from '../ranking';
 import type { TranslationDraft } from '../types';
 import {
@@ -20,6 +20,7 @@ const missingDraft: TranslationDraft = {
 const customPost: FixturePost = {
   illustId: 'custom',
   pageCount: 1,
+  marker: FIXTURE_MARKER,
   regions: [
     {
       id: 'custom-r1',

@@ -1,4 +1,4 @@
-import { findUser } from './auth';
+import type { SessionUser } from './auth';
 import type { Env } from './env';
 import { json } from './http';
 import { restrictionUntil } from './moderation';
@@ -106,10 +106,10 @@ export async function getRegions(
 }
 
 export async function getTranslations(
-  request: Request,
   env: Env,
   illustId: string,
   regionId: string,
+  user: SessionUser | null,
 ): Promise<Response> {
   const region = await env.DB.prepare(
     `SELECT id FROM regions
@@ -122,7 +122,6 @@ export async function getTranslations(
     return json([]);
   }
 
-  const user = await findUser(request, env);
   const cutoff = eligibleCutoff();
   const result = await env.DB.prepare(
     `SELECT

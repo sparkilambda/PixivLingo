@@ -1,4 +1,5 @@
-import { getSession, signIn, signOut, signUp } from './auth';
+import { findUser, getSession, signIn, signOut, signUp } from './auth';
+import type { ResolvedSession, SessionUser } from './auth';
 import { corsPreflight, withCors } from './cors';
 import type { Env } from './env';
 import { error, isNumericId, methodNotAllowed } from './http';
@@ -12,13 +13,204 @@ import {
 import { createRegion, createTranslation } from './submissions';
 import { clearVote, putVote } from './votes';
 
-const REGIONS_PATH = /^\/v1\/illusts\/([^/]+)\/regions$/;
-const TRANSLATIONS_PATH =
-  /^\/v1\/illusts\/([^/]+)\/regions\/([^/]+)\/translations$/;
-const VOTE_PATH = /^\/v1\/candidates\/([^/]+)\/vote$/;
-const CANDIDATE_PATH = /^\/v1\/candidates\/([^/]+)$/;
-const REGION_PATH = /^\/v1\/regions\/([^/]+)$/;
-const RESTRICTION_PATH = /^\/v1\/users\/([^/]+)\/restriction$/;
+type AuthMode = 'none' | 'user' | 'moderator';
+
+type RouteContext = {
+  request: Request;
+  env: Env;
+  params: string[];
+  user: SessionUser | null;
+};
+
+type Route = {
+  method: string;
+  pattern: RegExp;
+  auth: AuthMode;
+  readsUser?: boolean;
+  handle: (context: RouteContext) => Promise<Response> | Response;
+};
+
+function requireParam(value: string | undefined): string | Response {
+  if (!value) {
+    return error('not_found', 404);
+  }
+  return value;
+}
+
+function requireIllustId(value: string | undefined): string | Response {
+  const illustId = value ?? '';
+  if (!isNumericId(illustId)) {
+    return error('invalid_illust_id', 400);
+  }
+  return illustId;
+}
+
+function signedIn(user: SessionUser | null): SessionUser {
+  if (!user) {
+    throw new Error('route required a signed-in user');
+  }
+  return user;
+}
+
+const ROUTES: Route[] = [
+  {
+    method: 'GET',
+    pattern: /^\/health$/,
+    auth: 'none',
+    handle: () => Response.json({ ok: true }),
+  },
+  {
+    method: 'GET',
+    pattern: /^\/v1\/illusts\/([^/]+)\/regions$/,
+    auth: 'none',
+    handle: ({ env, params }) => {
+      const illustId = requireIllustId(params[0]);
+      if (illustId instanceof Response) {
+        return illustId;
+      }
+      return getRegions(env, illustId);
+    },
+  },
+  {
+    method: 'POST',
+    pattern: /^\/v1\/illusts\/([^/]+)\/regions$/,
+    auth: 'user',
+    handle: ({ request, env, params, user }) => {
+      const illustId = requireIllustId(params[0]);
+      if (illustId instanceof Response) {
+        return illustId;
+      }
+      return createRegion(request, env, illustId, signedIn(user));
+    },
+  },
+  {
+    method: 'GET',
+    pattern: /^\/v1\/illusts\/([^/]+)\/regions\/([^/]+)\/translations$/,
+    auth: 'none',
+    readsUser: true,
+    handle: ({ env, params, user }) => {
+      const illustId = requireIllustId(params[0]);
+      if (illustId instanceof Response) {
+        return illustId;
+      }
+      return getTranslations(env, illustId, params[1] ?? '', user);
+    },
+  },
+  {
+    method: 'POST',
+    pattern: /^\/v1\/illusts\/([^/]+)\/regions\/([^/]+)\/translations$/,
+    auth: 'user',
+    handle: ({ request, env, params, user }) => {
+      const illustId = requireIllustId(params[0]);
+      if (illustId instanceof Response) {
+        return illustId;
+      }
+      return createTranslation(
+        request,
+        env,
+        illustId,
+        params[1] ?? '',
+        signedIn(user),
+      );
+    },
+  },
+  {
+    method: 'DELETE',
+    pattern: /^\/v1\/candidates\/([^/]+)$/,
+    auth: 'user',
+    handle: ({ env, params, user }) => {
+      const candidateId = requireParam(params[0]);
+      if (candidateId instanceof Response) {
+        return candidateId;
+      }
+      return deleteCandidate(env, candidateId, signedIn(user));
+    },
+  },
+  {
+    method: 'DELETE',
+    pattern: /^\/v1\/regions\/([^/]+)$/,
+    auth: 'user',
+    handle: ({ env, params, user }) => {
+      const regionId = requireParam(params[0]);
+      if (regionId instanceof Response) {
+        return regionId;
+      }
+      return deleteRegion(env, regionId, signedIn(user));
+    },
+  },
+  {
+    method: 'PUT',
+    pattern: /^\/v1\/users\/([^/]+)\/restriction$/,
+    auth: 'moderator',
+    handle: ({ request, env, params, user }) => {
+      const userId = requireParam(params[0]);
+      if (userId instanceof Response) {
+        return userId;
+      }
+      return putRestriction(request, env, userId, signedIn(user));
+    },
+  },
+  {
+    method: 'DELETE',
+    pattern: /^\/v1\/users\/([^/]+)\/restriction$/,
+    auth: 'moderator',
+    handle: ({ env, params, user }) => {
+      const userId = requireParam(params[0]);
+      if (userId instanceof Response) {
+        return userId;
+      }
+      return liftRestriction(env, userId, signedIn(user));
+    },
+  },
+  {
+    method: 'PUT',
+    pattern: /^\/v1\/candidates\/([^/]+)\/vote$/,
+    auth: 'user',
+    handle: ({ request, env, params, user }) => {
+      const candidateId = requireParam(params[0]);
+      if (candidateId instanceof Response) {
+        return candidateId;
+      }
+      return putVote(request, env, candidateId, signedIn(user));
+    },
+  },
+  {
+    method: 'DELETE',
+    pattern: /^\/v1\/candidates\/([^/]+)\/vote$/,
+    auth: 'user',
+    handle: ({ env, params, user }) => {
+      const candidateId = requireParam(params[0]);
+      if (candidateId instanceof Response) {
+        return candidateId;
+      }
+      return clearVote(env, candidateId, signedIn(user));
+    },
+  },
+  {
+    method: 'POST',
+    pattern: /^\/v1\/auth\/sign-up$/,
+    auth: 'none',
+    handle: ({ request, env }) => signUp(request, env),
+  },
+  {
+    method: 'POST',
+    pattern: /^\/v1\/auth\/sign-in$/,
+    auth: 'none',
+    handle: ({ request, env }) => signIn(request, env),
+  },
+  {
+    method: 'GET',
+    pattern: /^\/v1\/auth\/session$/,
+    auth: 'user',
+    handle: ({ user }) => getSession(signedIn(user)),
+  },
+  {
+    method: 'POST',
+    pattern: /^\/v1\/auth\/sign-out$/,
+    auth: 'none',
+    handle: ({ request, env }) => signOut(request, env),
+  },
+];
 
 export async function handleRequest(
   request: Request,
@@ -42,127 +234,39 @@ async function routeRequest(request: Request, env: Env): Promise<Response> {
     return corsPreflight();
   }
 
-  if (pathname === '/health') {
-    if (request.method !== 'GET') {
-      return methodNotAllowed();
-    }
-    return Response.json({ ok: true });
+  const pathMatches = ROUTES.flatMap((route) => {
+    const match = route.pattern.exec(pathname);
+    return match ? [{ route, match }] : [];
+  });
+  if (pathMatches.length === 0) {
+    return error('not_found', 404);
   }
 
-  const regionsMatch = REGIONS_PATH.exec(pathname);
-  if (regionsMatch) {
-    const illustId = decodeURIComponent(regionsMatch[1] ?? '');
-    if (!isNumericId(illustId)) {
-      return error('invalid_illust_id', 400);
-    }
-    if (request.method === 'GET') {
-      return getRegions(env, illustId);
-    }
-    if (request.method === 'POST') {
-      return createRegion(request, env, illustId);
-    }
+  const matched = pathMatches.find(
+    (entry) => entry.route.method === request.method,
+  );
+  if (!matched) {
     return methodNotAllowed();
   }
 
-  const translationsMatch = TRANSLATIONS_PATH.exec(pathname);
-  if (translationsMatch) {
-    const illustId = decodeURIComponent(translationsMatch[1] ?? '');
-    const regionId = decodeURIComponent(translationsMatch[2] ?? '');
-    if (!isNumericId(illustId)) {
-      return error('invalid_illust_id', 400);
+  const params = matched.match
+    .slice(1)
+    .map((value) => decodeURIComponent(value ?? ''));
+
+  let user: ResolvedSession | null = null;
+  if (matched.route.auth !== 'none' || matched.route.readsUser) {
+    user = await findUser(request, env);
+  }
+  if (matched.route.auth === 'user' || matched.route.auth === 'moderator') {
+    if (!user) {
+      return error('unauthorized', 401);
     }
-    if (request.method === 'GET') {
-      return getTranslations(request, env, illustId, regionId);
-    }
-    if (request.method === 'POST') {
-      return createTranslation(request, env, illustId, regionId);
-    }
-    return methodNotAllowed();
+  }
+  if (matched.route.auth === 'moderator' && user?.role !== 'moderator') {
+    return error('forbidden', 403);
   }
 
-  const candidateMatch = CANDIDATE_PATH.exec(pathname);
-  if (candidateMatch) {
-    const candidateId = decodeURIComponent(candidateMatch[1] ?? '');
-    if (!candidateId) {
-      return error('not_found', 404);
-    }
-    if (request.method === 'DELETE') {
-      return deleteCandidate(request, env, candidateId);
-    }
-    return methodNotAllowed();
-  }
-
-  const regionMatch = REGION_PATH.exec(pathname);
-  if (regionMatch) {
-    const regionId = decodeURIComponent(regionMatch[1] ?? '');
-    if (!regionId) {
-      return error('not_found', 404);
-    }
-    if (request.method === 'DELETE') {
-      return deleteRegion(request, env, regionId);
-    }
-    return methodNotAllowed();
-  }
-
-  const restrictionMatch = RESTRICTION_PATH.exec(pathname);
-  if (restrictionMatch) {
-    const userId = decodeURIComponent(restrictionMatch[1] ?? '');
-    if (!userId) {
-      return error('not_found', 404);
-    }
-    if (request.method === 'PUT') {
-      return putRestriction(request, env, userId);
-    }
-    if (request.method === 'DELETE') {
-      return liftRestriction(request, env, userId);
-    }
-    return methodNotAllowed();
-  }
-
-  const voteMatch = VOTE_PATH.exec(pathname);
-  if (voteMatch) {
-    const candidateId = decodeURIComponent(voteMatch[1] ?? '');
-    if (!candidateId) {
-      return error('not_found', 404);
-    }
-    if (request.method === 'PUT') {
-      return putVote(request, env, candidateId);
-    }
-    if (request.method === 'DELETE') {
-      return clearVote(request, env, candidateId);
-    }
-    return methodNotAllowed();
-  }
-
-  if (pathname === '/v1/auth/sign-up') {
-    if (request.method !== 'POST') {
-      return methodNotAllowed();
-    }
-    return signUp(request, env);
-  }
-
-  if (pathname === '/v1/auth/sign-in') {
-    if (request.method !== 'POST') {
-      return methodNotAllowed();
-    }
-    return signIn(request, env);
-  }
-
-  if (pathname === '/v1/auth/session') {
-    if (request.method !== 'GET') {
-      return methodNotAllowed();
-    }
-    return getSession(request, env);
-  }
-
-  if (pathname === '/v1/auth/sign-out') {
-    if (request.method !== 'POST') {
-      return methodNotAllowed();
-    }
-    return signOut(request, env);
-  }
-
-  return error('not_found', 404);
+  return matched.route.handle({ request, env, params, user });
 }
 
 export default {

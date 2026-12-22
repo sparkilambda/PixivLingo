@@ -1,6 +1,6 @@
 import { isRecord } from '../../src/lib/guards';
 import { RESTRICTION_KINDS, type RestrictionKind } from '../../src/lib/types';
-import { requireModerator, requireUser, type SessionUser } from './auth';
+import type { SessionUser } from './auth';
 import { randomId } from './crypto';
 import type { Env } from './env';
 import { empty, error, json, nowIso, readJsonBody } from './http';
@@ -93,15 +93,10 @@ async function writeWithAudit(
 }
 
 export async function deleteCandidate(
-  request: Request,
   env: Env,
   candidateId: string,
+  user: SessionUser,
 ): Promise<Response> {
-  const user = await requireUser(request, env);
-  if (user instanceof Response) {
-    return user;
-  }
-
   const candidate = await env.DB.prepare(
     `SELECT id, author_id FROM candidates
      WHERE id = ? AND deleted_at IS NULL`,
@@ -142,15 +137,10 @@ export async function deleteCandidate(
 }
 
 export async function deleteRegion(
-  request: Request,
   env: Env,
   regionId: string,
+  user: SessionUser,
 ): Promise<Response> {
-  const user = await requireUser(request, env);
-  if (user instanceof Response) {
-    return user;
-  }
-
   const region = await env.DB.prepare(
     `SELECT id, author_id FROM regions
      WHERE id = ? AND deleted_at IS NULL`,
@@ -238,12 +228,8 @@ export async function putRestriction(
   request: Request,
   env: Env,
   userId: string,
+  actor: SessionUser,
 ): Promise<Response> {
-  const actor = await requireModerator(request, env);
-  if (actor instanceof Response) {
-    return actor;
-  }
-
   const target = await loadRestrictionTarget(env, userId);
   if (!target) {
     return error('not_found', 404);
@@ -305,15 +291,10 @@ export async function putRestriction(
 }
 
 export async function liftRestriction(
-  request: Request,
   env: Env,
   userId: string,
+  actor: SessionUser,
 ): Promise<Response> {
-  const actor = await requireModerator(request, env);
-  if (actor instanceof Response) {
-    return actor;
-  }
-
   const target = await loadRestrictionTarget(env, userId);
   if (!target) {
     return error('not_found', 404);

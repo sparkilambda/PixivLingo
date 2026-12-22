@@ -39,11 +39,18 @@ type FailureRow = {
   updated_at: string;
 };
 
-type SessionRow = {
-  token_hash: string;
-  user_id: string;
+type SessionJoinRow = {
   expires_at: string;
+  id: string;
+  username: string | null;
+  email: string;
+  created_at: string;
+  role: string;
+  timeout_until: string | null;
+  banned_at: string | null;
 };
+
+export type ResolvedSession = SessionUser & { expiresAt: string };
 
 type UserCredentialRow = {
   id: string;
@@ -197,80 +204,63 @@ async function createSession(env: Env, user: AuthUser): Promise<Response> {
 export async function findUser(
   request: Request,
   env: Env,
-): Promise<SessionUser | null> {
+): Promise<ResolvedSession | null> {
   const token = bearerToken(request);
   if (!token) {
     return null;
   }
 
   const tokenHash = await sha256Hex(token);
-  const session = await env.DB.prepare(
-    `SELECT token_hash, user_id, expires_at FROM sessions WHERE token_hash = ?`,
+  const row = await env.DB.prepare(
+    `SELECT
+       s.expires_at,
+       u.id,
+       u.username,
+       u.email,
+       u.created_at,
+       u.role,
+       u.timeout_until,
+       u.banned_at
+     FROM sessions s
+     JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = ?`,
   )
     .bind(tokenHash)
-    .first<SessionRow>();
+    .first<SessionJoinRow>();
 
-  if (!session) {
+  if (!row) {
     return null;
   }
 
-  const expiresAt = Date.parse(session.expires_at);
+  const expiresAtMs = Date.parse(row.expires_at);
   const now = Date.now();
-  if (!Number.isFinite(expiresAt) || expiresAt <= now) {
+  if (!Number.isFinite(expiresAtMs) || expiresAtMs <= now) {
     await env.DB.prepare(`DELETE FROM sessions WHERE token_hash = ?`)
       .bind(tokenHash)
       .run();
     return null;
   }
 
-  if (expiresAt - now < SESSION_SLIDE_MS) {
+  let expiresAt = row.expires_at;
+  if (expiresAtMs - now < SESSION_SLIDE_MS) {
+    expiresAt = nowIso(now + SESSION_TTL_MS);
     await env.DB.prepare(
       `UPDATE sessions SET expires_at = ? WHERE token_hash = ?`,
     )
-      .bind(nowIso(now + SESSION_TTL_MS), tokenHash)
+      .bind(expiresAt, tokenHash)
       .run();
   }
 
-  const user = await env.DB.prepare(
-    `SELECT id, username, email, created_at, role, timeout_until, banned_at
-     FROM users WHERE id = ?`,
-  )
-    .bind(session.user_id)
-    .first<SessionUser>();
-
-  if (!user) {
-    return null;
-  }
-
   return {
-    ...user,
-    role: parseRole(user.role),
+    id: row.id,
+    username: row.username,
+    email: row.email,
+    created_at: row.created_at,
+    role: parseRole(row.role),
+    timeout_until: row.timeout_until,
+    banned_at: row.banned_at,
+    expiresAt,
   };
-}
-
-export async function requireUser(
-  request: Request,
-  env: Env,
-): Promise<SessionUser | Response> {
-  const user = await findUser(request, env);
-  if (!user) {
-    return error('unauthorized', 401);
-  }
-  return user;
-}
-
-export async function requireModerator(
-  request: Request,
-  env: Env,
-): Promise<SessionUser | Response> {
-  const user = await requireUser(request, env);
-  if (user instanceof Response) {
-    return user;
-  }
-  if (user.role !== 'moderator') {
-    return error('forbidden', 403);
-  }
-  return user;
 }
 
 export async function signUp(request: Request, env: Env): Promise<Response> {
@@ -377,14 +367,7 @@ export async function signIn(request: Request, env: Env): Promise<Response> {
   });
 }
 
-export async function getSession(
-  request: Request,
-  env: Env,
-): Promise<Response> {
-  const user = await requireUser(request, env);
-  if (user instanceof Response) {
-    return user;
-  }
+export function getSession(user: SessionUser): Response {
   return json({
     id: user.id,
     username: user.username,

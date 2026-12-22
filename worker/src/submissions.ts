@@ -1,7 +1,7 @@
 import { isRecord, parseNormalizedBox } from '../../src/lib/guards';
 import { isLanguageCode } from '../../src/lib/languages';
 import { MODERATION_FLAGS, type NormalizedBox } from '../../src/lib/types';
-import { requireUser } from './auth';
+import type { SessionUser } from './auth';
 import { randomId } from './crypto';
 import type { Env } from './env';
 import { error, json, nowIso, readJsonBody } from './http';
@@ -90,11 +90,8 @@ export async function createRegion(
   request: Request,
   env: Env,
   illustId: string,
+  user: SessionUser,
 ): Promise<Response> {
-  const user = await requireUser(request, env);
-  if (user instanceof Response) {
-    return user;
-  }
   const restrictedUntil = restrictionUntil(user);
   if (restrictedUntil) {
     return restrictedResponse(restrictedUntil);
@@ -148,11 +145,8 @@ export async function createTranslation(
   env: Env,
   illustId: string,
   regionId: string,
+  user: SessionUser,
 ): Promise<Response> {
-  const user = await requireUser(request, env);
-  if (user instanceof Response) {
-    return user;
-  }
   const restrictedUntil = restrictionUntil(user);
   if (restrictedUntil) {
     return restrictedResponse(restrictedUntil);

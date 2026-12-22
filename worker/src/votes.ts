@@ -1,5 +1,5 @@
 import { isRecord } from '../../src/lib/guards';
-import { requireUser } from './auth';
+import type { SessionUser } from './auth';
 import type { Env } from './env';
 import { empty, error, json, nowIso, readJsonBody } from './http';
 
@@ -67,12 +67,8 @@ export async function putVote(
   request: Request,
   env: Env,
   candidateId: string,
+  user: SessionUser,
 ): Promise<Response> {
-  const user = await requireUser(request, env);
-  if (user instanceof Response) {
-    return user;
-  }
-
   const candidate = await loadCandidate(env, candidateId);
   if (!candidate) {
     return error('not_found', 404);
@@ -108,15 +104,10 @@ export async function putVote(
 }
 
 export async function clearVote(
-  request: Request,
   env: Env,
   candidateId: string,
+  user: SessionUser,
 ): Promise<Response> {
-  const user = await requireUser(request, env);
-  if (user instanceof Response) {
-    return user;
-  }
-
   const candidate = await loadCandidate(env, candidateId);
   if (!candidate) {
     return error('not_found', 404);

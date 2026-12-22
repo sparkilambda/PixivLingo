@@ -5,7 +5,7 @@ export const PASSWORD_ITERATIONS = 100_000;
 const SALT_BYTES = 16;
 const KEY_BYTES = 32;
 const PREFIX = 'pbkdf2-sha256';
-const MIN_PASSWORD_LENGTH = 10;
+const MIN_PASSWORD_LENGTH = 6;
 const MAX_PASSWORD_LENGTH = 128;
 
 const encoder = new TextEncoder();

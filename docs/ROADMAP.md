@@ -209,7 +209,7 @@ Replace email one-time codes with username and password sign-in, as chosen in [A
 
 - A migration adds `users.username`: unique, case-insensitive, required, 3 to 32 characters of `[a-z0-9_]`. It adds a required `users.password_hash`. It deletes every existing account, because none of them can sign in, and it drops the `login_codes` table.
 - Email stays required, trimmed, lowercased, and unverified. It is unique. Sign-up returns `email_taken` when the address is already used. An unconfirmed address can be claimed by the first person who signs up with it. Confirmation stays a future enhancement. See [ADR 0010](adr/0010-password-sign-in.md).
-- Password hashing is PBKDF2-SHA256 through Web Crypto, with a per-user salt. The iteration count is stored with the hash. No new dependency. A password is 10 to 128 characters.
+- Password hashing is PBKDF2-SHA256 through Web Crypto, with a per-user salt. The iteration count is stored with the hash. No new dependency. A password is 6 to 128 characters. This account is not a high-value secret.
 - `POST /v1/auth/sign-up` takes `{ username, email, password }` and returns a session. `POST /v1/auth/sign-in` takes `{ username, password }`. Both replace `/v1/auth/code` and `/v1/auth/verify`.
 - Wrong credentials return a generic `invalid_credentials`. After 5 failed sign-ins, the username is locked for 15 minutes.
 - Sessions are unchanged. The session payload gains `username`.

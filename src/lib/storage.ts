@@ -32,6 +32,13 @@ export type Session = {
   role: Role;
 };
 
+export type AccountDraft = {
+  username: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+};
+
 export type MockSubmissions = {
   regions: TextRegion[];
   candidates: TranslationCandidate[];
@@ -44,6 +51,7 @@ export const DEFAULT_DEBUG_OVERLAY = false;
 export const DEFAULT_VOTES: Votes = {};
 export const DEFAULT_PROVIDER_SOURCE: ProviderSource = 'mock';
 export const DEFAULT_SESSION: Session | null = null;
+export const DEFAULT_ACCOUNT_DRAFT: AccountDraft | null = null;
 export const DEFAULT_MOCK_SUBMISSIONS: MockSubmissions = {
   regions: [],
   candidates: [],
@@ -87,6 +95,38 @@ export function parseProviderSource(value: unknown): ProviderSource {
   return PROVIDER_SOURCES.includes(value as ProviderSource)
     ? (value as ProviderSource)
     : DEFAULT_PROVIDER_SOURCE;
+}
+
+export function parseAccountDraft(value: unknown): AccountDraft | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return null;
+  }
+
+  const record = value as Record<string, unknown>;
+  if (
+    typeof record.username !== 'string' ||
+    typeof record.email !== 'string' ||
+    typeof record.password !== 'string' ||
+    typeof record.confirmPassword !== 'string'
+  ) {
+    return null;
+  }
+
+  if (
+    record.username.length === 0 &&
+    record.email.length === 0 &&
+    record.password.length === 0 &&
+    record.confirmPassword.length === 0
+  ) {
+    return null;
+  }
+
+  return {
+    username: record.username.toLowerCase(),
+    email: record.email,
+    password: record.password,
+    confirmPassword: record.confirmPassword,
+  };
 }
 
 export function parseSession(value: unknown): Session | null {
@@ -272,6 +312,13 @@ export const sessionItem = storage.defineItem<Session | null>('local:session', {
   fallback: DEFAULT_SESSION,
 });
 
+export const accountDraftItem = storage.defineItem<AccountDraft | null>(
+  'session:accountDraft',
+  {
+    fallback: DEFAULT_ACCOUNT_DRAFT,
+  },
+);
+
 export const mockSubmissionsItem = storage.defineItem<MockSubmissions>(
   'local:mockSubmissions',
   {
@@ -319,6 +366,10 @@ export async function getProviderSource(): Promise<ProviderSource> {
 
 export async function getSession(): Promise<Session | null> {
   return parseSession(await sessionItem.getValue());
+}
+
+export async function getAccountDraft(): Promise<AccountDraft | null> {
+  return parseAccountDraft(await accountDraftItem.getValue());
 }
 
 export async function getSessionToken(): Promise<string | null> {

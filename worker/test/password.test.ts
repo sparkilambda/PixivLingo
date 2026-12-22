@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   PASSWORD_ITERATIONS,
   hashPassword,
+  normalizePassword,
   verifyPassword,
 } from '../src/password';
 
@@ -22,6 +23,11 @@ describe('password hashing', () => {
     const stored = await hashPassword('correct horse');
 
     expect(stored.split('$')[1]).toBe(String(PASSWORD_ITERATIONS));
+  });
+
+  it('accepts 6 characters and rejects 5', () => {
+    expect(normalizePassword('horses')).toBe('horses');
+    expect(normalizePassword('short')).toBeNull();
   });
 
   it('uses a different salt for each hash', async () => {

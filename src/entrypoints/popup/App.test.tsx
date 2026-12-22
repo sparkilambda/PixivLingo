@@ -3,6 +3,7 @@ import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { browser } from 'wxt/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  accountDraftItem,
   debugOverlayItem,
   languagesItem,
   modeItem,
@@ -232,6 +233,60 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect(await screen.findByText('Signed in as reader')).toBeTruthy();
+  });
+
+  it('shows the username in lowercase as it is typed', async () => {
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Create account' }),
+    );
+    fireEvent.change(screen.getByLabelText('Username'), {
+      target: { value: 'ReaDer' },
+    });
+
+    expect(screen.getByLabelText('Username')).toHaveProperty('value', 'reader');
+  });
+
+  it('restores the create-account fields after the popup closes', async () => {
+    const { unmount } = render(<App />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Create account' }),
+    );
+    fireEvent.change(screen.getByLabelText('Username'), {
+      target: { value: 'ReaDer' },
+    });
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: { value: 'reader@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: 'horses' },
+    });
+    fireEvent.change(screen.getByLabelText('Confirm password'), {
+      target: { value: 'horses' },
+    });
+
+    await vi.waitFor(async () => {
+      expect(await accountDraftItem.getValue()).toEqual({
+        username: 'reader',
+        email: 'reader@example.com',
+        password: 'horses',
+        confirmPassword: 'horses',
+      });
+    });
+
+    unmount();
+    render(<App />);
+
+    expect(await screen.findByLabelText('Email')).toHaveProperty(
+      'value',
+      'reader@example.com',
+    );
+    expect(screen.getByLabelText('Username')).toHaveProperty('value', 'reader');
+    expect(screen.getByLabelText('Password')).toHaveProperty('value', 'horses');
+    expect(screen.getByLabelText('Confirm password')).toHaveProperty(
+      'value',
+      'horses',
+    );
   });
 
   it('does not submit a sign-up when the passwords differ', async () => {

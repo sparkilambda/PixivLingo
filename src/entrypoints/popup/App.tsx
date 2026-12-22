@@ -11,7 +11,9 @@ import {
   LANGUAGES,
   MODES,
   PROVIDER_SOURCES,
+  accountDraftItem,
   debugOverlayItem,
+  getAccountDraft,
   getDebugOverlay,
   getLanguages,
   getMode,
@@ -40,7 +42,7 @@ const AUTH_ERRORS: Record<AuthErrorCode, string> = {
   invalid_username:
     'Usernames are 3 to 32 characters: letters, numbers, and underscores.',
   invalid_email: 'Enter a valid email address.',
-  invalid_password: 'Use a password of 10 to 128 characters.',
+  invalid_password: 'Use a password of 6 to 128 characters.',
   username_taken: 'That username is already taken.',
   email_taken: 'That email address is already used.',
   invalid_credentials: 'That username or password is wrong.',
@@ -71,6 +73,7 @@ export default function App() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
+  const [accountReady, setAccountReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -81,6 +84,7 @@ export default function App() {
       getDebugOverlay(),
       getProviderSource(),
       requestAuthSession(),
+      getAccountDraft(),
     ]).then(
       ([
         storedMode,
@@ -88,6 +92,7 @@ export default function App() {
         storedDebug,
         storedSource,
         storedSession,
+        draft,
       ]) => {
         if (cancelled) {
           return;
@@ -99,6 +104,14 @@ export default function App() {
           storedSource === 'remote' && !apiConfigured ? 'mock' : storedSource,
         );
         setSession(storedSession);
+        if (!storedSession && draft) {
+          setAccountForm('sign-up');
+          setUsername(draft.username);
+          setEmail(draft.email);
+          setPassword(draft.password);
+          setConfirmPassword(draft.confirmPassword);
+        }
+        setAccountReady(true);
       },
     );
 
@@ -106,6 +119,32 @@ export default function App() {
       cancelled = true;
     };
   }, [apiConfigured]);
+
+  useEffect(() => {
+    if (!accountReady || session) {
+      return;
+    }
+    if (accountForm !== 'sign-up') {
+      return;
+    }
+
+    const empty =
+      username.length === 0 &&
+      email.length === 0 &&
+      password.length === 0 &&
+      confirmPassword.length === 0;
+    void accountDraftItem.setValue(
+      empty ? null : { username, email, password, confirmPassword },
+    );
+  }, [
+    accountReady,
+    session,
+    accountForm,
+    username,
+    email,
+    password,
+    confirmPassword,
+  ]);
 
   if (
     mode === null ||
@@ -162,7 +201,10 @@ export default function App() {
   const showAccountForm = (next: AccountForm) => {
     setAccountForm(next);
     setAuthError(null);
-    setConfirmPassword('');
+  };
+
+  const setUsernameInput = (value: string) => {
+    setUsername(value.toLowerCase());
   };
 
   const signIn = async () => {
@@ -176,6 +218,7 @@ export default function App() {
     }
     setSession(result.value);
     setPassword('');
+    await accountDraftItem.setValue(null);
     setAuthBusy(false);
   };
 
@@ -195,6 +238,7 @@ export default function App() {
     setSession(result.value);
     setPassword('');
     setConfirmPassword('');
+    await accountDraftItem.setValue(null);
     setAuthBusy(false);
   };
 
@@ -208,6 +252,7 @@ export default function App() {
     setPassword('');
     setConfirmPassword('');
     setAccountForm('sign-in');
+    await accountDraftItem.setValue(null);
     setAuthBusy(false);
   };
 
@@ -356,10 +401,12 @@ export default function App() {
               <input
                 type="text"
                 autoComplete="username"
-                className="rounded border border-slate-300 px-2 py-1"
+                autoCapitalize="none"
+                spellCheck={false}
+                className="rounded border border-slate-300 px-2 py-1 lowercase"
                 value={username}
                 onChange={(event) => {
-                  setUsername(event.target.value);
+                  setUsernameInput(event.target.value);
                 }}
               />
             </label>
@@ -413,10 +460,12 @@ export default function App() {
               <input
                 type="text"
                 autoComplete="username"
-                className="rounded border border-slate-300 px-2 py-1"
+                autoCapitalize="none"
+                spellCheck={false}
+                className="rounded border border-slate-300 px-2 py-1 lowercase"
                 value={username}
                 onChange={(event) => {
-                  setUsername(event.target.value);
+                  setUsernameInput(event.target.value);
                 }}
               />
             </label>

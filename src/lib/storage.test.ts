@@ -2,7 +2,9 @@ import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { storage } from 'wxt/utils/storage';
 import {
+  accountDraftItem,
   debugOverlayItem,
+  getAccountDraft,
   getDebugOverlay,
   getLanguage,
   getLanguages,
@@ -33,6 +35,7 @@ describe('settings storage', () => {
     expect(votesItem.key).toBe('local:votes');
     expect(providerSourceItem.key).toBe('local:providerSource');
     expect(sessionItem.key).toBe('local:session');
+    expect(accountDraftItem.key).toBe('session:accountDraft');
     expect(mockSubmissionsItem.key).toBe('local:mockSubmissions');
   });
 
@@ -44,6 +47,7 @@ describe('settings storage', () => {
     expect(await getVotes()).toEqual({});
     expect(await getProviderSource()).toBe('mock');
     expect(await getSession()).toBeNull();
+    expect(await getAccountDraft()).toBeNull();
     expect(await getMockSubmissions()).toEqual({
       regions: [],
       candidates: [],
@@ -180,6 +184,25 @@ describe('settings storage', () => {
       role: 'user',
     });
     expect(await getSession()).toBeNull();
+  });
+
+  it('keeps a create-account draft and drops a malformed one', async () => {
+    await accountDraftItem.setValue({
+      username: 'Reader',
+      email: 'reader@example.com',
+      password: 'horses',
+      confirmPassword: 'horses',
+    });
+
+    expect(await getAccountDraft()).toEqual({
+      username: 'reader',
+      email: 'reader@example.com',
+      password: 'horses',
+      confirmPassword: 'horses',
+    });
+
+    await storage.setItem('session:accountDraft', { username: 'reader' });
+    expect(await getAccountDraft()).toBeNull();
   });
 
   it('drops malformed mock submissions', async () => {

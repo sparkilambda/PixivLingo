@@ -36,7 +36,7 @@ if (!username) {
   fail('Username must be 3 to 32 characters of a-z, 0-9, and underscore.');
 }
 if (!password) {
-  fail('Password must be 10 to 128 characters.');
+  fail('Password must be 6 to 128 characters.');
 }
 
 const passwordHash = await hashPassword(password);

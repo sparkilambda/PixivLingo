@@ -13,6 +13,7 @@
 - The popup Account section uses `useAccount()`. Username and password fields are shared. Language reordering writes storage on pointer up. The account draft is restored once.
 - Translation, Study, and submit panels share `PanelShell`. Opening a panel moves focus into it. Closing returns focus to the region. Results and errors use live regions.
 - ESLint uses `recommendedTypeChecked` and forbids `as` casts.
+- Artwork image detection accepts Pixiv's login-only filenames, which insert a 32-character token after the illust id. Without that, those posts collected no images, so **Add region** never appeared.
 
 ## Prerequisites
 
@@ -32,8 +33,9 @@
 4. Start `pnpm api:dev` if needed. Open `https://www.pixiv.net/en/artworks/127177883` in Translation. Hover a region: the translation should appear. Click it: focus should move into the panel. Close the panel: focus should return to the region. Vote, add a translation, and draw a new region as before.
 5. Switch to Study. Hover should show nothing. Click a region: the word-order game should open and take focus. Escape or Close should return focus to the region.
 6. Switch to **Disabled**. The overlay should disappear, and the page should have no PixivLingo markers.
-7. Optional fixture review: `pnpm build:mock`, load `.output/chrome-mv3-mock`, and open artwork `111` or `333`. Translation, Study, submit, and Disabled should match the earlier steps.
-8. Optional: `pnpm test` and `pnpm e2e`. Automated tests cover the content-script split, overlay focus, language reorder on pointer up, and the existing Translation, Study, and Disabled flows.
+7. Sign in to Pixiv if needed, then open a login-only artwork such as `https://www.pixiv.net/en/artworks/153371298`. The image should be visible, **Add region** should appear, and `<html>` should have `data-pixiv-lingo-pages` of at least `1`.
+8. Optional fixture review: `pnpm build:mock`, load `.output/chrome-mv3-mock`, and open artwork `111` or `333`. Translation, Study, submit, and Disabled should match the earlier steps.
+9. Optional: `pnpm test` and `pnpm e2e`. Automated tests cover the content-script split, overlay focus, language reorder on pointer up, hashed login-only image URLs, and the existing Translation, Study, and Disabled flows.
 
 ## Validate in Firefox
 
@@ -48,6 +50,7 @@
 
 - Remote review against local D1, after seeding: `https://www.pixiv.net/en/artworks/127177883`.
 - Same artwork without a language prefix: `https://www.pixiv.net/artworks/127177883`.
+- Login-only artwork, after signing in to Pixiv: `https://www.pixiv.net/en/artworks/153371298`.
 - Not an artwork: `https://www.pixiv.net/en/`. The overlay should not appear.
 - Fixture review with a mock build: `111` and `333`. Playwright still uses the saved fixtures.
 
@@ -57,6 +60,7 @@
 - Opening a region panel moves keyboard focus into it. Closing returns focus to the region.
 - Language order is saved when the pointer is released.
 - Disabled still draws nothing, edits nothing else on the page, and fetches no translations.
+- A login-only artwork shows **Add region** once the image is visible. Signed out, Pixiv hides that image, so the overlay stays empty.
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm build:firefox`, and `pnpm e2e` exit 0. The two production builds need `WXT_API_BASE_URL`.
 
 ## Known limitations

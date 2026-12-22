@@ -27,6 +27,12 @@
   opacity: 0.45;
 }
 
+.pl-button[aria-pressed='true'] {
+  border-color: var(--pl-color-accent);
+  background: var(--pl-color-accent);
+  color: var(--pl-color-accent-text);
+}
+
 .pl-button-primary {
   border-color: var(--pl-color-accent);
   background: var(--pl-color-accent);
@@ -81,8 +87,8 @@
   display: inline-block;
   padding: 0 5px;
   border-radius: 3px;
-  background: var(--pl-color-surface-raised);
-  color: var(--pl-color-text);
+  background: var(--pl-color-chip);
+  color: var(--pl-color-chip-text);
   font-size: 11px;
   line-height: 1.4;
 }

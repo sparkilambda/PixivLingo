@@ -289,10 +289,8 @@ describe('MockProvider', () => {
     );
     const translations = valueOf(await mock.getTranslations('111', '111-r1'));
 
-    expect(result).toEqual({
-      regionId: '111-r1',
-      candidateId: expect.stringMatching(/^mock-c-/),
-    });
+    expect(result.regionId).toBe('111-r1');
+    expect(result.candidateId).toMatch(/^mock-c-/);
     expect(translations.some((candidate) => candidate.text === 'Hi')).toBe(
       true,
     );

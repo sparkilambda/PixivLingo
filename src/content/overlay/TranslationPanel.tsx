@@ -18,7 +18,7 @@ import { ConfirmDelete } from './ConfirmDelete';
 import { PanelShell } from './PanelShell';
 
 export type PanelMessage = {
-  targetId: string | 'region';
+  targetId: string;
   tone: 'error' | 'notice';
   text: string;
 };

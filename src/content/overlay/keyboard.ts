@@ -11,7 +11,15 @@ export function isolateOverlayKeyboard(event: {
 
 export function bindOverlayKeyboardIsolation(target: EventTarget): () => void {
   const isolate = (event: Event) => {
-    isolateOverlayKeyboard(event as KeyboardEvent);
+    if (!('key' in event) || typeof event.key !== 'string') {
+      return;
+    }
+    isolateOverlayKeyboard({
+      key: event.key,
+      stopPropagation: () => {
+        event.stopPropagation();
+      },
+    });
   };
   target.addEventListener('keydown', isolate);
   target.addEventListener('keyup', isolate);

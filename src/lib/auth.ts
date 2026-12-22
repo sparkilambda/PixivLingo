@@ -1,5 +1,6 @@
 import { apiBaseUrl, apiFetch } from './api';
 import { isRecord, oneOf, parseRole } from './guards';
+import { parseJson } from './json';
 import {
   authSessionCheckedAtItem,
   getAuthSessionCheckedAt,
@@ -29,7 +30,10 @@ export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
 export type AuthResult<T> =
   { ok: true; value: T } | { ok: false; error: AuthErrorCode };
 
-type FetchImpl = typeof fetch;
+type FetchImpl = (
+  input: RequestInfo | URL,
+  init?: RequestInit,
+) => Promise<Response>;
 
 function isAuthErrorCode(value: unknown): value is AuthErrorCode {
   return oneOf(AUTH_ERROR_CODES, value);
@@ -55,7 +59,7 @@ async function readBody(response: Response): Promise<unknown> {
     return null;
   }
   try {
-    return JSON.parse(text) as unknown;
+    return parseJson(text);
   } catch {
     return null;
   }

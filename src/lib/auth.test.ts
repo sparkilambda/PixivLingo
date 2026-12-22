@@ -52,11 +52,8 @@ describe('AuthClient', () => {
   });
 
   it('stores the session after a successful sign-in', async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse(sessionBody));
-    const auth = new AuthClient(
-      'http://localhost:8787',
-      fetchImpl as typeof fetch,
-    );
+    const fetchImpl = vi.fn(() => Promise.resolve(jsonResponse(sessionBody)));
+    const auth = new AuthClient('http://localhost:8787', fetchImpl);
 
     const result = await auth.signIn('reader', 'correct horse');
 
@@ -69,11 +66,14 @@ describe('AuthClient', () => {
   });
 
   it('stores the session after a successful sign-up', async () => {
-    const auth = new AuthClient('http://localhost:8787', (async () =>
-      jsonResponse({
-        ...sessionBody,
-        user: { ...sessionBody.user, role: 'user' },
-      })) as typeof fetch);
+    const auth = new AuthClient('http://localhost:8787', () =>
+      Promise.resolve(
+        jsonResponse({
+          ...sessionBody,
+          user: { ...sessionBody.user, role: 'user' },
+        }),
+      ),
+    );
 
     const result = await auth.signUp(
       'reader',
@@ -89,8 +89,9 @@ describe('AuthClient', () => {
   });
 
   it('maps a taken username', async () => {
-    const auth = new AuthClient('http://localhost:8787', (async () =>
-      jsonResponse({ error: 'username_taken' }, 409)) as typeof fetch);
+    const auth = new AuthClient('http://localhost:8787', () =>
+      Promise.resolve(jsonResponse({ error: 'username_taken' }, 409)),
+    );
 
     expect(
       await auth.signUp('reader', 'reader@example.com', 'correct horse'),
@@ -101,11 +102,14 @@ describe('AuthClient', () => {
   });
 
   it('maps a lockout', async () => {
-    const auth = new AuthClient('http://localhost:8787', (async () =>
-      jsonResponse(
-        { error: 'locked', until: '2026-12-21T12:15:00.000Z' },
-        429,
-      )) as typeof fetch);
+    const auth = new AuthClient('http://localhost:8787', () =>
+      Promise.resolve(
+        jsonResponse(
+          { error: 'locked', until: '2026-12-21T12:15:00.000Z' },
+          429,
+        ),
+      ),
+    );
 
     expect(await auth.signIn('reader', 'correct horse')).toEqual({
       ok: false,
@@ -115,21 +119,25 @@ describe('AuthClient', () => {
 
   it('refreshes the username from the session response', async () => {
     await sessionItem.setValue({ ...storedSession, username: 'old_name' });
-    const auth = new AuthClient('http://localhost:8787', (async () =>
-      jsonResponse({
-        id: 'user-1',
-        username: 'reader',
-        email: 'reader@example.com',
-        role: 'moderator',
-      })) as typeof fetch);
+    const auth = new AuthClient('http://localhost:8787', () =>
+      Promise.resolve(
+        jsonResponse({
+          id: 'user-1',
+          username: 'reader',
+          email: 'reader@example.com',
+          role: 'moderator',
+        }),
+      ),
+    );
 
     expect(await readSession(auth)).toMatchObject({ username: 'reader' });
   });
 
   it('clears the stored session on a 401', async () => {
     await sessionItem.setValue({ ...storedSession, role: 'user' });
-    const auth = new AuthClient('http://localhost:8787', (async () =>
-      jsonResponse({ error: 'unauthorized' }, 401)) as typeof fetch);
+    const auth = new AuthClient('http://localhost:8787', () =>
+      Promise.resolve(jsonResponse({ error: 'unauthorized' }, 401)),
+    );
 
     expect(await readSession(auth)).toBeNull();
     expect(await getSession()).toBeNull();
@@ -137,18 +145,17 @@ describe('AuthClient', () => {
 
   it('debounces overlapping session checks into one Worker request', async () => {
     await sessionItem.setValue(storedSession);
-    const fetchImpl = vi.fn(async () =>
-      jsonResponse({
-        id: 'user-1',
-        username: 'reader',
-        email: 'reader@example.com',
-        role: 'moderator',
-      }),
+    const fetchImpl = vi.fn(() =>
+      Promise.resolve(
+        jsonResponse({
+          id: 'user-1',
+          username: 'reader',
+          email: 'reader@example.com',
+          role: 'moderator',
+        }),
+      ),
     );
-    const auth = new AuthClient(
-      'http://localhost:8787',
-      fetchImpl as typeof fetch,
-    );
+    const auth = new AuthClient('http://localhost:8787', fetchImpl);
 
     const first = auth.getSession();
     const second = auth.getSession();
@@ -162,18 +169,17 @@ describe('AuthClient', () => {
   it('skips the Worker when the session was checked recently', async () => {
     await sessionItem.setValue(storedSession);
     await authSessionCheckedAtItem.setValue(Date.now());
-    const fetchImpl = vi.fn(async () =>
-      jsonResponse({
-        id: 'user-1',
-        username: 'reader',
-        email: 'reader@example.com',
-        role: 'moderator',
-      }),
+    const fetchImpl = vi.fn(() =>
+      Promise.resolve(
+        jsonResponse({
+          id: 'user-1',
+          username: 'reader',
+          email: 'reader@example.com',
+          role: 'moderator',
+        }),
+      ),
     );
-    const auth = new AuthClient(
-      'http://localhost:8787',
-      fetchImpl as typeof fetch,
-    );
+    const auth = new AuthClient('http://localhost:8787', fetchImpl);
 
     await expect(auth.getSession()).resolves.toEqual(storedSession);
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -187,9 +193,9 @@ describe('AuthClient', () => {
 
   it('clears the local session even if sign-out cannot reach the API', async () => {
     await sessionItem.setValue({ ...storedSession, role: 'user' });
-    const auth = new AuthClient('http://localhost:8787', (async () => {
-      throw new Error('offline');
-    }) as typeof fetch);
+    const auth = new AuthClient('http://localhost:8787', () =>
+      Promise.reject(new Error('offline')),
+    );
 
     await auth.signOut();
 

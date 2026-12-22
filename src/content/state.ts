@@ -85,7 +85,7 @@ export function withoutValue(
   key: string,
 ): Set<string> {
   if (!values.has(key)) {
-    return values instanceof Set ? values : new Set(values);
+    return new Set(values);
   }
   const next = new Set(values);
   next.delete(key);
@@ -97,7 +97,7 @@ export function withValue(
   key: string,
 ): Set<string> {
   if (values.has(key)) {
-    return values instanceof Set ? values : new Set(values);
+    return new Set(values);
   }
   const next = new Set(values);
   next.add(key);

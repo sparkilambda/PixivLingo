@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   handleAuthMessage,
   handleMessage,
@@ -12,8 +13,10 @@ import {
   isRateRequest,
   isSubmitRequest,
 } from './messages';
-import type { AuthClient } from './auth';
+import { AuthClient } from './auth';
+import { isRecord } from './guards';
 import { MockProvider } from './provider/mock';
+import type { TranslationProvider } from './provider/types';
 
 describe('isGetRegionsRequest', () => {
   it('accepts a getRegions message with an illust id', () => {
@@ -140,6 +143,14 @@ describe('isExtensionPageSender', () => {
 });
 
 describe('handleAuthMessage', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  afterEach(() => {
+    fakeBrowser.reset();
+  });
+
   const session = {
     token: 'session-token',
     userId: 'user-1',
@@ -150,12 +161,23 @@ describe('handleAuthMessage', () => {
   };
 
   it('forwards a sign-in to the auth client and omits the token', async () => {
-    const auth = {
-      signIn: async () => ({
-        ok: true as const,
-        value: session,
-      }),
-    } as unknown as AuthClient;
+    const auth = new AuthClient('http://localhost:8787', () =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            token: session.token,
+            user: {
+              id: session.userId,
+              username: session.username,
+              email: session.email,
+              role: session.role,
+            },
+            expiresAt: session.expiresAt,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
 
     expect(
       await handleAuthMessage(auth, {
@@ -176,9 +198,24 @@ describe('handleAuthMessage', () => {
   });
 
   it('omits the token from a session reply', async () => {
-    const auth = {
-      getSession: async () => session,
-    } as unknown as AuthClient;
+    const auth = new AuthClient('http://localhost:8787', () =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            token: session.token,
+            user: {
+              id: session.userId,
+              username: session.username,
+              email: session.email,
+              role: session.role,
+            },
+            expiresAt: session.expiresAt,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+    await auth.signIn('reader', 'correct horse');
 
     expect(await handleAuthMessage(auth, { type: 'authGetSession' })).toEqual({
       userId: 'user-1',
@@ -190,7 +227,7 @@ describe('handleAuthMessage', () => {
   });
 
   it('ignores an unknown auth message', async () => {
-    const auth = {} as AuthClient;
+    const auth = new AuthClient('http://localhost:8787');
     expect(await handleAuthMessage(auth, { type: 'authNope' })).toBeUndefined();
   });
 });
@@ -265,12 +302,21 @@ describe('handleMessage', () => {
   });
 
   it('returns unavailable when a region read throws', async () => {
-    const failing = {
-      getRegions: async () => ({
-        ok: false as const,
-        error: 'unavailable' as const,
-      }),
-    } as unknown as MockProvider;
+    const failing: TranslationProvider = {
+      getRegions: () =>
+        Promise.resolve({
+          ok: false,
+          error: 'unavailable',
+        }),
+      getTranslations: () => Promise.resolve({ ok: true, value: [] }),
+      submit: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      rate: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      deleteRegion: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      deleteCandidate: () =>
+        Promise.resolve({ ok: false, error: 'unavailable' }),
+      restrictUser: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      getKnowledge: () => Promise.resolve({ entries: [] }),
+    };
 
     expect(
       await handleMessage(failing, {
@@ -324,10 +370,18 @@ describe('handleMessage', () => {
       draft: regionDraft,
     });
 
-    expect(response).toEqual({
-      ok: true,
-      value: { regionId: expect.stringMatching(/^mock-r-/) },
-    });
+    if (
+      !isRecord(response) ||
+      response.ok !== true ||
+      !('value' in response) ||
+      typeof response.value !== 'object' ||
+      response.value === null ||
+      !('regionId' in response.value) ||
+      typeof response.value.regionId !== 'string'
+    ) {
+      throw new Error('missing submit value');
+    }
+    expect(response.value.regionId).toMatch(/^mock-r-/);
   });
 
   it('returns a submit error for an unknown region', async () => {

@@ -1,10 +1,9 @@
-import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sha256Hex } from '../src/crypto';
-import type { Env } from '../src/env';
 import worker from '../src/index';
+import { getWorkerEnv, readJson, readRecord, readRecordList } from './helpers';
 
-const workerEnv = env as Env;
+const workerEnv = getWorkerEnv();
 const AUTHOR_TOKEN = 'moderation-author-token';
 const OTHER_TOKEN = 'moderation-other-token';
 const MOD_TOKEN = 'moderation-mod-token';
@@ -147,7 +146,7 @@ describe('moderation API', () => {
     const translations = await fetchWorker(
       '/v1/illusts/333/regions/333-r-own/translations',
     );
-    const body = (await translations.json()) as Array<{ id: string }>;
+    const body = readRecordList(await readJson(translations));
     expect(body.map((candidate) => candidate.id)).toEqual(['333-c-other']);
 
     const vote = await fetchWorker('/v1/candidates/333-c-own/vote', {
@@ -173,7 +172,9 @@ describe('moderation API', () => {
   it('blocks an author from deleting a region that still has a candidate', async () => {
     const blocked = await deletePath('/v1/regions/333-r-own', AUTHOR_TOKEN);
     expect(blocked.status).toBe(409);
-    expect(await blocked.json()).toEqual({ error: 'region_has_translations' });
+    expect(await readJson(blocked)).toEqual({
+      error: 'region_has_translations',
+    });
 
     expect(
       (await deletePath('/v1/candidates/333-c-own', AUTHOR_TOKEN)).status,
@@ -186,7 +187,7 @@ describe('moderation API', () => {
     expect(deleted.status).toBe(204);
 
     const regions = await fetchWorker('/v1/illusts/333/regions');
-    const body = (await regions.json()) as Array<{ id: string }>;
+    const body = readRecordList(await readJson(regions));
     expect(body.map((region) => region.id)).toEqual([
       '333-r-empty',
       '333-r-seed',
@@ -198,7 +199,7 @@ describe('moderation API', () => {
     expect(deleted.status).toBe(204);
 
     const regions = await fetchWorker('/v1/illusts/333/regions');
-    const body = (await regions.json()) as Array<{ id: string }>;
+    const body = readRecordList(await readJson(regions));
     expect(body.map((region) => region.id)).not.toContain('333-r-empty');
     expect(await actionRows()).toEqual([
       {
@@ -216,7 +217,7 @@ describe('moderation API', () => {
     const seeded = await deletePath('/v1/regions/333-r-seed', AUTHOR_TOKEN);
 
     expect(candidate.status).toBe(403);
-    expect(await candidate.json()).toEqual({ error: 'forbidden' });
+    expect(await readJson(candidate)).toEqual({ error: 'forbidden' });
     expect(region.status).toBe(403);
     expect(seeded.status).toBe(403);
   });
@@ -226,7 +227,7 @@ describe('moderation API', () => {
     expect(deleted.status).toBe(204);
 
     const regions = await fetchWorker('/v1/illusts/333/regions');
-    const regionBody = (await regions.json()) as Array<{ id: string }>;
+    const regionBody = readRecordList(await readJson(regions));
     expect(regionBody.map((region) => region.id)).toEqual([
       '333-r-empty',
       '333-r-seed',
@@ -235,7 +236,7 @@ describe('moderation API', () => {
     const translations = await fetchWorker(
       '/v1/illusts/333/regions/333-r-own/translations',
     );
-    expect(await translations.json()).toEqual([]);
+    expect(await readJson(translations)).toEqual([]);
 
     const vote = await fetchWorker('/v1/candidates/333-c-own/vote', {
       method: 'PUT',
@@ -278,13 +279,13 @@ describe('moderation API', () => {
     const translations = await fetchWorker(
       '/v1/illusts/333/regions/333-r-seed/translations',
     );
-    expect(await translations.json()).toEqual([]);
+    expect(await readJson(translations)).toEqual([]);
   });
 
   it('rejects a signed-out delete', async () => {
     const response = await deletePath('/v1/candidates/333-c-own', null);
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ error: 'unauthorized' });
+    expect(await readJson(response)).toEqual({ error: 'unauthorized' });
   });
 
   it('blocks a non-moderator from restriction routes', async () => {
@@ -299,7 +300,7 @@ describe('moderation API', () => {
     );
 
     expect(put.status).toBe(403);
-    expect(await put.json()).toEqual({ error: 'forbidden' });
+    expect(await readJson(put)).toEqual({ error: 'forbidden' });
     expect(lifted.status).toBe(403);
   });
 
@@ -319,9 +320,9 @@ describe('moderation API', () => {
     );
 
     expect(self.status).toBe(403);
-    expect(await self.json()).toEqual({ error: 'cannot_restrict' });
+    expect(await readJson(self)).toEqual({ error: 'cannot_restrict' });
     expect(otherMod.status).toBe(403);
-    expect(await otherMod.json()).toEqual({ error: 'cannot_restrict' });
+    expect(await readJson(otherMod)).toEqual({ error: 'cannot_restrict' });
   });
 
   it('rejects a timed-out submit and accepts it after the timeout ends', async () => {
@@ -331,7 +332,7 @@ describe('moderation API', () => {
       MOD_TOKEN,
     );
     expect(restricted.status).toBe(200);
-    const body = (await restricted.json()) as { until: string };
+    const body = readRecord(await readJson(restricted));
     expect(body.until).toEqual(expect.any(String));
     expect(body.until).not.toBe('permanent');
 
@@ -346,7 +347,7 @@ describe('moderation API', () => {
       AUTHOR_TOKEN,
     );
     expect(blocked.status).toBe(403);
-    expect(await blocked.json()).toEqual({
+    expect(await readJson(blocked)).toEqual({
       error: 'restricted',
       until: body.until,
     });
@@ -397,7 +398,7 @@ describe('moderation API', () => {
       MOD_TOKEN,
     );
     expect(banned.status).toBe(200);
-    expect(await banned.json()).toEqual({ until: 'permanent' });
+    expect(await readJson(banned)).toEqual({ until: 'permanent' });
 
     const blocked = await postJson(
       '/v1/illusts/333/regions/333-r-empty/translations',
@@ -405,7 +406,7 @@ describe('moderation API', () => {
       AUTHOR_TOKEN,
     );
     expect(blocked.status).toBe(403);
-    expect(await blocked.json()).toEqual({
+    expect(await readJson(blocked)).toEqual({
       error: 'restricted',
       until: 'permanent',
     });
@@ -453,10 +454,7 @@ describe('moderation API', () => {
     const signedOut = await fetchWorker(
       '/v1/illusts/333/regions/333-r-own/translations',
     );
-    const signedOutBody = (await signedOut.json()) as Array<{
-      id: string;
-      authorRestriction?: unknown;
-    }>;
+    const signedOutBody = readRecordList(await readJson(signedOut));
     expect(
       signedOutBody.find((candidate) => candidate.id === '333-c-other'),
     ).not.toHaveProperty('authorRestriction');
@@ -465,10 +463,7 @@ describe('moderation API', () => {
       '/v1/illusts/333/regions/333-r-own/translations',
       { headers: { Authorization: `Bearer ${AUTHOR_TOKEN}` } },
     );
-    const authorBody = (await authorRead.json()) as Array<{
-      id: string;
-      authorRestriction?: unknown;
-    }>;
+    const authorBody = readRecordList(await readJson(authorRead));
     expect(
       authorBody.find((candidate) => candidate.id === '333-c-other'),
     ).not.toHaveProperty('authorRestriction');
@@ -477,10 +472,7 @@ describe('moderation API', () => {
       '/v1/illusts/333/regions/333-r-own/translations',
       { headers: { Authorization: `Bearer ${MOD_TOKEN}` } },
     );
-    const moderatorBody = (await moderatorRead.json()) as Array<{
-      id: string;
-      authorRestriction: { until: string } | null;
-    }>;
+    const moderatorBody = readRecordList(await readJson(moderatorRead));
     expect(
       moderatorBody.find((candidate) => candidate.id === '333-c-other')
         ?.authorRestriction,

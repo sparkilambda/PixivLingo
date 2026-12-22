@@ -52,9 +52,8 @@ describe('RemoteProvider', () => {
       return Promise.resolve(jsonResponse([region]));
     });
     vi.stubGlobal('fetch', fetchMock);
-    const provider = new RemoteProvider(
-      'http://localhost:8787',
-      async () => null,
+    const provider = new RemoteProvider('http://localhost:8787', () =>
+      Promise.resolve(null),
     );
 
     await expect(provider.getRegions('111')).resolves.toEqual({
@@ -65,17 +64,23 @@ describe('RemoteProvider', () => {
   });
 
   it('requests encoded region and translation URLs', async () => {
-    const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
-      const url = String(input);
+    const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      void init;
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url;
       if (url.endsWith('/regions')) {
-        return jsonResponse([region]);
+        return Promise.resolve(jsonResponse([region]));
       }
-      return jsonResponse([candidate]);
+      return Promise.resolve(jsonResponse([candidate]));
     });
     const provider = new RemoteProvider(
       'http://localhost:8787',
-      async () => null,
-      fetchImpl as typeof fetch,
+      () => Promise.resolve(null),
+      fetchImpl,
     );
 
     expect(await provider.getRegions('111')).toEqual({
@@ -86,35 +91,31 @@ describe('RemoteProvider', () => {
       ok: true,
       value: [candidate],
     });
-    expect(fetchImpl).toHaveBeenNthCalledWith(
-      1,
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(
       'http://localhost:8787/v1/illusts/111/regions',
-      expect.objectContaining({ headers: expect.any(Headers) }),
     );
-    expect(fetchImpl).toHaveBeenNthCalledWith(
-      2,
+    expect(fetchImpl.mock.calls[0]?.[1]?.headers).toBeInstanceOf(Headers);
+    expect(fetchImpl.mock.calls[1]?.[0]).toBe(
       'http://localhost:8787/v1/illusts/111/regions/111-r1/translations',
-      expect.objectContaining({ headers: expect.any(Headers) }),
     );
+    expect(fetchImpl.mock.calls[1]?.[1]?.headers).toBeInstanceOf(Headers);
   });
 
   it('sends a Bearer token only when signed in', async () => {
-    const fetchImpl = vi.fn(
-      async (input: RequestInfo | URL, init?: RequestInit) => {
-        void input;
-        void init;
-        return jsonResponse([]);
-      },
-    );
+    const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      void init;
+      return Promise.resolve(jsonResponse([]));
+    });
     const signedOut = new RemoteProvider(
       'http://localhost:8787',
-      async () => null,
-      fetchImpl as typeof fetch,
+      () => Promise.resolve(null),
+      fetchImpl,
     );
     const signedIn = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      fetchImpl as typeof fetch,
+      () => Promise.resolve('session-token'),
+      fetchImpl,
     );
 
     await signedOut.getRegions('111');
@@ -129,13 +130,13 @@ describe('RemoteProvider', () => {
   it('returns unavailable when the response is not ok or the body is malformed', async () => {
     const failing = new RemoteProvider(
       'http://localhost:8787',
-      async () => null,
-      (async () => jsonResponse({ error: 'nope' }, 500)) as typeof fetch,
+      () => Promise.resolve(null),
+      () => Promise.resolve(jsonResponse({ error: 'nope' }, 500)),
     );
     const malformed = new RemoteProvider(
       'http://localhost:8787',
-      async () => null,
-      (async () => jsonResponse({ id: '111-r1' })) as typeof fetch,
+      () => Promise.resolve(null),
+      () => Promise.resolve(jsonResponse({ id: '111-r1' })),
     );
 
     await expect(failing.getRegions('111')).resolves.toEqual({
@@ -151,8 +152,8 @@ describe('RemoteProvider', () => {
   it('returns empty knowledge', async () => {
     const provider = new RemoteProvider(
       'http://localhost:8787',
-      async () => null,
-      (async () => jsonResponse([])) as typeof fetch,
+      () => Promise.resolve(null),
+      () => Promise.resolve(jsonResponse([])),
     );
 
     expect(await provider.getKnowledge()).toEqual({ entries: [] });
@@ -161,8 +162,8 @@ describe('RemoteProvider', () => {
   it('rejects a vote when signed out', async () => {
     const provider = new RemoteProvider(
       'http://localhost:8787',
-      async () => null,
-      (async () => jsonResponse({ counted: true })) as typeof fetch,
+      () => Promise.resolve(null),
+      () => Promise.resolve(jsonResponse({ counted: true })),
     );
 
     await expect(provider.rate('111-c-en', 1)).resolves.toEqual({
@@ -172,19 +173,17 @@ describe('RemoteProvider', () => {
   });
 
   it('puts and deletes a vote with the bearer token', async () => {
-    const fetchImpl = vi.fn(
-      async (input: RequestInfo | URL, init?: RequestInit) => {
-        void input;
-        if (init?.method === 'DELETE') {
-          return new Response(null, { status: 204 });
-        }
-        return jsonResponse({ counted: false });
-      },
-    );
+    const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      if (init?.method === 'DELETE') {
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      return Promise.resolve(jsonResponse({ counted: false }));
+    });
     const provider = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      fetchImpl as typeof fetch,
+      () => Promise.resolve('session-token'),
+      fetchImpl,
     );
 
     await expect(provider.rate('111-c-en', 1)).resolves.toEqual({
@@ -213,31 +212,28 @@ describe('RemoteProvider', () => {
   it('maps vote status codes to rate errors', async () => {
     const unauthorized = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      (async () =>
-        jsonResponse({ error: 'unauthorized' }, 401)) as typeof fetch,
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'unauthorized' }, 401)),
     );
     const own = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      (async () =>
-        jsonResponse({ error: 'own_candidate' }, 403)) as typeof fetch,
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'own_candidate' }, 403)),
     );
     const missing = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      (async () => jsonResponse({ error: 'not_found' }, 404)) as typeof fetch,
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'not_found' }, 404)),
     );
     const limited = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      (async () =>
-        jsonResponse({ error: 'rate_limited' }, 429)) as typeof fetch,
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'rate_limited' }, 429)),
     );
     const failed = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      (async () => jsonResponse({ error: 'nope' }, 500)) as typeof fetch,
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'nope' }, 500)),
     );
 
     await expect(unauthorized.rate('111-c-en', 1)).resolves.toEqual({
@@ -265,8 +261,8 @@ describe('RemoteProvider', () => {
   it('rejects submit when signed out', async () => {
     const provider = new RemoteProvider(
       'http://localhost:8787',
-      async () => null,
-      (async () => jsonResponse({ regionId: 'r1' }, 201)) as typeof fetch,
+      () => Promise.resolve(null),
+      () => Promise.resolve(jsonResponse({ regionId: 'r1' }, 201)),
     );
 
     await expect(provider.submit(draft)).resolves.toEqual({
@@ -276,17 +272,15 @@ describe('RemoteProvider', () => {
   });
 
   it('posts a region draft with the bearer token', async () => {
-    const fetchImpl = vi.fn(
-      async (input: RequestInfo | URL, init?: RequestInit) => {
-        void input;
-        void init;
-        return jsonResponse({ regionId: 'r1' }, 201);
-      },
-    );
+    const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      void init;
+      return Promise.resolve(jsonResponse({ regionId: 'r1' }, 201));
+    });
     const provider = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      fetchImpl as typeof fetch,
+      () => Promise.resolve('session-token'),
+      fetchImpl,
     );
 
     await expect(provider.submit(draft)).resolves.toEqual({
@@ -312,25 +306,23 @@ describe('RemoteProvider', () => {
   it('maps submit status codes to submit errors', async () => {
     const unauthorized = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      (async () =>
-        jsonResponse({ error: 'unauthorized' }, 401)) as typeof fetch,
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'unauthorized' }, 401)),
     );
     const invalid = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      (async () =>
-        jsonResponse({ error: 'invalid_submission' }, 400)) as typeof fetch,
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'invalid_submission' }, 400)),
     );
     const missing = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      (async () => jsonResponse({ error: 'not_found' }, 404)) as typeof fetch,
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'not_found' }, 404)),
     );
     const failed = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      (async () => jsonResponse({ error: 'nope' }, 500)) as typeof fetch,
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'nope' }, 500)),
     );
     const candidate: TranslationDraft = {
       kind: 'translation',
@@ -362,12 +354,11 @@ describe('RemoteProvider', () => {
   it('maps a restricted submit to the end time', async () => {
     const provider = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      (async () =>
-        jsonResponse(
-          { error: 'restricted', until: 'permanent' },
-          403,
-        )) as typeof fetch,
+      () => Promise.resolve('session-token'),
+      () =>
+        Promise.resolve(
+          jsonResponse({ error: 'restricted', until: 'permanent' }, 403),
+        ),
     );
 
     await expect(provider.submit(draft)).resolves.toEqual({
@@ -380,8 +371,8 @@ describe('RemoteProvider', () => {
   it('maps a 403 that is not a restriction to forbidden', async () => {
     const provider = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      (async () => jsonResponse({ error: 'forbidden' }, 403)) as typeof fetch,
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'forbidden' }, 403)),
     );
 
     await expect(provider.submit(draft)).resolves.toEqual({
@@ -393,17 +384,16 @@ describe('RemoteProvider', () => {
   it('deletes a region and maps a remaining-translation conflict', async () => {
     const deleted = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      (async () => new Response(null, { status: 204 })) as typeof fetch,
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(new Response(null, { status: 204 })),
     );
     const blocked = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      (async () =>
-        jsonResponse(
-          { error: 'region_has_translations' },
-          409,
-        )) as typeof fetch,
+      () => Promise.resolve('session-token'),
+      () =>
+        Promise.resolve(
+          jsonResponse({ error: 'region_has_translations' }, 409),
+        ),
     );
 
     await expect(deleted.deleteRegion('111', '111-r1')).resolves.toEqual({
@@ -416,19 +406,17 @@ describe('RemoteProvider', () => {
   });
 
   it('puts and lifts a restriction with the bearer token', async () => {
-    const fetchImpl = vi.fn(
-      async (input: RequestInfo | URL, init?: RequestInit) => {
-        void input;
-        if (init?.method === 'DELETE') {
-          return new Response(null, { status: 204 });
-        }
-        return jsonResponse({ until: 'permanent' });
-      },
-    );
+    const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      if (init?.method === 'DELETE') {
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      return Promise.resolve(jsonResponse({ until: 'permanent' }));
+    });
     const provider = new RemoteProvider(
       'http://localhost:8787',
-      async () => 'session-token',
-      fetchImpl as typeof fetch,
+      () => Promise.resolve('session-token'),
+      fetchImpl,
     );
 
     await expect(provider.restrictUser('user-2', 'ban')).resolves.toEqual({

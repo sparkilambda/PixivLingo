@@ -65,10 +65,13 @@ describe('Overlay', () => {
     const box = container.querySelector('[data-region-id="111-r1"]');
 
     expect(box).toBeInstanceOf(HTMLElement);
-    expect((box as HTMLElement).style.left).toBe('10px');
-    expect((box as HTMLElement).style.top).toBe('20px');
-    expect((box as HTMLElement).style.width).toBe('80px');
-    expect((box as HTMLElement).style.height).toBe('40px');
+    if (!(box instanceof HTMLElement)) {
+      throw new Error('missing region');
+    }
+    expect(box.style.left).toBe('10px');
+    expect(box.style.top).toBe('20px');
+    expect(box.style.width).toBe('80px');
+    expect(box.style.height).toBe('40px');
     expect(container.textContent).toBe('');
   });
 
@@ -79,7 +82,10 @@ describe('Overlay', () => {
     const box = container.querySelector('[data-region-id="111-r1"]');
 
     expect(box).toBeInstanceOf(HTMLElement);
-    expect((box as HTMLElement).className).toContain('is-outlined');
+    if (!(box instanceof HTMLElement)) {
+      throw new Error('missing region');
+    }
+    expect(box.className).toContain('is-outlined');
     expect(container.textContent).toBe('');
     expect(container.textContent).not.toContain('111-r1');
   });
@@ -219,27 +225,27 @@ describe('Overlay', () => {
 
     expect(texts()).toEqual(['Olá', 'Hola', 'Hello']);
     expect(dialog.textContent).toContain('Page 1 of 2');
-    expect(
-      (screen.getByRole('button', { name: 'Previous' }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
-    expect(
-      (screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(false);
+    expect(screen.getByRole('button', { name: 'Previous' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveProperty(
+      'disabled',
+      false,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
 
     expect(texts()).toEqual(['Hi', 'Hey']);
     expect(dialog.textContent).toContain('Page 2 of 2');
-    expect(
-      (screen.getByRole('button', { name: 'Previous' }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(false);
-    expect(
-      (screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
+    expect(screen.getByRole('button', { name: 'Previous' })).toHaveProperty(
+      'disabled',
+      false,
+    );
+    expect(screen.getByRole('button', { name: 'Next' })).toHaveProperty(
+      'disabled',
+      true,
+    );
   });
 
   it('toggles a vote from the panel', () => {
@@ -333,7 +339,7 @@ describe('Overlay', () => {
       '.pixiv-lingo-shown [aria-label="Upvote"]',
     );
     expect(upvote).toBeInstanceOf(HTMLButtonElement);
-    expect((upvote as HTMLButtonElement).disabled).toBe(true);
+    expect(upvote).toHaveProperty('disabled', true);
   });
 
   it('does not show a tooltip or panel when interaction is off', () => {

@@ -17,7 +17,10 @@ import type {
   TranslationProvider,
 } from './types';
 
-type FetchImpl = typeof fetch;
+type FetchImpl = (
+  input: RequestInfo | URL,
+  init?: RequestInit,
+) => Promise<Response>;
 
 function isTextRegion(value: unknown): value is TextRegion {
   if (!isRecord(value)) {
@@ -223,7 +226,8 @@ export class RemoteProvider implements TranslationProvider {
 
     let parsed: unknown;
     try {
-      parsed = await response.json();
+      const payload: unknown = await response.json();
+      parsed = payload;
     } catch {
       return { ok: false, error: 'unavailable' };
     }
@@ -281,7 +285,8 @@ export class RemoteProvider implements TranslationProvider {
 
     let parsed: unknown;
     try {
-      parsed = await response.json();
+      const payload: unknown = await response.json();
+      parsed = payload;
     } catch {
       return { ok: false, error: 'unavailable' };
     }
@@ -320,8 +325,8 @@ export class RemoteProvider implements TranslationProvider {
     return this.moderate(path, 'PUT', { kind });
   }
 
-  async getKnowledge(): Promise<UserKnowledge> {
-    return { entries: [] };
+  getKnowledge(): Promise<UserKnowledge> {
+    return Promise.resolve({ entries: [] });
   }
 
   private async moderate(
@@ -367,6 +372,7 @@ export class RemoteProvider implements TranslationProvider {
     if (!response.ok) {
       throw new Error(`Remote provider request failed: ${response.status}`);
     }
-    return response.json();
+    const payload: unknown = await response.json();
+    return payload;
   }
 }

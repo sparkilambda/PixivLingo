@@ -1,9 +1,8 @@
-import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
-import type { Env } from '../src/env';
 import worker from '../src/index';
+import { getWorkerEnv, readJson } from './helpers';
 
-const workerEnv = env as Env;
+const workerEnv = getWorkerEnv();
 
 describe('worker health', () => {
   it('answers GET /health', async () => {
@@ -13,7 +12,7 @@ describe('worker health', () => {
     );
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true });
+    expect(await readJson(response)).toEqual({ ok: true });
   });
 
   it('returns 404 for an unknown path', async () => {
@@ -23,7 +22,7 @@ describe('worker health', () => {
     );
 
     expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({ error: 'not_found' });
+    expect(await readJson(response)).toEqual({ error: 'not_found' });
   });
 
   it('returns 405 for POST /health', async () => {
@@ -61,7 +60,7 @@ describe('worker health', () => {
     );
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: 'bad_request' });
+    expect(await readJson(response)).toEqual({ error: 'bad_request' });
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
   });
 

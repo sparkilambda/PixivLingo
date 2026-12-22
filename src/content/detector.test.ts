@@ -8,10 +8,7 @@ const MASTER_P1 =
   'https://i.pximg.net/img-master/img/2024/01/15/12/34/56/111_p1_master1200.jpg';
 
 function setUrl(url: string): void {
-  const happyDOM = (
-    window as unknown as { happyDOM: { setURL: (next: string) => void } }
-  ).happyDOM;
-  happyDOM.setURL(url);
+  window.happyDOM.setURL(url);
 }
 
 describe('page detector', () => {

@@ -46,16 +46,16 @@ export function createMemorySubmissionStore(
   };
 
   return {
-    async load() {
-      return {
+    load() {
+      return Promise.resolve({
         regions: current.regions.map((region) => ({
           ...region,
           box: { ...region.box },
         })),
         candidates: current.candidates.map((candidate) => ({ ...candidate })),
-      };
+      });
     },
-    async save(value) {
+    save(value) {
       current = {
         regions: value.regions.map((region) => ({
           ...region,
@@ -63,6 +63,7 @@ export function createMemorySubmissionStore(
         })),
         candidates: value.candidates.map((candidate) => ({ ...candidate })),
       };
+      return Promise.resolve();
     },
   };
 }
@@ -77,11 +78,12 @@ export function createStorageSubmissionStore(): SubmissionStore {
 export function createMemoryVoteStore(initial: Votes = {}): VoteStore {
   let current: Votes = { ...initial };
   return {
-    async load() {
-      return { ...current };
+    load() {
+      return Promise.resolve({ ...current });
     },
-    async save(value) {
+    save(value) {
       current = { ...value };
+      return Promise.resolve();
     },
   };
 }
@@ -334,16 +336,16 @@ export class MockProvider implements TranslationProvider {
     return { ok: false, error: 'not_found' };
   }
 
-  async restrictUser(
+  restrictUser(
     userId: string,
     kind: RestrictionKind | null,
   ): Promise<ModerationResponse> {
     void userId;
     void kind;
-    return { ok: false, error: 'unsupported' };
+    return Promise.resolve({ ok: false, error: 'unsupported' });
   }
 
-  async getKnowledge(): Promise<UserKnowledge> {
-    return { entries: [] };
+  getKnowledge(): Promise<UserKnowledge> {
+    return Promise.resolve({ entries: [] });
   }
 }

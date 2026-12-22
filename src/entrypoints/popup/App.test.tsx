@@ -1,7 +1,15 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { browser } from 'wxt/browser';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import {
   accountDraftItem,
   languagesItem,
@@ -24,12 +32,14 @@ async function addLanguage(query: string, option: RegExp): Promise<void> {
 }
 
 describe('App', () => {
+  let scrollIntoView: MockInstance<HTMLElement['scrollIntoView']>;
+
   beforeEach(() => {
     fakeBrowser.reset();
     vi.spyOn(browser.runtime, 'sendMessage').mockResolvedValue(undefined);
-    vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(
-      () => undefined,
-    );
+    scrollIntoView = vi
+      .spyOn(HTMLElement.prototype, 'scrollIntoView')
+      .mockImplementation(() => undefined);
   });
 
   afterEach(() => {
@@ -142,7 +152,10 @@ describe('App', () => {
     });
     const list = document.querySelector('ol');
     expect(list).toBeInstanceOf(HTMLElement);
-    vi.spyOn(list as HTMLElement, 'getBoundingClientRect').mockReturnValue({
+    if (!(list instanceof HTMLElement)) {
+      throw new Error('missing language list');
+    }
+    vi.spyOn(list, 'getBoundingClientRect').mockReturnValue({
       x: 16,
       y: 0,
       top: 0,
@@ -185,8 +198,11 @@ describe('App', () => {
 
     const floating = document.body.querySelector('.fixed');
     expect(floating).toBeInstanceOf(HTMLElement);
-    expect((floating as HTMLElement).style.left).toBe('24px');
-    expect((floating as HTMLElement).style.top).toBe('44px');
+    if (!(floating instanceof HTMLElement)) {
+      throw new Error('missing drag preview');
+    }
+    expect(floating.style.left).toBe('24px');
+    expect(floating.style.top).toBe('44px');
     expect(await languagesItem.getValue()).toEqual(['en', 'pt']);
 
     fireEvent.pointerUp(window, { pointerId: 1, clientY: 70 });
@@ -241,7 +257,9 @@ describe('App', () => {
       finishRefresh = resolve;
     });
     const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
-    sendMessage.mockImplementation(async (message: unknown) => {
+    // The Promise overload is the one the popup awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message: unknown) => {
       if (
         typeof message === 'object' &&
         message !== null &&
@@ -272,7 +290,7 @@ describe('App', () => {
 
   it('signs in and then signs out', async () => {
     const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
-    sendMessage.mockImplementation(async (message: unknown) => {
+    sendMessage.mockImplementation((message: unknown) => {
       if (
         typeof message === 'object' &&
         message !== null &&
@@ -313,7 +331,7 @@ describe('App', () => {
 
   it('creates an account from the sign-up form', async () => {
     const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
-    sendMessage.mockImplementation(async (message: unknown) => {
+    sendMessage.mockImplementation((message: unknown) => {
       if (
         typeof message === 'object' &&
         message !== null &&
@@ -459,10 +477,8 @@ describe('App', () => {
     const error = await screen.findByText('Those passwords do not match.');
     expect(error).toBeTruthy();
     await vi.waitFor(() => {
-      expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
-      expect(
-        vi.mocked(HTMLElement.prototype.scrollIntoView).mock.instances,
-      ).toContain(error);
+      expect(scrollIntoView).toHaveBeenCalled();
+      expect(scrollIntoView.mock.instances).toContain(error);
     });
     expect(sendMessage).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: 'authSignUp' }),
@@ -471,7 +487,7 @@ describe('App', () => {
 
   it('shows an error when the password is rejected', async () => {
     const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
-    sendMessage.mockImplementation(async (message: unknown) => {
+    sendMessage.mockImplementation((message: unknown) => {
       if (
         typeof message === 'object' &&
         message !== null &&
@@ -497,10 +513,8 @@ describe('App', () => {
     );
     expect(error).toBeTruthy();
     await vi.waitFor(() => {
-      expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled();
-      expect(
-        vi.mocked(HTMLElement.prototype.scrollIntoView).mock.instances,
-      ).toContain(error);
+      expect(scrollIntoView).toHaveBeenCalled();
+      expect(scrollIntoView.mock.instances).toContain(error);
     });
   });
 });

@@ -22,7 +22,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 async function readJson(request: Request): Promise<unknown> {
   try {
-    return await request.json();
+    const value: unknown = await request.json();
+    return value;
   } catch {
     return null;
   }

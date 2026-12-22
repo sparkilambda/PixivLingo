@@ -1,11 +1,10 @@
-import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sha256Hex } from '../src/crypto';
-import type { Env } from '../src/env';
 import worker from '../src/index';
 import { wilsonLowerBound } from '../../src/lib/ranking';
+import { getWorkerEnv, readJson, readRecordList } from './helpers';
 
-const workerEnv = env as Env;
+const workerEnv = getWorkerEnv();
 const TOKEN = 'vote-session-token';
 const YOUNG_TOKEN = 'vote-young-token';
 const AUTHOR_TOKEN = 'vote-author-token';
@@ -103,28 +102,28 @@ describe('votes API', () => {
     const response = await putVote('333-c-a', 1, null);
 
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ error: 'unauthorized' });
+    expect(await readJson(response)).toEqual({ error: 'unauthorized' });
   });
 
   it('rejects a vote on your own candidate', async () => {
     const response = await putVote('333-c-own', 1, AUTHOR_TOKEN);
 
     expect(response.status).toBe(403);
-    expect(await response.json()).toEqual({ error: 'own_candidate' });
+    expect(await readJson(response)).toEqual({ error: 'own_candidate' });
   });
 
   it('returns 404 for an unknown candidate', async () => {
     const response = await putVote('missing', 1);
 
     expect(response.status).toBe(404);
-    expect(await response.json()).toEqual({ error: 'not_found' });
+    expect(await readJson(response)).toEqual({ error: 'not_found' });
   });
 
   it('keeps one row when a vote changes and flips the counts', async () => {
     expect((await putVote('333-c-a', 1)).status).toBe(200);
     const changed = await putVote('333-c-a', -1);
     expect(changed.status).toBe(200);
-    expect(await changed.json()).toEqual({ counted: true });
+    expect(await readJson(changed)).toEqual({ counted: true });
 
     const rows = await workerEnv.DB.prepare(
       `SELECT value FROM votes WHERE candidate_id = ? AND user_id = ?`,
@@ -137,12 +136,7 @@ describe('votes API', () => {
       '/v1/illusts/333/regions/333-r1/translations',
       { headers: { Authorization: `Bearer ${TOKEN}` } },
     );
-    const body = (await translations.json()) as Array<{
-      id: string;
-      upvotes: number;
-      downvotes: number;
-      myVote: number | null;
-    }>;
+    const body = readRecordList(await readJson(translations));
     const voted = body.find((candidate) => candidate.id === '333-c-a');
     expect(voted).toMatchObject({
       upvotes: 0,
@@ -167,7 +161,7 @@ describe('votes API', () => {
   it('stores a young account vote without counting it', async () => {
     const voted = await putVote('333-c-a', 1, YOUNG_TOKEN);
     expect(voted.status).toBe(200);
-    expect(await voted.json()).toEqual({ counted: false });
+    expect(await readJson(voted)).toEqual({ counted: false });
 
     const stored = await workerEnv.DB.prepare(
       `SELECT value FROM votes WHERE candidate_id = ? AND user_id = ?`,
@@ -179,10 +173,7 @@ describe('votes API', () => {
     const translations = await fetchWorker(
       '/v1/illusts/333/regions/333-r1/translations',
     );
-    const body = (await translations.json()) as Array<{
-      id: string;
-      upvotes: number;
-    }>;
+    const body = readRecordList(await readJson(translations));
     expect(body.find((candidate) => candidate.id === '333-c-a')?.upvotes).toBe(
       0,
     );
@@ -206,7 +197,7 @@ describe('votes API', () => {
 
     const response = await putVote('333-c-a', 1);
     expect(response.status).toBe(429);
-    expect(await response.json()).toEqual({ error: 'rate_limited' });
+    expect(await readJson(response)).toEqual({ error: 'rate_limited' });
   });
 
   it('counts a cleared vote toward the hourly limit', async () => {
@@ -221,7 +212,7 @@ describe('votes API', () => {
 
     const cleared = await deleteVote('333-c-a');
     expect(cleared.status).toBe(429);
-    expect(await cleared.json()).toEqual({ error: 'rate_limited' });
+    expect(await readJson(cleared)).toEqual({ error: 'rate_limited' });
   });
 
   it('orders reads by score and includes myVote only with a token', async () => {
@@ -231,11 +222,7 @@ describe('votes API', () => {
     const signedOut = await fetchWorker(
       '/v1/illusts/333/regions/333-r1/translations',
     );
-    const signedOutBody = (await signedOut.json()) as Array<{
-      id: string;
-      score: number;
-      myVote?: number | null;
-    }>;
+    const signedOutBody = readRecordList(await readJson(signedOut));
     expect(signedOutBody.map((candidate) => candidate.id)).toEqual([
       '333-c-a',
       '333-c-own',
@@ -248,10 +235,7 @@ describe('votes API', () => {
       '/v1/illusts/333/regions/333-r1/translations',
       { headers: { Authorization: `Bearer ${TOKEN}` } },
     );
-    const signedInBody = (await signedIn.json()) as Array<{
-      id: string;
-      myVote: number | null;
-    }>;
+    const signedInBody = readRecordList(await readJson(signedIn));
     expect(
       signedInBody.find((candidate) => candidate.id === '333-c-a')?.myVote,
     ).toBe(1);
@@ -267,7 +251,7 @@ describe('votes API', () => {
       { headers: { Authorization: 'Bearer not-a-session' } },
     );
     expect(invalid.status).toBe(200);
-    const invalidBody = (await invalid.json()) as Array<{ myVote?: unknown }>;
+    const invalidBody = readRecordList(await readJson(invalid));
     expect(invalidBody[0]).not.toHaveProperty('myVote');
   });
 });

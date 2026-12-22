@@ -26,7 +26,7 @@
     "api:migrate:local": "wrangler d1 migrations apply pixiv-lingo-local --local --config worker/wrangler.toml",
     "api:seed:local": "node --experimental-strip-types worker/scripts/seed.ts",
     "api:hash-password": "node --experimental-strip-types worker/scripts/hash-password.ts",
-    "e2e": "pnpm build && playwright test",
+    "e2e": "pnpm build:mock && playwright test",
     "postinstall": "wxt prepare"
   },
   "dependencies": {

@@ -422,6 +422,10 @@ Not scheduled. Do not open a branch for these.
 - Moderator reset of a display name.
 - A reserved or offensive word list for display names.
 - A stricter display-name cooldown if abuse appears.
+- Theme-specific extension icons, including Firefox `theme_icons`.
+- A dimmed toolbar icon while the extension is in Disabled mode.
+- A badge on the toolbar icon for development builds.
+- Store screenshots.
 
 ## Open items
 

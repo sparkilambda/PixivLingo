@@ -1,6 +1,6 @@
 # Style guide
 
-PixivLingo uses one visual language on every extension surface: the popup, the profile page, the hover tooltip, the Translation, Study, and submit panels, the **Add region** button, region outlines, and the drawing preview.
+PixivLingo uses one visual language on every extension surface: the popup, the profile page, the hover tooltip, the Translation, Study, and submit panels, the **Add region** button, region outlines, the drawing preview, and the extension icon.
 
 Tokens live in [`src/styles/theme.css`](../src/styles/theme.css). Shared component classes live in [`src/styles/components.css`](../src/styles/components.css). The popup CSS, the profile CSS, and the overlay CSS all import those files. A surface must not hard-code a hex color.
 
@@ -66,3 +66,12 @@ Disabled controls use reduced opacity and `cursor: default`. Every interactive e
 - **Add region.** Fixed button using the surface, border, and panel shadow.
 - **Regions.** In Translation and Study, every region has a visible outline that strengthens on hover or focus. Region ids are not shown. Disabled draws nothing.
 - **Drawing.** The preview and pending box use `--pl-region-draw` and `--pl-region-pending`.
+
+## Icon
+
+The extension icon is a white lowercase "p" whose bowl is a speech bubble, on an indigo rounded square. The tile uses `#4338ca`, the light-theme accent, and keeps that color in dark mode.
+
+- Source: [`assets/icon.svg`](../assets/icon.svg). The 16px toolbar size uses [`assets/icon-16.svg`](../assets/icon-16.svg), which drops the text lines and thickens the stroke.
+- PNGs: `public/icon/16.png`, `32.png`, `48.png`, and `128.png`. WXT copies them into the manifest `icons` map.
+- After editing a source SVG, run `pnpm icons`. That script needs the system `rsvg-convert` command. Normal builds do not regenerate the PNGs.
+- The popup header shows the 128px PNG at 24px, next to the **PixivLingo** heading. The image is decorative.

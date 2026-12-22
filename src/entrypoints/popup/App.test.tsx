@@ -7,7 +7,6 @@ import {
   debugOverlayItem,
   languagesItem,
   modeItem,
-  providerSourceItem,
   sessionItem,
 } from '../../lib/storage';
 import App from './App';
@@ -27,7 +26,6 @@ function debugCheckbox(): HTMLInputElement {
 describe('App', () => {
   beforeEach(() => {
     fakeBrowser.reset();
-    vi.stubEnv('WXT_API_BASE_URL', '');
     vi.spyOn(browser.runtime, 'sendMessage').mockResolvedValue(undefined);
     vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(
       () => undefined,
@@ -125,32 +123,13 @@ describe('App', () => {
     expect(debugCheckbox().checked).toBe(true);
   });
 
-  it('defaults to Mock and disables Remote without an API URL', async () => {
+  it('does not show a data source control', async () => {
     render(<App />);
 
-    await screen.findByRole('radio', { name: 'Mock' });
-    expect(screen.getByRole('radio', { name: 'Mock' })).toHaveProperty(
-      'checked',
-      true,
-    );
-    expect(screen.getByRole('radio', { name: 'Remote' })).toHaveProperty(
-      'disabled',
-      true,
-    );
-    expect(
-      screen.getByText('Remote needs WXT_API_BASE_URL in this build.'),
-    ).toBeTruthy();
-  });
-
-  it('persists a remote data source when the API URL is set', async () => {
-    vi.stubEnv('WXT_API_BASE_URL', 'http://localhost:8787');
-    render(<App />);
-
-    fireEvent.click(await screen.findByRole('radio', { name: 'Remote' }));
-
-    await vi.waitFor(async () => {
-      expect(await providerSourceItem.getValue()).toBe('remote');
-    });
+    await screen.findByRole('radio', { name: 'Disabled' });
+    expect(screen.queryByRole('group', { name: 'Data source' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Mock' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Remote' })).toBeNull();
   });
 
   it('shows the stored session before the Worker refresh returns', async () => {

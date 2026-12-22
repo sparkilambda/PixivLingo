@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { hasApi } from '../../lib/api';
 import type { AuthErrorCode } from '../../lib/auth';
 import {
   requestAuthSession,
@@ -10,22 +9,18 @@ import {
 import {
   LANGUAGES,
   MODES,
-  PROVIDER_SOURCES,
   accountDraftItem,
   debugOverlayItem,
   getAccountDraft,
   getDebugOverlay,
   getLanguages,
   getMode,
-  getProviderSource,
   getSession,
   languagesItem,
   modeItem,
-  providerSourceItem,
   type AccountForm,
   type LanguageCode,
   type Mode,
-  type ProviderSource,
   type Session,
 } from '../../lib/storage';
 
@@ -33,11 +28,6 @@ const MODE_LABELS: Record<Mode, string> = {
   translation: 'Translation',
   study: 'Study',
   disabled: 'Disabled',
-};
-
-const PROVIDER_LABELS: Record<ProviderSource, string> = {
-  mock: 'Mock',
-  remote: 'Remote',
 };
 
 const AUTH_ERRORS: Record<AuthErrorCode, string> = {
@@ -58,13 +48,9 @@ function languageLabel(code: LanguageCode): string {
 }
 
 export default function App() {
-  const apiConfigured = hasApi();
   const [mode, setMode] = useState<Mode | null>(null);
   const [languages, setLanguages] = useState<LanguageCode[] | null>(null);
   const [debugOverlay, setDebugOverlay] = useState<boolean | null>(null);
-  const [providerSource, setProviderSource] = useState<ProviderSource | null>(
-    null,
-  );
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [accountForm, setAccountForm] = useState<AccountForm>('sign-in');
   const [username, setUsername] = useState('');
@@ -96,27 +82,16 @@ export default function App() {
       getMode(),
       getLanguages(),
       getDebugOverlay(),
-      getProviderSource(),
       getSession(),
       getAccountDraft(),
     ]).then(
-      ([
-        storedMode,
-        storedLanguages,
-        storedDebug,
-        storedSource,
-        storedSession,
-        draft,
-      ]) => {
+      ([storedMode, storedLanguages, storedDebug, storedSession, draft]) => {
         if (cancelled) {
           return;
         }
         setMode(storedMode);
         setLanguages(storedLanguages);
         setDebugOverlay(storedDebug);
-        setProviderSource(
-          storedSource === 'remote' && !apiConfigured ? 'mock' : storedSource,
-        );
         setSession(storedSession);
         if (!storedSession) {
           restoreDraft(draft);
@@ -138,7 +113,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [apiConfigured]);
+  }, []);
 
   useEffect(() => {
     if (!accountReady || session) {
@@ -176,7 +151,6 @@ export default function App() {
     mode === null ||
     languages === null ||
     debugOverlay === null ||
-    providerSource === null ||
     session === undefined
   ) {
     return (
@@ -368,35 +342,6 @@ export default function App() {
             );
           })}
         </ol>
-      </fieldset>
-      <fieldset className="mt-4">
-        <legend className="text-sm font-medium">Data source</legend>
-        <div className="mt-2 flex flex-col gap-1">
-          {PROVIDER_SOURCES.map((value) => {
-            const remoteBlocked = value === 'remote' && !apiConfigured;
-            return (
-              <label key={value} className="flex items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  name="providerSource"
-                  value={value}
-                  checked={providerSource === value}
-                  disabled={remoteBlocked}
-                  onChange={() => {
-                    setProviderSource(value);
-                    void providerSourceItem.setValue(value);
-                  }}
-                />
-                {PROVIDER_LABELS[value]}
-              </label>
-            );
-          })}
-        </div>
-        {!apiConfigured ? (
-          <p className="mt-2 text-xs text-slate-600">
-            Remote needs WXT_API_BASE_URL in this build.
-          </p>
-        ) : null}
       </fieldset>
       <fieldset className="mt-4">
         <legend className="text-sm font-medium">Account</legend>

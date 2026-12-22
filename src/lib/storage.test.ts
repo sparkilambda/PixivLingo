@@ -12,14 +12,12 @@ import {
   getLanguages,
   getMode,
   getMockSubmissions,
-  getProviderSource,
   getSession,
   getVotes,
   languageItem,
   languagesItem,
   modeItem,
   mockSubmissionsItem,
-  providerSourceItem,
   sessionItem,
   votesItem,
 } from './storage';
@@ -35,7 +33,6 @@ describe('settings storage', () => {
     expect(languagesItem.key).toBe('local:preferredLanguages');
     expect(debugOverlayItem.key).toBe('local:debugOverlay');
     expect(votesItem.key).toBe('local:votes');
-    expect(providerSourceItem.key).toBe('local:providerSource');
     expect(sessionItem.key).toBe('local:session');
     expect(accountDraftItem.key).toBe('session:accountDraft');
     expect(authSessionCheckedAtItem.key).toBe('session:authSessionCheckedAt');
@@ -48,7 +45,6 @@ describe('settings storage', () => {
     expect(await getLanguages()).toEqual(['en']);
     expect(await getDebugOverlay()).toBe(false);
     expect(await getVotes()).toEqual({});
-    expect(await getProviderSource()).toBe('mock');
     expect(await getSession()).toBeNull();
     expect(await getAccountDraft()).toBeNull();
     expect(await getMockSubmissions()).toEqual({
@@ -136,12 +132,6 @@ describe('settings storage', () => {
     await storage.setItem('local:debugOverlay', 'yes');
 
     expect(await getDebugOverlay()).toBe(false);
-  });
-
-  it('reads an unknown provider source as mock', async () => {
-    await storage.setItem('local:providerSource', 'cloud');
-
-    expect(await getProviderSource()).toBe('mock');
   });
 
   it('round-trips a stored session and drops a malformed one', async () => {

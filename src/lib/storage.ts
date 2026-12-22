@@ -20,9 +20,6 @@ export type LanguageCode = (typeof LANGUAGES)[number]['code'];
 export type VoteValue = 1 | -1;
 export type Votes = Record<string, VoteValue>;
 
-export const PROVIDER_SOURCES = ['mock', 'remote'] as const;
-export type ProviderSource = (typeof PROVIDER_SOURCES)[number];
-
 export type Session = {
   token: string;
   userId: string;
@@ -52,7 +49,6 @@ export const DEFAULT_LANGUAGE: LanguageCode = 'en';
 export const DEFAULT_LANGUAGES: LanguageCode[] = [DEFAULT_LANGUAGE];
 export const DEFAULT_DEBUG_OVERLAY = false;
 export const DEFAULT_VOTES: Votes = {};
-export const DEFAULT_PROVIDER_SOURCE: ProviderSource = 'mock';
 export const DEFAULT_SESSION: Session | null = null;
 export const DEFAULT_ACCOUNT_DRAFT: AccountDraft | null = null;
 export const DEFAULT_AUTH_SESSION_CHECKED_AT: number | null = null;
@@ -93,12 +89,6 @@ export function parseLanguages(value: unknown): LanguageCode[] {
 
 export function parseDebugOverlay(value: unknown): boolean {
   return value === true;
-}
-
-export function parseProviderSource(value: unknown): ProviderSource {
-  return PROVIDER_SOURCES.includes(value as ProviderSource)
-    ? (value as ProviderSource)
-    : DEFAULT_PROVIDER_SOURCE;
 }
 
 export function parseAccountDraft(value: unknown): AccountDraft | null {
@@ -330,13 +320,6 @@ export const votesItem = storage.defineItem<Votes>('local:votes', {
   fallback: DEFAULT_VOTES,
 });
 
-export const providerSourceItem = storage.defineItem<ProviderSource>(
-  'local:providerSource',
-  {
-    fallback: DEFAULT_PROVIDER_SOURCE,
-  },
-);
-
 export const sessionItem = storage.defineItem<Session | null>('local:session', {
   fallback: DEFAULT_SESSION,
 });
@@ -394,10 +377,6 @@ export async function getVotes(): Promise<Votes> {
 
 export async function setVotes(value: Votes): Promise<void> {
   await votesItem.setValue(parseVotes(value));
-}
-
-export async function getProviderSource(): Promise<ProviderSource> {
-  return parseProviderSource(await providerSourceItem.getValue());
 }
 
 export async function getSession(): Promise<Session | null> {

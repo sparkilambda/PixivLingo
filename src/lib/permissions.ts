@@ -1,4 +1,4 @@
-import type { ProviderSource } from './storage';
+import type { ProviderSource } from './build-flags';
 import type { Role, TextRegion, TranslationCandidate } from './types';
 
 export type Viewer = {

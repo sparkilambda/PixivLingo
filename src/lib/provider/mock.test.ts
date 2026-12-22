@@ -377,6 +377,65 @@ describe('MockProvider', () => {
     });
   });
 
+  it('builds a profile for the local mock user from submissions', async () => {
+    const mock = new MockProvider();
+    const region = valueOf(
+      await mock.submit({
+        kind: 'region',
+        illustId: '111',
+        pageIndex: 0,
+        box: { x: 0.1, y: 0.1, width: 0.2, height: 0.1 },
+        original: '自分',
+        flags: [],
+      }),
+    );
+    const translation = valueOf(
+      await mock.submit({
+        kind: 'translation',
+        illustId: '111',
+        regionId: '111-r1',
+        language: 'en',
+        text: 'Mine',
+        flags: [],
+      }),
+    );
+
+    await expect(mock.getProfile('you')).resolves.toEqual({
+      ok: true,
+      value: {
+        id: 'you',
+        username: 'you',
+        role: 'user',
+        joinedAt: null,
+        counts: { regions: 1, translations: 1 },
+        restriction: null,
+        activity: [
+          {
+            kind: 'translation',
+            id: translation.candidateId,
+            illustId: '111',
+            regionId: '111-r1',
+            language: 'en',
+            text: 'Mine',
+            createdAt: null,
+          },
+          {
+            kind: 'region',
+            id: region.regionId,
+            illustId: '111',
+            regionId: region.regionId,
+            text: '自分',
+            createdAt: null,
+          },
+        ],
+      },
+    });
+    await expect(mock.getProfile('someone-else')).resolves.toEqual({
+      ok: false,
+      error: 'not_found',
+    });
+  });
+
   it('returns empty knowledge', async () => {
     expect(await provider.getKnowledge()).toEqual({ entries: [] });
   });

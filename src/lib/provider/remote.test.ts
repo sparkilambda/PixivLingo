@@ -405,6 +405,78 @@ describe('RemoteProvider', () => {
     });
   });
 
+  it('reads a profile with the bearer token and maps status codes', async () => {
+    const profile = {
+      id: 'user-1',
+      username: 'reader',
+      role: 'user',
+      joinedAt: '2026-01-01T00:00:00.000Z',
+      counts: { regions: 0, translations: 0 },
+      restriction: null,
+      activity: [],
+    };
+    const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      void init;
+      return Promise.resolve(jsonResponse(profile));
+    });
+    const signedIn = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      fetchImpl,
+    );
+    const signedOut = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve(null),
+      fetchImpl,
+    );
+
+    await expect(signedIn.getProfile('user-1')).resolves.toEqual({
+      ok: true,
+      value: profile,
+    });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8787/v1/users/user-1/profile',
+      expect.objectContaining({
+        headers: { Authorization: 'Bearer session-token' },
+      }),
+    );
+    await expect(signedOut.getProfile('user-1')).resolves.toEqual({
+      ok: false,
+      error: 'unauthorized',
+    });
+
+    const forbidden = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'forbidden' }, 403)),
+    );
+    await expect(forbidden.getProfile('user-2')).resolves.toEqual({
+      ok: false,
+      error: 'forbidden',
+    });
+
+    const missing = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'not_found' }, 404)),
+    );
+    await expect(missing.getProfile('missing')).resolves.toEqual({
+      ok: false,
+      error: 'not_found',
+    });
+
+    const malformed = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ id: 'user-1' })),
+    );
+    await expect(malformed.getProfile('user-1')).resolves.toEqual({
+      ok: false,
+      error: 'unavailable',
+    });
+  });
+
   it('puts and lifts a restriction with the bearer token', async () => {
     const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
       void input;

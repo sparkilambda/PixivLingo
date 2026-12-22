@@ -7,9 +7,12 @@ import {
   isAuthSignInRequest,
   isAuthSignOutRequest,
   isAuthSignUpRequest,
+  isExtensionPageOnlyMessage,
   isExtensionPageSender,
+  isGetProfileRequest,
   isGetRegionsRequest,
   isGetTranslationsRequest,
+  isOpenProfileRequest,
   isRateRequest,
   isSubmitRequest,
 } from './messages';
@@ -119,6 +122,29 @@ describe('auth message guards', () => {
     ).toBe(false);
     expect(isAuthSignOutRequest({ type: 'signOut' })).toBe(false);
     expect(isAuthGetSessionRequest(null)).toBe(false);
+  });
+});
+
+describe('profile messages', () => {
+  it('accepts getProfile and openProfile messages with a user id', () => {
+    expect(isGetProfileRequest({ type: 'getProfile', userId: 'user-1' })).toBe(
+      true,
+    );
+    expect(
+      isOpenProfileRequest({ type: 'openProfile', userId: 'user-1' }),
+    ).toBe(true);
+    expect(isGetProfileRequest({ type: 'getProfile' })).toBe(false);
+    expect(isOpenProfileRequest({ type: 'openProfile', userId: '' })).toBe(
+      false,
+    );
+  });
+
+  it('treats getProfile and restrictUser as extension-page messages', () => {
+    expect(isExtensionPageOnlyMessage({ type: 'getProfile' })).toBe(true);
+    expect(isExtensionPageOnlyMessage({ type: 'restrictUser' })).toBe(true);
+    expect(isExtensionPageOnlyMessage({ type: 'authGetSession' })).toBe(true);
+    expect(isExtensionPageOnlyMessage({ type: 'openProfile' })).toBe(false);
+    expect(isExtensionPageOnlyMessage({ type: 'getRegions' })).toBe(false);
   });
 });
 
@@ -315,6 +341,7 @@ describe('handleMessage', () => {
       deleteCandidate: () =>
         Promise.resolve({ ok: false, error: 'unavailable' }),
       restrictUser: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      getProfile: () => Promise.resolve({ ok: false, error: 'unavailable' }),
       getKnowledge: () => Promise.resolve({ entries: [] }),
     };
 
@@ -434,5 +461,23 @@ describe('handleMessage', () => {
         candidateId: '111-c-en',
       }),
     ).toEqual({ ok: false, error: 'forbidden' });
+  });
+
+  it('returns the mock profile for the local user', async () => {
+    const mock = new MockProvider();
+    expect(
+      await handleMessage(mock, { type: 'getProfile', userId: 'you' }),
+    ).toEqual({
+      ok: true,
+      value: {
+        id: 'you',
+        username: 'you',
+        role: 'user',
+        joinedAt: null,
+        counts: { regions: 0, translations: 0 },
+        restriction: null,
+        activity: [],
+      },
+    });
   });
 });

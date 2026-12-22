@@ -10,14 +10,17 @@ import {
 } from '../storage';
 import { MOCK_AUTHOR_ID } from '../permissions';
 import type {
+  ProfileActivity,
   RestrictionKind,
   TextRegion,
   TranslationCandidate,
   TranslationDraft,
   UserKnowledge,
 } from '../types';
+import { PROFILE_ACTIVITY_LIMIT } from '../types';
 import type {
   ModerationResponse,
+  ProfileResponse,
   RateResponse,
   ReadResult,
   SubmitResponse,
@@ -343,6 +346,66 @@ export class MockProvider implements TranslationProvider {
     void userId;
     void kind;
     return Promise.resolve({ ok: false, error: 'unsupported' });
+  }
+
+  async getProfile(userId: string): Promise<ProfileResponse> {
+    if (userId !== MOCK_AUTHOR_ID) {
+      return { ok: false, error: 'not_found' };
+    }
+
+    const stored = await this.store.load();
+    const regionById = new Map<string, TextRegion>();
+    for (const post of this.posts.values()) {
+      for (const region of post.regions) {
+        regionById.set(region.id, region);
+      }
+    }
+    for (const region of stored.regions) {
+      regionById.set(region.id, region);
+    }
+
+    const activity: ProfileActivity[] = [];
+    for (const region of stored.regions) {
+      activity.push({
+        kind: 'region',
+        id: region.id,
+        illustId: region.illustId,
+        regionId: region.id,
+        text: region.original,
+        createdAt: null,
+      });
+    }
+    for (const candidate of stored.candidates) {
+      const region = regionById.get(candidate.regionId);
+      if (!region) {
+        continue;
+      }
+      activity.push({
+        kind: 'translation',
+        id: candidate.id,
+        illustId: region.illustId,
+        regionId: candidate.regionId,
+        language: candidate.language,
+        text: candidate.text,
+        createdAt: null,
+      });
+    }
+
+    return {
+      ok: true,
+      value: {
+        id: MOCK_AUTHOR_ID,
+        username: MOCK_AUTHOR_ID,
+        role: 'user',
+        joinedAt: null,
+        counts: {
+          regions: stored.regions.length,
+          translations: stored.candidates.length,
+        },
+        restriction: null,
+        activity: activity.reverse().slice(0, PROFILE_ACTIVITY_LIMIT),
+      },
+    };
   }
 
   getKnowledge(): Promise<UserKnowledge> {

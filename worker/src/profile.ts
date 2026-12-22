@@ -1,31 +1,15 @@
 import { parseRole } from '../../src/lib/guards';
-import type { Role } from '../../src/lib/types';
+import {
+  PROFILE_ACTIVITY_LIMIT,
+  type ProfileActivity,
+  type UserProfile,
+} from '../../src/lib/types';
 import type { SessionUser } from './auth';
 import type { Env } from './env';
 import { error, json } from './http';
 import { restrictionUntil } from './moderation';
 
-export const PROFILE_ACTIVITY_LIMIT = 20;
-
-export type ProfileActivity = {
-  kind: 'region' | 'translation';
-  id: string;
-  illustId: string;
-  regionId: string;
-  language?: string;
-  text: string;
-  createdAt: string | null;
-};
-
-export type UserProfile = {
-  id: string;
-  username: string;
-  role: Role;
-  joinedAt: string | null;
-  counts: { regions: number; translations: number };
-  restriction: { until: string } | null;
-  activity: ProfileActivity[];
-};
+export { PROFILE_ACTIVITY_LIMIT };
 
 type UserRow = {
   id: string;

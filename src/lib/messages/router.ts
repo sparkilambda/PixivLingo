@@ -1,4 +1,5 @@
 import type { AuthClient, AuthResult } from '../auth';
+import { isRecord } from '../guards';
 import type { TranslationProvider } from '../provider/types';
 import type { PublicSession, Session } from '../storage';
 import {
@@ -8,6 +9,7 @@ import {
   isAuthSignUpRequest,
   isDeleteCandidateRequest,
   isDeleteRegionRequest,
+  isGetProfileRequest,
   isGetRegionsRequest,
   isGetTranslationsRequest,
   isRateRequest,
@@ -15,6 +17,23 @@ import {
   isSubmitRequest,
 } from './guards';
 import type { AuthResponse, ProviderResponse } from './protocol';
+
+const EXTENSION_PAGE_MESSAGE_TYPES = new Set([
+  'authSignIn',
+  'authSignUp',
+  'authSignOut',
+  'authGetSession',
+  'getProfile',
+  'restrictUser',
+]);
+
+export function isExtensionPageOnlyMessage(message: unknown): boolean {
+  return (
+    isRecord(message) &&
+    typeof message.type === 'string' &&
+    EXTENSION_PAGE_MESSAGE_TYPES.has(message.type)
+  );
+}
 
 export function isExtensionPageSender(
   sender: { tab?: unknown; url?: string },
@@ -107,6 +126,10 @@ export async function handleMessage(
 
   if (isRestrictUserRequest(message)) {
     return provider.restrictUser(message.userId, message.kind);
+  }
+
+  if (isGetProfileRequest(message)) {
+    return provider.getProfile(message.userId);
   }
 
   return undefined;

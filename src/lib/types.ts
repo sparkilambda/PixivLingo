@@ -117,6 +117,40 @@ export const MODERATION_ERROR_CODES = [
 
 export type ModerationErrorCode = (typeof MODERATION_ERROR_CODES)[number];
 
+export const PROFILE_ACTIVITY_LIMIT = 20;
+
+export const PROFILE_ACTIVITY_KINDS = ['region', 'translation'] as const;
+export type ProfileActivityKind = (typeof PROFILE_ACTIVITY_KINDS)[number];
+
+export type ProfileActivity = {
+  kind: ProfileActivityKind;
+  id: string;
+  illustId: string;
+  regionId: string;
+  language?: string;
+  text: string;
+  createdAt: string | null;
+};
+
+export type UserProfile = {
+  id: string;
+  username: string;
+  role: Role;
+  joinedAt: string | null;
+  counts: { regions: number; translations: number };
+  restriction: { until: string } | null;
+  activity: ProfileActivity[];
+};
+
+export const PROFILE_ERROR_CODES = [
+  'unauthorized',
+  'forbidden',
+  'not_found',
+  'unavailable',
+] as const;
+
+export type ProfileErrorCode = (typeof PROFILE_ERROR_CODES)[number];
+
 export type Result<T, E extends string = string> =
   { ok: true; value: T } | { ok: false; error: E };
 

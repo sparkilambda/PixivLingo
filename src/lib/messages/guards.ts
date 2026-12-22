@@ -13,8 +13,10 @@ import type {
   AuthSignUpRequest,
   DeleteCandidateRequest,
   DeleteRegionRequest,
+  GetProfileRequest,
   GetRegionsRequest,
   GetTranslationsRequest,
+  OpenProfileRequest,
   RateRequest,
   RestrictUserRequest,
   SubmitRequest,
@@ -184,5 +186,29 @@ export function isRestrictUserRequest(
     message.type === 'restrictUser' &&
     typeof message.userId === 'string' &&
     (message.kind === null || isRestrictionKind(message.kind))
+  );
+}
+
+export function isGetProfileRequest(
+  message: unknown,
+): message is GetProfileRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return message.type === 'getProfile' && typeof message.userId === 'string';
+}
+
+export function isOpenProfileRequest(
+  message: unknown,
+): message is OpenProfileRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return (
+    message.type === 'openProfile' &&
+    typeof message.userId === 'string' &&
+    message.userId.length > 0
   );
 }

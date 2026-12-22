@@ -31,6 +31,8 @@ The content script matches `https://www.pixiv.net/*` and watches `local:mode`, `
 flowchart LR
   Popup["Popup: mode, languages, account"] --> Storage[ExtensionStorage]
   Popup --> Background
+  Popup --> ProfilePage[Profile page]
+  ProfilePage --> Background
   Storage --> Content[ContentScript]
   Content --> Detector["PixivPageDetector (SPA nav)"]
   Detector --> Overlay["Overlay (Shadow DOM)"]
@@ -45,7 +47,7 @@ flowchart LR
 
 `src/content/index.ts` only starts the controller. The controller holds page state. Detector, tracker, and overlay for one artwork live in `page-session.ts`. Async loads, votes, submits, and moderation live in `content/actions/`. Overlay props come from the pure `toOverlayProps` helper.
 
-The content script asks the background worker for data. Only the worker talks to `TranslationProvider` and to the API, so a remote call does not leak into the page. The content script sends `{ type: 'getRegions', illustId }`, `{ type: 'getTranslations', illustId, regionId }`, `{ type: 'rate', candidateId, value }`, and `{ type: 'submit', draft }`. The popup sends `authSignIn`, `authSignUp`, `authSignOut`, and `authGetSession`. The worker answers region and translation requests from `MockProvider` or `RemoteProvider`. A submit or a vote answers `{ ok: true, value }` or `{ ok: false, error }`. An unknown message is ignored. In Translation, translations are fetched on the first hover or click of a region. In Study they are fetched on the first click. They are cached for the current artwork. A response that arrives after the artwork id changed is dropped. After a successful submit, the content script refetches regions and the affected region's translations.
+The content script asks the background worker for data. Only the worker talks to `TranslationProvider` and to the API, so a remote call does not leak into the page. The content script sends `{ type: 'getRegions', illustId }`, `{ type: 'getTranslations', illustId, regionId }`, `{ type: 'rate', candidateId, value }`, `{ type: 'submit', draft }`, and `{ type: 'openProfile', userId }`. The popup sends `authSignIn`, `authSignUp`, `authSignOut`, and `authGetSession`. The unlisted `profile.html` page sends `getProfile` and, for a moderator, `restrictUser`. Those two messages, and the auth messages, are accepted only when `sender.url` is under the extension origin. The worker answers region and translation requests from `MockProvider` or `RemoteProvider`. A submit or a vote answers `{ ok: true, value }` or `{ ok: false, error }`. An unknown message is ignored. In Translation, translations are fetched on the first hover or click of a region. In Study they are fetched on the first click. They are cached for the current artwork. A response that arrives after the artwork id changed is dropped. After a successful submit, the content script refetches regions and the affected region's translations.
 
 Production builds and ordinary `pnpm dev` require `WXT_API_BASE_URL`. The manifest gains a host permission for that host. The match pattern omits the port, because Firefox ignores a pattern that includes one. A localhost URL also grants `127.0.0.1`, and the reverse. A mock build (`WXT_USE_MOCK=true`) may omit the URL; without it, the manifest still requests only `storage`. The Worker answers CORS preflight for those extension requests.
 
@@ -73,9 +75,9 @@ Leaving an artwork, switching to Disabled, or invalidating the content script re
 
 `MockProvider` is backed by fixtures in `src/fixtures/posts.ts`. `RemoteProvider` calls the Worker API in `worker/`. Signed-out users may read. Remote writes need a signed-in user.
 
-`MockProvider` serves three posts: `111` (one page, matching the saved single-image Playwright fixture), `333` (three pages, matching the saved multi-page fixture), and `127177883` (a real two-page artwork whose region text and boxes are placeholders). An unknown illust or region returns an empty list unless a mock submission created it. Candidates for a region come back in every language, ordered by Wilson score descending, then fewer downvotes, then candidate id. `submit` stores the region and optional candidate in `local:mockSubmissions` with author `you` and zero votes. A candidate for an unknown region returns `{ ok: false, error: 'not_found' }`. `rate` writes `local:votes`, rejects a vote on author `you`, and always reports `{ counted: true }`. `getKnowledge` returns `{ entries: [] }`. The constructor can take a custom post list, a submission store, and a vote store for tests.
+`MockProvider` serves three posts: `111` (one page, matching the saved single-image Playwright fixture), `333` (three pages, matching the saved multi-page fixture), and `127177883` (a real two-page artwork whose region text and boxes are placeholders). An unknown illust or region returns an empty list unless a mock submission created it. Candidates for a region come back in every language, ordered by Wilson score descending, then fewer downvotes, then candidate id. `submit` stores the region and optional candidate in `local:mockSubmissions` with author `you` and zero votes. A candidate for an unknown region returns `{ ok: false, error: 'not_found' }`. `rate` writes `local:votes`, rejects a vote on author `you`, and always reports `{ counted: true }`. `getProfile('you')` builds a profile from those mock submissions. Any other id returns `not_found`. `getKnowledge` returns `{ entries: [] }`. The constructor can take a custom post list, a submission store, and a vote store for tests.
 
-`RemoteProvider.getRegions` and `getTranslations` `fetch` the Worker, encode ids, and return `{ ok: false, error: 'unavailable' }` for a non-2xx or malformed body. A stored session token is sent as `Authorization: Bearer` when present. `submit` POSTs to the Worker write routes and maps 401, 400, 403, and 404 to `unauthorized`, `invalid`, `forbidden` or `restricted`, and `not_found`. A missing token is `unauthorized`. `rate` PUTs or DELETEs `/v1/candidates/:candidateId/vote` and maps 401, 403, 404, and 429 to `unauthorized`, `own_candidate`, `not_found`, and `rate_limited`. `getKnowledge` returns empty. Reads and writes return a `Result`.
+`RemoteProvider.getRegions` and `getTranslations` `fetch` the Worker, encode ids, and return `{ ok: false, error: 'unavailable' }` for a non-2xx or malformed body. A stored session token is sent as `Authorization: Bearer` when present. `submit` POSTs to the Worker write routes and maps 401, 400, 403, and 404 to `unauthorized`, `invalid`, `forbidden` or `restricted`, and `not_found`. A missing token is `unauthorized`. `rate` PUTs or DELETEs `/v1/candidates/:candidateId/vote` and maps 401, 403, 404, and 429 to `unauthorized`, `own_candidate`, `not_found`, and `rate_limited`. `getProfile` GETs `/v1/users/:id/profile` with the session token and maps 401, 403, and 404 to `unauthorized`, `forbidden`, and `not_found`. `getKnowledge` returns empty. Reads and writes return a `Result`.
 
 The background worker picks the provider from the compile-time `WXT_USE_MOCK` flag. Production builds always use `RemoteProvider`. Unit tests, Playwright, and the mock scripts set the flag so they keep using `MockProvider`. A production bundle must not contain the fixture marker; `pnpm check:bundle` verifies that.
 
@@ -91,6 +93,7 @@ interface TranslationProvider {
     candidateId: string,
     value: 1 | -1 | null,
   ): Promise<Result<RateResult, RateErrorCode>>;
+  getProfile(userId: string): Promise<Result<UserProfile, ProfileErrorCode>>;
   getKnowledge(): Promise<UserKnowledge>;
 }
 ```
@@ -107,12 +110,15 @@ The Worker in `worker/` serves:
 - `POST /v1/illusts/:illustId/regions/:regionId/translations`
 - `PUT /v1/candidates/:candidateId/vote`
 - `DELETE /v1/candidates/:candidateId/vote`
+- `GET /v1/users/:id/profile`
+- `PUT /v1/users/:id/restriction`
+- `DELETE /v1/users/:id/restriction`
 - `POST /v1/auth/sign-up`
 - `POST /v1/auth/sign-in`
 - `GET /v1/auth/session`
 - `POST /v1/auth/sign-out`
 
-The POST region and translation routes and the vote routes require a signed-in user. A new region needs `pageIndex`, a box inside 0..1, and `original`. A translation is submitted on the region translations route after the region exists. The translation create response is `{ regionId, candidateId }`. Translations for a region that is not on that illust return 404. The Worker computes `no_translation` and `long_text`, using the 300-character limit, and merges them with the known flags the client sent. Unknown flags are dropped. GET routes do not return flags. Translation reads compute `upvotes`, `downvotes`, and the Wilson `score` from eligible votes. A signed-in read also returns `myVote`. `GET /v1/auth/session` returns the user and the session `expiresAt`, including a slide forward when fewer than 15 days remain. An hourly cron deletes expired sessions and stale `sign_in_failures` rows.
+The POST region and translation routes, the vote routes, and the profile route require a signed-in user. A profile is visible only to that user and to moderators. A new region needs `pageIndex`, a box inside 0..1, and `original`. A translation is submitted on the region translations route after the region exists. The translation create response is `{ regionId, candidateId }`. Translations for a region that is not on that illust return 404. The Worker computes `no_translation` and `long_text`, using the 300-character limit, and merges them with the known flags the client sent. Unknown flags are dropped. GET routes do not return flags. Translation reads compute `upvotes`, `downvotes`, and the Wilson `score` from eligible votes. A signed-in read also returns `myVote`. `GET /v1/auth/session` returns the user and the session `expiresAt`, including a slide forward when fewer than 15 days remain. An hourly cron deletes expired sessions and stale `sign_in_failures` rows.
 
 D1 stores `users`, `sign_in_failures`, `sessions`, `regions`, `candidates`, `votes`, and `vote_writes`. A password is PBKDF2-SHA256 with a per-user salt, and the iteration count is stored in the hash. Session tokens are stored as SHA-256 hashes. Sign-up takes a username, an email, and a password and returns a session. Sign-in takes a username and a password. Five failed sign-ins lock that username for 15 minutes. No mail is sent. A forgotten password is reset by an operator with `pnpm api:hash-password` and `wrangler d1 execute`. Both columns are required. The migration deletes every account that existed before this step. See [ADR 0010](adr/0010-password-sign-in.md). `pnpm api:migrate:local` and `pnpm api:seed:local` prepare local D1 from the same fixtures `MockProvider` uses. Staging and production D1 ids live in `worker/wrangler.toml` after those databases are created with the `apac` location hint. Those ids are resource identifiers and they are committed with the rest of the Wrangler config.
 

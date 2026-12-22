@@ -10,9 +10,7 @@ import { LANGUAGE_CODES, languageLabel } from '../../lib/languages';
 import {
   MODES,
   accountDraftItem,
-  debugOverlayItem,
   getAccountDraft,
-  getDebugOverlay,
   getLanguages,
   getMode,
   getSession,
@@ -46,7 +44,6 @@ const AUTH_ERRORS: Record<AuthErrorCode, string> = {
 export default function App() {
   const [mode, setMode] = useState<Mode | null>(null);
   const [languages, setLanguages] = useState<LanguageCode[] | null>(null);
-  const [debugOverlay, setDebugOverlay] = useState<boolean | null>(null);
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [accountForm, setAccountForm] = useState<AccountForm>('sign-in');
   const [username, setUsername] = useState('');
@@ -77,34 +74,30 @@ export default function App() {
     void Promise.all([
       getMode(),
       getLanguages(),
-      getDebugOverlay(),
       getSession(),
       getAccountDraft(),
-    ]).then(
-      ([storedMode, storedLanguages, storedDebug, storedSession, draft]) => {
+    ]).then(([storedMode, storedLanguages, storedSession, draft]) => {
+      if (cancelled) {
+        return;
+      }
+      setMode(storedMode);
+      setLanguages(storedLanguages);
+      setSession(storedSession);
+      if (!storedSession) {
+        restoreDraft(draft);
+      }
+      setAccountReady(true);
+
+      void requestAuthSession().then((freshSession) => {
         if (cancelled) {
           return;
         }
-        setMode(storedMode);
-        setLanguages(storedLanguages);
-        setDebugOverlay(storedDebug);
-        setSession(storedSession);
-        if (!storedSession) {
+        setSession(freshSession);
+        if (!freshSession) {
           restoreDraft(draft);
         }
-        setAccountReady(true);
-
-        void requestAuthSession().then((freshSession) => {
-          if (cancelled) {
-            return;
-          }
-          setSession(freshSession);
-          if (!freshSession) {
-            restoreDraft(draft);
-          }
-        });
-      },
-    );
+      });
+    });
 
     return () => {
       cancelled = true;
@@ -143,12 +136,7 @@ export default function App() {
     authErrorRef.current?.scrollIntoView({ block: 'nearest' });
   }, [authError]);
 
-  if (
-    mode === null ||
-    languages === null ||
-    debugOverlay === null ||
-    session === undefined
-  ) {
+  if (mode === null || languages === null || session === undefined) {
     return (
       <main className="w-72 bg-white p-4 text-slate-900">
         <h1 className="text-lg font-semibold">PixivLingo</h1>
@@ -503,18 +491,6 @@ export default function App() {
           </p>
         ) : null}
       </fieldset>
-      <label className="mt-4 flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={debugOverlay}
-          onChange={(event) => {
-            const next = event.target.checked;
-            setDebugOverlay(next);
-            void debugOverlayItem.setValue(next);
-          }}
-        />
-        Debug overlay
-      </label>
     </main>
   );
 }

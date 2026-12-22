@@ -4,7 +4,6 @@ import { browser } from 'wxt/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   accountDraftItem,
-  debugOverlayItem,
   languagesItem,
   modeItem,
   sessionItem,
@@ -17,10 +16,6 @@ function radio(name: string): HTMLInputElement {
 
 function languageCheckbox(name: string): HTMLInputElement {
   return screen.getByRole('checkbox', { name });
-}
-
-function debugCheckbox(): HTMLInputElement {
-  return screen.getByRole('checkbox', { name: 'Debug overlay' });
 }
 
 describe('App', () => {
@@ -52,7 +47,9 @@ describe('App', () => {
     expect(languageCheckbox('English').disabled).toBe(true);
     expect(languageCheckbox('español').checked).toBe(false);
     expect(languageCheckbox('português').checked).toBe(false);
-    expect(debugCheckbox().checked).toBe(false);
+    expect(
+      screen.queryByRole('checkbox', { name: 'Debug overlay' }),
+    ).toBeNull();
   });
 
   it('persists a mode and language change', async () => {
@@ -88,22 +85,9 @@ describe('App', () => {
     });
   });
 
-  it('persists a debug overlay change', async () => {
-    render(<App />);
-
-    fireEvent.click(
-      await screen.findByRole('checkbox', { name: 'Debug overlay' }),
-    );
-
-    await vi.waitFor(async () => {
-      expect(await debugOverlayItem.getValue()).toBe(true);
-    });
-  });
-
   it('shows the last stored mode and languages after a remount', async () => {
     await modeItem.setValue('translation');
     await languagesItem.setValue(['es', 'pt']);
-    await debugOverlayItem.setValue(true);
 
     const { unmount } = render(<App />);
     await screen.findByRole('radio', { name: 'Translation' });
@@ -111,7 +95,6 @@ describe('App', () => {
     expect(languageCheckbox('English').checked).toBe(false);
     expect(languageCheckbox('español').checked).toBe(true);
     expect(languageCheckbox('português').checked).toBe(true);
-    expect(debugCheckbox().checked).toBe(true);
 
     unmount();
     render(<App />);
@@ -120,7 +103,6 @@ describe('App', () => {
     expect(radio('Translation').checked).toBe(true);
     expect(languageCheckbox('español').checked).toBe(true);
     expect(languageCheckbox('português').checked).toBe(true);
-    expect(debugCheckbox().checked).toBe(true);
   });
 
   it('does not show a data source control', async () => {

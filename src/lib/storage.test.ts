@@ -4,10 +4,8 @@ import { storage } from 'wxt/utils/storage';
 import {
   accountDraftItem,
   authSessionCheckedAtItem,
-  debugOverlayItem,
   getAccountDraft,
   getAuthSessionCheckedAt,
-  getDebugOverlay,
   getLanguage,
   getLanguages,
   getMode,
@@ -27,11 +25,10 @@ describe('settings storage', () => {
     fakeBrowser.reset();
   });
 
-  it('uses the local:mode, local:preferredLanguage, local:preferredLanguages, local:debugOverlay, and local:votes keys', () => {
+  it('uses the local:mode, local:preferredLanguage, local:preferredLanguages, and local:votes keys', () => {
     expect(modeItem.key).toBe('local:mode');
     expect(languageItem.key).toBe('local:preferredLanguage');
     expect(languagesItem.key).toBe('local:preferredLanguages');
-    expect(debugOverlayItem.key).toBe('local:debugOverlay');
     expect(votesItem.key).toBe('local:votes');
     expect(sessionItem.key).toBe('local:session');
     expect(accountDraftItem.key).toBe('session:accountDraft');
@@ -39,11 +36,10 @@ describe('settings storage', () => {
     expect(mockSubmissionsItem.key).toBe('local:mockSubmissions');
   });
 
-  it('defaults to Disabled, English, and debug overlay off', async () => {
+  it('defaults to Disabled and English', async () => {
     expect(await getMode()).toBe('disabled');
     expect(await getLanguage()).toBe('en');
     expect(await getLanguages()).toEqual(['en']);
-    expect(await getDebugOverlay()).toBe(false);
     expect(await getVotes()).toEqual({});
     expect(await getSession()).toBeNull();
     expect(await getAccountDraft()).toBeNull();
@@ -53,17 +49,15 @@ describe('settings storage', () => {
     });
   });
 
-  it('round-trips a stored mode, language, and debug overlay', async () => {
+  it('round-trips a stored mode and language', async () => {
     await modeItem.setValue('study');
     await languageItem.setValue('es');
     await languagesItem.setValue(['pt', 'es']);
-    await debugOverlayItem.setValue(true);
     await votesItem.setValue({ '111-c-en': 1, '111-c-pt': -1 });
 
     expect(await getMode()).toBe('study');
     expect(await getLanguage()).toBe('es');
     expect(await getLanguages()).toEqual(['pt', 'es']);
-    expect(await getDebugOverlay()).toBe(true);
     expect(await getVotes()).toEqual({ '111-c-en': 1, '111-c-pt': -1 });
     expect(await storage.getItem('local:mode')).toBe('study');
     expect(await storage.getItem('local:preferredLanguage')).toBe('es');
@@ -71,7 +65,6 @@ describe('settings storage', () => {
       'pt',
       'es',
     ]);
-    expect(await storage.getItem('local:debugOverlay')).toBe(true);
     expect(await storage.getItem('local:votes')).toEqual({
       '111-c-en': 1,
       '111-c-pt': -1,
@@ -132,12 +125,6 @@ describe('settings storage', () => {
     await storage.setItem('local:preferredLanguages', ['pt']);
 
     expect(await getLanguages()).toEqual(['pt']);
-  });
-
-  it('reads a non-true debug overlay value as off', async () => {
-    await storage.setItem('local:debugOverlay', 'yes');
-
-    expect(await getDebugOverlay()).toBe(false);
   });
 
   it('round-trips a stored session and drops a malformed one', async () => {

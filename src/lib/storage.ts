@@ -42,7 +42,6 @@ export type MockSubmissions = {
 export const DEFAULT_MODE: Mode = 'disabled';
 export const DEFAULT_LANGUAGE: LanguageCode = 'en';
 export const DEFAULT_LANGUAGES: LanguageCode[] = [DEFAULT_LANGUAGE];
-export const DEFAULT_DEBUG_OVERLAY = false;
 export const DEFAULT_VOTES: Votes = {};
 export const DEFAULT_SESSION: Session | null = null;
 export const DEFAULT_ACCOUNT_DRAFT: AccountDraft | null = null;
@@ -76,10 +75,6 @@ export function parseLanguages(value: unknown): LanguageCode[] {
   }
 
   return languages.length > 0 ? languages : [...DEFAULT_LANGUAGES];
-}
-
-export function parseDebugOverlay(value: unknown): boolean {
-  return value === true;
 }
 
 export function parseAccountDraft(value: unknown): AccountDraft | null {
@@ -300,13 +295,6 @@ export const languagesItem = storage.defineItem<LanguageCode[]>(
   },
 );
 
-export const debugOverlayItem = storage.defineItem<boolean>(
-  'local:debugOverlay',
-  {
-    fallback: DEFAULT_DEBUG_OVERLAY,
-  },
-);
-
 export const votesItem = storage.defineItem<Votes>('local:votes', {
   fallback: DEFAULT_VOTES,
 });
@@ -356,10 +344,6 @@ export async function getLanguages(): Promise<LanguageCode[]> {
   }
 
   return [...DEFAULT_LANGUAGES];
-}
-
-export async function getDebugOverlay(): Promise<boolean> {
-  return parseDebugOverlay(await debugOverlayItem.getValue());
 }
 
 export async function getVotes(): Promise<Votes> {

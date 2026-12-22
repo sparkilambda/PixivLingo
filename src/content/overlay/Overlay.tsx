@@ -42,7 +42,6 @@ export type OverlayDraft =
 
 export type OverlayProps = {
   regions: OverlayRegion[];
-  debug: boolean;
   ui?: OverlayUi;
   languages?: readonly LanguageCode[];
   translations?: Record<string, TranslationCandidate[] | undefined>;
@@ -75,7 +74,6 @@ export type OverlayProps = {
 
 export function Overlay({
   regions,
-  debug,
   ui = 'none',
   languages = DEFAULT_LANGUAGES,
   translations = {},
@@ -190,44 +188,67 @@ export function Overlay({
     <div
       ref={layerRef}
       className="pixiv-lingo-layer"
-      data-debug={debug ? 'true' : 'false'}
       data-drawing={drawing ? 'true' : 'false'}
     >
-      {regions.map((region) => (
-        <div
-          key={region.id}
-          className={[
-            'pixiv-lingo-region',
-            debug || drawing ? 'is-debug' : '',
-            interactive && !drawing ? 'is-interactive' : '',
-          ]
-            .filter(Boolean)
-            .join(' ')}
-          data-region-id={region.id}
-          style={{
-            left: region.box.x,
-            top: region.box.y,
-            width: region.box.width,
-            height: region.box.height,
-          }}
-          onMouseEnter={() => {
-            hoverRegion(region.id);
-          }}
-          onMouseLeave={() => {
-            hoverRegion(null);
-          }}
-          onClick={() => {
-            if (!interactive || drawing) {
-              return;
+      {regions.map((region) => {
+        const reachable = interactive && !drawing;
+        return (
+          <div
+            key={region.id}
+            className={[
+              'pixiv-lingo-region',
+              interactive ? 'is-outlined' : '',
+              drawing ? 'is-drawing' : '',
+              reachable ? 'is-interactive' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+            data-region-id={region.id}
+            role={reachable ? 'button' : undefined}
+            tabIndex={reachable ? 0 : undefined}
+            aria-label={
+              reachable
+                ? region.original
+                  ? `Text region: ${region.original}`
+                  : 'Text region'
+                : undefined
             }
-            onOpen?.(region.id);
-          }}
-        >
-          {debug ? (
-            <span className="pixiv-lingo-region-id">{region.id}</span>
-          ) : null}
-        </div>
-      ))}
+            style={{
+              left: region.box.x,
+              top: region.box.y,
+              width: region.box.width,
+              height: region.box.height,
+            }}
+            onMouseEnter={() => {
+              hoverRegion(region.id);
+            }}
+            onMouseLeave={() => {
+              hoverRegion(null);
+            }}
+            onFocus={() => {
+              hoverRegion(region.id);
+            }}
+            onBlur={() => {
+              hoverRegion(null);
+            }}
+            onClick={() => {
+              if (!reachable) {
+                return;
+              }
+              onOpen?.(region.id);
+            }}
+            onKeyDown={(event) => {
+              if (!reachable) {
+                return;
+              }
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                onOpen?.(region.id);
+              }
+            }}
+          />
+        );
+      })}
       {translationUi &&
       hovered &&
       hoveredCandidates &&
@@ -301,7 +322,7 @@ export function Overlay({
       ) : null}
       {pendingBox ? (
         <div
-          className="pixiv-lingo-region is-debug pixiv-lingo-pending-region"
+          className="pixiv-lingo-region is-pending pixiv-lingo-pending-region"
           data-pending-region="true"
           style={{
             left: pendingBox.x,

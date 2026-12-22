@@ -4,7 +4,6 @@ import {
   test,
   readFixture,
   routePixivFixtures,
-  setDebugOverlay,
   setMode,
 } from './fixtures';
 
@@ -111,7 +110,7 @@ test('multi-page artwork draws later pages after Show all', async ({
   await expect(pixiv.locator('[data-region-id="333-r3"]')).toHaveCount(1);
 });
 
-test('debug overlay labels each region with its id', async ({
+test('regions draw a faint outline without an id label', async ({
   context,
   extensionId,
 }) => {
@@ -122,12 +121,16 @@ test('debug overlay labels each region with its id', async ({
 
   const pixiv = await context.newPage();
   await pixiv.goto('https://www.pixiv.net/en/artworks/111');
-  await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
+  const region = pixiv.locator('[data-region-id="111-r1"]');
+  await expect(region).toHaveCount(1);
   await expect(pixiv.getByText('111-r1')).toHaveCount(0);
-
-  await setDebugOverlay(context, extensionId, true);
-
-  await expect(pixiv.getByText('111-r1')).toBeVisible();
+  await expect(region).toHaveClass(/is-outlined/);
+  const outline = await region.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { style: style.outlineStyle, width: style.outlineWidth };
+  });
+  expect(outline.style).not.toBe('none');
+  expect(outline.width).toBe('1px');
 });
 
 test('Disabled mode draws no overlay', async ({ context }) => {

@@ -95,22 +95,6 @@ export async function setMode(
   await popup.close();
 }
 
-export async function setDebugOverlay(
-  context: BrowserContext,
-  extensionId: string,
-  enabled: boolean,
-): Promise<void> {
-  const popup = await context.newPage();
-  await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-  const checkbox = popup.getByRole('checkbox', { name: 'Debug overlay' });
-  if (enabled) {
-    await checkbox.check();
-  } else {
-    await checkbox.uncheck();
-  }
-  await popup.close();
-}
-
 const LANGUAGE_LABELS = {
   en: 'English',
   es: 'español',

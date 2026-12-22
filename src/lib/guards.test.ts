@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  isRecord,
-  oneOf,
-  parseNormalizedBox,
-  parseRole,
-  parseSession,
-} from './guards';
+import { isRecord, oneOf, parseNormalizedBox, parseRole } from './guards';
+import { parseSession } from './storage';
 import { ROLES } from './types';
 
 describe('isRecord', () => {

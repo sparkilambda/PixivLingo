@@ -1,7 +1,9 @@
+import { isRecord, parseRole } from '../../src/lib/guards';
+import type { Role } from '../../src/lib/types';
 import { normalizeUsername } from './credentials';
 import { randomId, randomToken, sha256Hex } from './crypto';
 import type { Env } from './env';
-import { empty, error, json } from './http';
+import { empty, error, json, nowIso, readJsonBody } from './http';
 import { normalizePassword, verifyPassword, hashPassword } from './password';
 
 const LOCK_WINDOW_MS = 15 * 60 * 1000;
@@ -16,13 +18,11 @@ const SESSION_SLIDE_MS = 15 * 24 * 60 * 60 * 1000;
 const DUMMY_PASSWORD_HASH =
   'pbkdf2-sha256$100000$3VclENNbLE4TbyVO6QvVPw==$D5HRDdBlhjUd0n7blgGFlsLzMm36c4318RYbVFLV8AU=';
 
-export type UserRole = 'user' | 'moderator';
-
 export type AuthUser = {
   id: string;
   username: string;
   email: string;
-  role: UserRole;
+  role: Role;
 };
 
 export type SessionUser = Omit<AuthUser, 'username'> & {
@@ -53,10 +53,6 @@ type UserCredentialRow = {
   password_hash: string | null;
 };
 
-function nowIso(now = Date.now()): string {
-  return new Date(now).toISOString();
-}
-
 export function normalizeEmail(value: unknown): string | null {
   if (typeof value !== 'string') {
     return null;
@@ -69,19 +65,8 @@ export function normalizeEmail(value: unknown): string | null {
   return email;
 }
 
-async function readJson(request: Request): Promise<unknown> {
-  try {
-    const value: unknown = await request.json();
-    return value;
-  } catch {
-    return null;
-  }
-}
-
 function recordBody(body: unknown): Record<string, unknown> | null {
-  return body && typeof body === 'object' && !Array.isArray(body)
-    ? Object.fromEntries(Object.entries(body))
-    : null;
+  return isRecord(body) ? body : null;
 }
 
 function bearerToken(request: Request): string | null {
@@ -91,10 +76,6 @@ function bearerToken(request: Request): string | null {
   }
   const match = /^Bearer\s+(\S+)$/i.exec(header);
   return match?.[1] ?? null;
-}
-
-function asRole(role: string): UserRole {
-  return role === 'moderator' ? 'moderator' : 'user';
 }
 
 function lockStillActive(row: FailureRow, now: number): boolean {
@@ -263,7 +244,7 @@ export async function findUser(
 
   return {
     ...user,
-    role: asRole(user.role),
+    role: parseRole(user.role),
   };
 }
 
@@ -293,7 +274,7 @@ export async function requireModerator(
 }
 
 export async function signUp(request: Request, env: Env): Promise<Response> {
-  const body = recordBody(await readJson(request));
+  const body = recordBody(await readJsonBody(request));
   const username = normalizeUsername(body?.username);
   if (!username) {
     return error('invalid_username', 400);
@@ -355,7 +336,7 @@ export async function signUp(request: Request, env: Env): Promise<Response> {
 }
 
 export async function signIn(request: Request, env: Env): Promise<Response> {
-  const body = recordBody(await readJson(request));
+  const body = recordBody(await readJsonBody(request));
   const username = normalizeUsername(body?.username);
   const password = normalizePassword(body?.password);
   if (!username || !password) {
@@ -392,7 +373,7 @@ export async function signIn(request: Request, env: Env): Promise<Response> {
     id: account.id,
     username: account.username,
     email: account.email,
-    role: asRole(account.role),
+    role: parseRole(account.role),
   });
 }
 

@@ -1,6 +1,6 @@
 import { findUser } from './auth';
 import type { Env } from './env';
-import { error, json } from './http';
+import { json } from './http';
 import { restrictionUntil } from './moderation';
 import { rankCandidates, wilsonLowerBound } from '../../src/lib/ranking';
 import { ACCOUNT_AGE_MS } from './votes';
@@ -174,8 +174,4 @@ export async function getTranslations(
   );
 
   return json(ranked);
-}
-
-export function methodNotAllowed(): Response {
-  return error('method_not_allowed', 405);
 }

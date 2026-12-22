@@ -1,7 +1,9 @@
+import { isRecord } from '../../src/lib/guards';
+import { RESTRICTION_KINDS, type RestrictionKind } from '../../src/lib/types';
 import { requireModerator, requireUser, type SessionUser } from './auth';
 import { randomId } from './crypto';
 import type { Env } from './env';
-import { empty, error, json } from './http';
+import { empty, error, json, nowIso, readJsonBody } from './http';
 
 export type ModerationAction =
   'delete_region' | 'delete_candidate' | 'timeout' | 'ban' | 'lift';
@@ -23,27 +25,9 @@ type RestrictionTarget = {
   role: string;
 };
 
-export const RESTRICTION_KINDS = ['timeout_1d', 'timeout_7d', 'ban'] as const;
-export type RestrictionKind = (typeof RESTRICTION_KINDS)[number];
+export { RESTRICTION_KINDS, type RestrictionKind };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-function nowIso(now = Date.now()): string {
-  return new Date(now).toISOString();
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-async function readJson(request: Request): Promise<unknown> {
-  try {
-    const value: unknown = await request.json();
-    return value;
-  } catch {
-    return null;
-  }
-}
 
 function parseRestrictionKind(value: unknown): RestrictionKind | null {
   return RESTRICTION_KINDS.find((kind) => kind === value) ?? null;
@@ -268,7 +252,7 @@ export async function putRestriction(
     return error('cannot_restrict', 403);
   }
 
-  const body = await readJson(request);
+  const body = await readJsonBody(request);
   const kind = isRecord(body) ? parseRestrictionKind(body.kind) : null;
   if (!kind) {
     return error('invalid_restriction', 400);

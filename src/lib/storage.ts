@@ -1,10 +1,5 @@
 import { storage } from 'wxt/utils/storage';
-import {
-  isRecord,
-  oneOf,
-  parseNormalizedBox,
-  parseSession as parseStoredSession,
-} from './guards';
+import { isRecord, oneOf, parseNormalizedBox, parseRole } from './guards';
 import { isLanguageCode, type LanguageCode } from './languages';
 import { wilsonLowerBound } from './ranking';
 import { type Role, type TextRegion, type TranslationCandidate } from './types';
@@ -132,7 +127,32 @@ export function parseAuthSessionCheckedAt(value: unknown): number | null {
 }
 
 export function parseSession(value: unknown): Session | null {
-  return parseStoredSession(value);
+  if (!isRecord(value)) {
+    return null;
+  }
+  if (
+    typeof value.token !== 'string' ||
+    value.token.length === 0 ||
+    typeof value.userId !== 'string' ||
+    value.userId.length === 0 ||
+    typeof value.username !== 'string' ||
+    value.username.length === 0 ||
+    typeof value.email !== 'string' ||
+    value.email.length === 0 ||
+    typeof value.expiresAt !== 'string' ||
+    value.expiresAt.length === 0
+  ) {
+    return null;
+  }
+
+  return {
+    token: value.token,
+    userId: value.userId,
+    username: value.username,
+    email: value.email,
+    expiresAt: value.expiresAt,
+    role: parseRole(value.role),
+  };
 }
 
 function parseStoredRegion(value: unknown): TextRegion | null {

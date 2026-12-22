@@ -1,8 +1,8 @@
 import { getSession, signIn, signOut, signUp } from './auth';
 import { corsPreflight, withCors } from './cors';
 import type { Env } from './env';
-import { error, isNumericId } from './http';
-import { getRegions, getTranslations, methodNotAllowed } from './regions';
+import { error, isNumericId, methodNotAllowed } from './http';
+import { getRegions, getTranslations } from './regions';
 import {
   deleteCandidate,
   deleteRegion,

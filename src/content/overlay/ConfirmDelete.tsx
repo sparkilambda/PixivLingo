@@ -13,6 +13,7 @@ export function ConfirmDelete({
     return (
       <button
         type="button"
+        className="pl-button pl-button-danger"
         disabled={disabled}
         onClick={() => {
           setConfirming(true);
@@ -24,7 +25,12 @@ export function ConfirmDelete({
   }
 
   return (
-    <button type="button" disabled={disabled} onClick={onConfirm}>
+    <button
+      type="button"
+      className="pl-button pl-button-danger"
+      disabled={disabled}
+      onClick={onConfirm}
+    >
       Confirm delete
     </button>
   );

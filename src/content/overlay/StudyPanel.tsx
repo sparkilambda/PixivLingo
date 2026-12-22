@@ -59,8 +59,13 @@ export function StudyPanel({
     >
       <div className="pixiv-lingo-panel-header">
         <p className="pixiv-lingo-original">{original}</p>
-        <button type="button" aria-label="Close" onClick={onClose}>
-          Close
+        <button
+          type="button"
+          className="pl-button pl-button-ghost pl-button-icon"
+          aria-label="Close"
+          onClick={onClose}
+        >
+          ×
         </button>
       </div>
       {puzzle && translation ? (
@@ -99,6 +104,7 @@ export function StudyPanel({
           <div className="pixiv-lingo-study-actions">
             <button
               type="button"
+              className="pl-button pl-button-primary"
               disabled={placed.length === 0}
               onClick={() => {
                 const checked = wordOrderGame.check(puzzle, placed);
@@ -110,6 +116,7 @@ export function StudyPanel({
             </button>
             <button
               type="button"
+              className="pl-button pl-button-secondary"
               onClick={() => {
                 edit([]);
               }}
@@ -119,6 +126,7 @@ export function StudyPanel({
             {result === 'wrong' ? (
               <button
                 type="button"
+                className="pl-button pl-button-secondary"
                 onClick={() => {
                   setShowAnswer(true);
                 }}
@@ -144,7 +152,11 @@ export function StudyPanel({
       )}
       {onAddTranslation ? (
         <div className="pixiv-lingo-submit-actions">
-          <button type="button" onClick={onAddTranslation}>
+          <button
+            type="button"
+            className="pl-button pl-button-secondary"
+            onClick={onAddTranslation}
+          >
             Add translation
           </button>
         </div>

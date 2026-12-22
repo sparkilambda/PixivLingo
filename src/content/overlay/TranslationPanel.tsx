@@ -67,6 +67,7 @@ function VoteButtons({
     <span className="pixiv-lingo-votes">
       <button
         type="button"
+        className="pl-button pl-button-icon"
         aria-label="Upvote"
         aria-pressed={vote === 1}
         disabled={locked}
@@ -78,6 +79,7 @@ function VoteButtons({
       </button>
       <button
         type="button"
+        className="pl-button pl-button-icon"
         aria-label="Downvote"
         aria-pressed={vote === -1}
         disabled={locked}
@@ -107,6 +109,7 @@ function ModeratorActions({
         </span>
         <button
           type="button"
+          className="pl-button"
           onClick={() => {
             onRestrictUser(candidate.authorId, null);
           }}
@@ -121,6 +124,7 @@ function ModeratorActions({
     <span className="pixiv-lingo-moderation">
       <button
         type="button"
+        className="pl-button"
         onClick={() => {
           onRestrictUser(candidate.authorId, 'timeout_1d');
         }}
@@ -129,6 +133,7 @@ function ModeratorActions({
       </button>
       <button
         type="button"
+        className="pl-button"
         onClick={() => {
           onRestrictUser(candidate.authorId, 'timeout_7d');
         }}
@@ -137,6 +142,7 @@ function ModeratorActions({
       </button>
       <button
         type="button"
+        className="pl-button pl-button-danger"
         onClick={() => {
           onRestrictUser(candidate.authorId, 'ban');
         }}
@@ -257,8 +263,13 @@ export function TranslationPanel({
           {showRegionDelete && onDeleteRegion ? (
             <ConfirmDelete onConfirm={onDeleteRegion} />
           ) : null}
-          <button type="button" aria-label="Close" onClick={onClose}>
-            Close
+          <button
+            type="button"
+            className="pl-button pl-button-ghost pl-button-icon"
+            aria-label="Close"
+            onClick={onClose}
+          >
+            ×
           </button>
         </span>
       </div>
@@ -303,7 +314,11 @@ export function TranslationPanel({
       ) : null}
       {onAddTranslation ? (
         <div className="pixiv-lingo-submit-actions">
-          <button type="button" onClick={onAddTranslation}>
+          <button
+            type="button"
+            className="pl-button pl-button-secondary"
+            onClick={onAddTranslation}
+          >
             Add translation
           </button>
         </div>

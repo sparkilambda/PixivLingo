@@ -9,24 +9,21 @@ import {
   sendRestrictUser,
   sendSubmit,
 } from '../lib/messages';
+import { PROVIDER_SOURCE } from '../lib/build-flags';
 import type { Viewer } from '../lib/permissions';
 import {
   debugOverlayItem,
   getDebugOverlay,
   getLanguages,
   getMode,
-  getProviderSource,
   getSession,
   languagesItem,
   modeItem,
   parseDebugOverlay,
   parseMode,
-  parseProviderSource,
-  providerSourceItem,
   sessionItem,
   type LanguageCode,
   type Mode,
-  type ProviderSource,
   type VoteValue,
   type Votes,
 } from '../lib/storage';
@@ -161,7 +158,6 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
   let lockedCandidateIds: string[] = [];
   let sessionUserId: string | null = null;
   let sessionRole: Role = 'user';
-  let providerSource: ProviderSource = 'mock';
   let openRegionId: string | null = null;
   let drawing = false;
   let drawn: DrawnRegion | null = null;
@@ -175,7 +171,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
   const viewer = (): Viewer => ({
     userId: sessionUserId,
     role: sessionRole,
-    source: providerSource,
+    source: PROVIDER_SOURCE,
   });
 
   const paint = () => {
@@ -641,24 +637,17 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     paint();
   };
 
-  const [
-    initialMode,
-    initialDebug,
-    initialLanguages,
-    initialSession,
-    initialSource,
-  ] = await Promise.all([
-    getMode(),
-    getDebugOverlay(),
-    getLanguages(),
-    getSession(),
-    getProviderSource(),
-  ]);
+  const [initialMode, initialDebug, initialLanguages, initialSession] =
+    await Promise.all([
+      getMode(),
+      getDebugOverlay(),
+      getLanguages(),
+      getSession(),
+    ]);
   debug = initialDebug;
   languages = initialLanguages;
   sessionUserId = initialSession?.userId ?? null;
   sessionRole = initialSession?.role ?? 'user';
-  providerSource = initialSource;
   currentMode = initialMode;
 
   if (initialMode !== 'disabled') {
@@ -693,23 +682,11 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       paint();
     });
   });
-  const unwatchProvider = providerSourceItem.watch((value) => {
-    providerSource = parseProviderSource(value);
-    const illustId = currentIllustId;
-    if (!illustId || currentMode === 'disabled') {
-      paint();
-      return;
-    }
-    resetTranslationUi();
-    void loadRegions(illustId);
-  });
-
   ctx.onInvalidated(() => {
     unwatchMode();
     unwatchDebug();
     unwatchLanguages();
     unwatchSession();
-    unwatchProvider();
     stopPageWork();
     root.removeAttribute(MODE_ATTRIBUTE);
   });

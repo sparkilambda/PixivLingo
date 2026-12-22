@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fixturePosts, type FixturePost } from './posts';
+import { FIXTURE_MARKER, fixturePosts, type FixturePost } from './posts';
 
 function postById(illustId: string): FixturePost {
   const post = fixturePosts.find((entry) => entry.illustId === illustId);
@@ -34,6 +34,13 @@ function boxInsideUnitSquare(box: {
 }
 
 describe('fixture posts', () => {
+  it('stamps every fixture post with the bundle marker', () => {
+    expect(FIXTURE_MARKER.length).toBeGreaterThan(0);
+    for (const post of fixturePosts) {
+      expect(post.marker).toBe(FIXTURE_MARKER);
+    }
+  });
+
   it('uses unique post, region, and candidate ids', () => {
     const postIds = fixturePosts.map((post) => post.illustId);
     const regionIds = fixturePosts.flatMap((post) =>

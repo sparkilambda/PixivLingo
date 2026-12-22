@@ -12,6 +12,7 @@ export default defineConfig({
           name: 'extension',
           environment: 'happy-dom',
           include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+          env: { WXT_USE_MOCK: 'true' },
         },
       },
       {

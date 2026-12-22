@@ -1,10 +1,10 @@
 # Architecture
 
-Living overview of PixivLingo. Update this file when a step changes the shape of the extension. The backend choice is [ADR 0004](adr/0004-backend-and-sign-in.md): Cloudflare Workers with D1 and an Asia-Pacific D1 location hint. Sign-in is a username and password, per [ADR 0009](adr/0009-mail-provider.md) and [ADR 0010](adr/0010-password-sign-in.md). Email is required, unique, and not verified. No mail is sent. The step 09 API, session, and mock/remote setting are [ADR 0005](adr/0005-remote-api-and-sessions.md); its auth routes are superseded by ADR 0010. Submissions and moderation flags are [ADR 0006](adr/0006-submissions-and-moderation-flags.md). Votes and ranking are [ADR 0007](adr/0007-votes-and-ranking.md).
+Living overview of PixivLingo. Update this file when a step changes the shape of the extension. The backend choice is [ADR 0004](adr/0004-backend-and-sign-in.md): Cloudflare Workers with D1 and an Asia-Pacific D1 location hint. Sign-in is a username and password, per [ADR 0009](adr/0009-mail-provider.md) and [ADR 0010](adr/0010-password-sign-in.md). Email is required, unique, and not verified. No mail is sent. The step 09 API and sessions are [ADR 0005](adr/0005-remote-api-and-sessions.md); its auth routes are superseded by ADR 0010, and its mock/remote setting is superseded by [ADR 0011](adr/0011-remote-only-builds.md). Submissions and moderation flags are [ADR 0006](adr/0006-submissions-and-moderation-flags.md). Votes and ranking are [ADR 0007](adr/0007-votes-and-ranking.md).
 
 ## Modes
 
-The popup stores the mode, the ordered language list, the debug overlay flag, mock votes, the data source, the signed-in session, and mock submissions in WXT `local` storage. See [ADR 0002](adr/0002-settings-storage.md), [ADR 0003](adr/0003-language-priority-and-votes.md), [ADR 0005](adr/0005-remote-api-and-sessions.md), [ADR 0006](adr/0006-submissions-and-moderation-flags.md), [ADR 0007](adr/0007-votes-and-ranking.md), and [ADR 0010](adr/0010-password-sign-in.md).
+The popup stores the mode, the ordered language list, the debug overlay flag, mock votes, the signed-in session, and mock submissions in WXT `local` storage. The data source is a compile-time build flag, not a stored setting. See [ADR 0002](adr/0002-settings-storage.md), [ADR 0003](adr/0003-language-priority-and-votes.md), [ADR 0005](adr/0005-remote-api-and-sessions.md), [ADR 0006](adr/0006-submissions-and-moderation-flags.md), [ADR 0007](adr/0007-votes-and-ranking.md), [ADR 0010](adr/0010-password-sign-in.md), and [ADR 0011](adr/0011-remote-only-builds.md).
 
 | Key                            | Default     | Notes                                                                                                                                                                     |
 | ------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -13,13 +13,12 @@ The popup stores the mode, the ordered language list, the debug overlay flag, mo
 | `local:preferredLanguage`      | `en`        | Legacy single code from step 02. Read once as a one-item list when `local:preferredLanguages` is missing. The popup no longer writes it.                                  |
 | `local:debugOverlay`           | `false`     | When true, the overlay outlines every region and labels it with its id.                                                                                                   |
 | `local:votes`                  | `{}`        | Map of candidate id to `1` or `-1`. Mock votes stay on this device. Remote votes live in D1.                                                                              |
-| `local:providerSource`         | `mock`      | `mock` or `remote`. Remote is used only when this is `remote` and the build has `WXT_API_BASE_URL`. An unknown value reads as `mock`.                                     |
 | `local:session`                | `null`      | `{ token, userId, username, email, expiresAt, role }` after sign-in. A value without a username, and any other malformed value, reads as signed out.                      |
 | `session:accountDraft`         | `null`      | Sign-in or create-account fields, including which form was open. Kept until sign-up, sign-in, sign-out, or the browser closes. An empty or malformed value reads as none. |
 | `session:authSessionCheckedAt` | `null`      | Milliseconds when the Worker last confirmed the stored session. A popup open within 30 seconds reuses that check. An empty or malformed value reads as none.              |
-| `local:mockSubmissions`        | empty lists | `{ regions, candidates }` submitted while the data source is Mock. Malformed entries are dropped. Mock reads merge these with fixtures.                                   |
+| `local:mockSubmissions`        | empty lists | `{ regions, candidates }` submitted in a mock build. Malformed entries are dropped. Mock reads merge these with fixtures.                                                 |
 
-The content script matches `https://www.pixiv.net/*` and watches `local:mode`, `local:debugOverlay`, `local:preferredLanguages`, `local:session`, and `local:providerSource`. Translation and Study set `data-pixiv-lingo-mode` on `<html>`. On an artwork page they also set `data-pixiv-lingo-illust` to the artwork id and `data-pixiv-lingo-pages` to the number of collected artwork images, and they draw the overlay. Disabled removes those markers, unmounts the overlay, and does not edit anything else. Changing the data source refetches regions for the current artwork.
+The content script matches `https://www.pixiv.net/*` and watches `local:mode`, `local:debugOverlay`, `local:preferredLanguages`, and `local:session`. Translation and Study set `data-pixiv-lingo-mode` on `<html>`. On an artwork page they also set `data-pixiv-lingo-illust` to the artwork id and `data-pixiv-lingo-pages` to the number of collected artwork images, and they draw the overlay. Disabled removes those markers, unmounts the overlay, and does not edit anything else.
 
 | Mode        | On a Pixiv artwork                                                                                                                                                                                                                                                                                                                                                                               |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -31,7 +30,7 @@ The content script matches `https://www.pixiv.net/*` and watches `local:mode`, `
 
 ```mermaid
 flowchart LR
-  Popup["Popup: mode, languages, source, account"] --> Storage[ExtensionStorage]
+  Popup["Popup: mode, languages, account"] --> Storage[ExtensionStorage]
   Popup --> Background
   Storage --> Content[ContentScript]
   Content --> Detector["PixivPageDetector (SPA nav)"]
@@ -47,7 +46,7 @@ flowchart LR
 
 The content script asks the background worker for data. Only the worker talks to `TranslationProvider` and to the API, so a remote call does not leak into the page. The content script sends `{ type: 'getRegions', illustId }`, `{ type: 'getTranslations', illustId, regionId }`, `{ type: 'rate', candidateId, value }`, and `{ type: 'submit', draft }`. The popup sends `authSignIn`, `authSignUp`, `authSignOut`, and `authGetSession`. The worker answers region and translation requests from `MockProvider` or `RemoteProvider`. A submit or a vote answers `{ ok: true, value }` or `{ ok: false, error }`. An unknown message is ignored. In Translation, translations are fetched on the first hover or click of a region. In Study they are fetched on the first click. They are cached for the current artwork. A response that arrives after the artwork id changed is dropped. After a successful submit, the content script refetches regions and the affected region's translations.
 
-When `WXT_API_BASE_URL` is set, the manifest gains a host permission for that host. The match pattern omits the port, because Firefox ignores a pattern that includes one. A localhost URL also grants `127.0.0.1`, and the reverse. Without the env var, the manifest still requests only `storage`. The Worker answers CORS preflight for those extension requests.
+Production builds and ordinary `pnpm dev` require `WXT_API_BASE_URL`. The manifest gains a host permission for that host. The match pattern omits the port, because Firefox ignores a pattern that includes one. A localhost URL also grants `127.0.0.1`, and the reverse. A mock build (`WXT_USE_MOCK=true`) may omit the URL; without it, the manifest still requests only `storage`. The Worker answers CORS preflight for those extension requests.
 
 ## Page detection
 
@@ -77,7 +76,7 @@ Leaving an artwork, switching to Disabled, or invalidating the content script re
 
 `RemoteProvider.getRegions` and `getTranslations` `fetch` the Worker, encode ids, and reject a non-2xx or malformed body. The content-script helpers turn that failure into an empty list. A stored session token is sent as `Authorization: Bearer` when present. `submit` POSTs to the Worker write routes and maps 401, 400, and 404 to `unauthorized`, `invalid`, and `not_found`. A missing token is `unauthorized`. `rate` PUTs or DELETEs `/v1/candidates/:candidateId/vote` and maps 401, 403, 404, and 429 to `unauthorized`, `own_candidate`, `not_found`, and `rate_limited`. `getKnowledge` returns empty.
 
-The background worker picks the provider for each request from `local:providerSource`. The default is mock. CI and Playwright stay on mock.
+The background worker picks the provider from the compile-time `WXT_USE_MOCK` flag. Production builds always use `RemoteProvider`. Unit tests, Playwright, and the mock scripts set the flag so they keep using `MockProvider`. A production bundle must not contain the fixture marker; `pnpm check:bundle` verifies that.
 
 ```typescript
 interface TranslationProvider {

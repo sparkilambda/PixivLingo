@@ -9,7 +9,7 @@ Step 09 implements the read path chosen in [ADR 0004](0004-backend-and-sign-in.m
 
 The Worker lives in `worker/` in the same package as the extension. Local development uses Wrangler and local D1. Staging and production database ids are placeholders until those databases are created with the `apac` location hint.
 
-The sign-in routes, login-code hashing, `MailSender`, and `AUTH_SECRET` in this record are superseded by [ADR 0010](0010-password-sign-in.md). Sessions, the host permission, and the mock/remote setting still stand.
+The sign-in routes, login-code hashing, `MailSender`, and `AUTH_SECRET` in this record are superseded by [ADR 0010](0010-password-sign-in.md). The mock/remote setting is superseded by [ADR 0011](0011-remote-only-builds.md). Sessions and the host permission still stand.
 
 ## Decision
 

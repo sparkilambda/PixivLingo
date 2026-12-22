@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const extensionPath = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../.output/chrome-mv3',
+  '../.output/chrome-mv3-mock',
 );
 
 export const test = base.extend<{

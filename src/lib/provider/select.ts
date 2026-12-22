@@ -1,26 +1,31 @@
-import { apiBaseUrl, hasApi } from '../api';
-import { getProviderSource, getSessionToken } from '../storage';
-import {
-  createStorageSubmissionStore,
-  createStorageVoteStore,
-  MockProvider,
-} from './mock';
+import { apiBaseUrl } from '../api';
+import { getSessionToken } from '../storage';
 import { RemoteProvider } from './remote';
 import type { TranslationProvider } from './types';
 
-const mockProvider = new MockProvider(
-  undefined,
-  createStorageSubmissionStore(),
-  createStorageVoteStore(),
-);
+let mockProvider: Promise<TranslationProvider> | undefined;
 
-/** Pick mock or remote for this request. Remote needs a configured API URL. */
+async function loadMockProvider(): Promise<TranslationProvider> {
+  const { MockProvider, createStorageSubmissionStore, createStorageVoteStore } =
+    await import('./mock');
+  return new MockProvider(
+    undefined,
+    createStorageSubmissionStore(),
+    createStorageVoteStore(),
+  );
+}
+
+/** Pick mock or remote from the compile-time build flag. */
 export async function selectProvider(): Promise<TranslationProvider> {
-  const source = await getProviderSource();
-  const baseUrl = apiBaseUrl();
-  if (source === 'remote' && hasApi() && baseUrl) {
-    return new RemoteProvider(baseUrl, getSessionToken);
+  if (import.meta.env.WXT_USE_MOCK === 'true') {
+    mockProvider ??= loadMockProvider();
+    return mockProvider;
   }
 
-  return mockProvider;
+  const baseUrl = apiBaseUrl();
+  if (!baseUrl) {
+    throw new Error('WXT_API_BASE_URL is required for a remote build');
+  }
+
+  return new RemoteProvider(baseUrl, getSessionToken);
 }

@@ -235,15 +235,19 @@ Production builds always talk to the Worker. Mock stays available for unit tests
 
 ## 16 Popup redesign
 
-The popup is easier to scan. Languages are an ordered list the user can search, add, reorder, and remove. Region boxes stay visible without a debug toggle.
+The popup is easier to scan. Languages are an ordered list the user can search, add, reorder, and remove. Region boxes stay visible without a debug toggle. The popup and the overlay share one style guide.
 
 **Acceptance**
 
-- The popup has clear sections: Mode, Languages, and Account.
-- Languages is an ordered list. A search box adds a language from a shared catalogue, using names from `Intl.DisplayNames`. Each row can move up or down (drag plus keyboard buttons) and has a remove button. At least one language stays. The default is English.
-- The same catalogue replaces the fixed `en` / `es` / `pt` list in `src/lib/storage.ts`, feeds the submit-form picker, and drives Worker language validation.
+- [docs/STYLEGUIDE.md](STYLEGUIDE.md) defines color tokens, type scale, spacing, radius, shadow, focus ring, and component states for the popup, the tooltip, the Translation, Study, and submit panels, the Add region button, region outlines, and the drawing preview. Later pages, such as the step 20 profile, use the same guide.
+- Light and dark token sets follow `prefers-color-scheme`. Both surfaces use them. Tokens live in `src/styles/theme.css`, imported by the popup CSS and the overlay CSS. No surface hard-codes a hex value.
+- Text meets WCAG AA contrast in both schemes. Every interactive element has a visible `:focus-visible` ring.
+- The popup has a header and three sections: Mode, Languages, and Account. Mode is a three-option segmented control that remains a radio group.
+- Languages is an ordered list. Each row shows its priority number, the language's own name with the English name below it, a drag handle, Move up and Move down buttons, and a Remove button. A search box (combobox plus listbox) adds a language from a shared catalogue, using names from `Intl.DisplayNames`. Search matches the native name, the English name, or the code. Enter or a click adds the language at the end. Arrow keys move through the results. At least one language stays. The default is English. Drag uses native pointer events.
+- The same catalogue replaces the fixed `en` / `es` / `pt` list in `src/lib/storage.ts`, feeds the submit-form picker, and drives Worker language validation. `src/lib/languages.ts` has no imports, lists about 40 base language codes, and leaves out `ja`. A stored code outside the catalogue is dropped when read. The submit picker offers the user's own languages first, then the rest of the catalogue, and still defaults to the first preferred language.
 - The Debug overlay toggle and the `debugOverlay` storage item are gone.
-- In Translation and Study, every region draws a faint thin outline that gets stronger on hover or focus, with no ids. Disabled mode still draws nothing.
+- In Translation and Study, every region draws a faint thin outline that gets stronger on hover or focus, with no ids. Regions are keyboard reachable. Disabled mode still draws nothing.
+- Candidate cards, pagination, and errors inside the card that caused them stay in step 17.
 
 ## 17 Region panel polish
 
@@ -362,6 +366,8 @@ Not scheduled. Do not open a branch for these.
 - Refreshing the session role without reopening the popup.
 - Changing a region tag after the region is created.
 - Moderators re-tagging regions.
+- A live style guide preview page.
+- An in-popup theme override, instead of following `prefers-color-scheme`.
 
 ## Open items
 

@@ -107,9 +107,18 @@ export type AuthRequest =
   | AuthSignOutRequest
   | AuthGetSessionRequest;
 
+export type ReadErrorCode = 'unavailable';
+
+export type RegionsResponse =
+  { ok: true; value: TextRegion[] } | { ok: false; error: ReadErrorCode };
+
+export type TranslationsResponse =
+  | { ok: true; value: TranslationCandidate[] }
+  | { ok: false; error: ReadErrorCode };
+
 export type ProviderResponse =
-  | TextRegion[]
-  | TranslationCandidate[]
+  | RegionsResponse
+  | TranslationsResponse
   | SubmitResponse
   | RateResponse
   | ModerationResponse
@@ -428,11 +437,25 @@ export async function handleMessage(
   message: unknown,
 ): Promise<ProviderResponse> {
   if (isGetRegionsRequest(message)) {
-    return provider.getRegions(message.illustId);
+    try {
+      return { ok: true, value: await provider.getRegions(message.illustId) };
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
   }
 
   if (isGetTranslationsRequest(message)) {
-    return provider.getTranslations(message.illustId, message.regionId);
+    try {
+      return {
+        ok: true,
+        value: await provider.getTranslations(
+          message.illustId,
+          message.regionId,
+        ),
+      };
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
   }
 
   if (isRateRequest(message)) {
@@ -501,31 +524,59 @@ export async function handleMessage(
   return undefined;
 }
 
-export async function requestRegions(illustId: string): Promise<TextRegion[]> {
+function parseRegionsResponse(value: unknown): RegionsResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!Array.isArray(value.value)) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: value.value as TextRegion[] };
+}
+
+function parseTranslationsResponse(value: unknown): TranslationsResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!Array.isArray(value.value)) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: value.value as TranslationCandidate[] };
+}
+
+export async function requestRegions(
+  illustId: string,
+): Promise<RegionsResponse> {
   try {
     const response: unknown = await browser.runtime.sendMessage({
       type: 'getRegions',
       illustId,
     } satisfies GetRegionsRequest);
-    return Array.isArray(response) ? (response as TextRegion[]) : [];
+    return parseRegionsResponse(response);
   } catch {
-    return [];
+    return { ok: false, error: 'unavailable' };
   }
 }
 
 export async function requestTranslations(
   illustId: string,
   regionId: string,
-): Promise<TranslationCandidate[]> {
+): Promise<TranslationsResponse> {
   try {
     const response: unknown = await browser.runtime.sendMessage({
       type: 'getTranslations',
       illustId,
       regionId,
     } satisfies GetTranslationsRequest);
-    return Array.isArray(response) ? (response as TranslationCandidate[]) : [];
+    return parseTranslationsResponse(response);
   } catch {
-    return [];
+    return { ok: false, error: 'unavailable' };
   }
 }
 

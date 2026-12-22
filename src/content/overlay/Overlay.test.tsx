@@ -380,7 +380,9 @@ describe('Overlay', () => {
         regions={regions}
         ui="study"
         languages={['en']}
-        translations={{ '111-r1': candidates }}
+        translations={{
+          '111-r1': [{ ...candidates[0]!, text: 'Hello there' }],
+        }}
         openRegionId="111-r1"
         onClose={() => undefined}
       />,

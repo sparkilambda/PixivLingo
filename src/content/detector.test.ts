@@ -138,4 +138,24 @@ describe('page detector', () => {
       ]);
     });
   });
+
+  it('does not rescan images when the poll sees the same URL', async () => {
+    setUrl('https://www.pixiv.net/en/artworks/111');
+    const first = document.createElement('img');
+    first.src = MASTER_P0;
+    document.body.append(first);
+
+    stop();
+    detections = [];
+    stop = startPageDetector(ctx, (detection) => {
+      detections.push(detection);
+    });
+    expect(detections.at(-1)?.images).toHaveLength(1);
+
+    const query = vi.spyOn(document, 'querySelectorAll');
+    await new Promise((resolve) => {
+      setTimeout(resolve, 600);
+    });
+    expect(query).not.toHaveBeenCalled();
+  });
 });

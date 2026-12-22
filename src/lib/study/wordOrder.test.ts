@@ -133,6 +133,24 @@ describe('wordOrderGame', () => {
     ).toBeNull();
   });
 
+  it('returns null when the translation has fewer than two words', () => {
+    expect(
+      wordOrderGame.create(
+        { original: 'こんにちは', translation: candidate('Hello') },
+        seeded(1),
+      ),
+    ).toBeNull();
+  });
+
+  it('builds a puzzle from a Chinese translation', () => {
+    const puzzle = wordOrderGame.create(
+      { original: 'こんにちは', translation: candidate('你好世界', 'zh') },
+      seeded(1),
+    );
+    expect(puzzle).not.toBeNull();
+    expect(puzzle!.answer.length).toBeGreaterThan(1);
+  });
+
   it('builds the same bank for the same seed', () => {
     const input = {
       original: 'おはよう',

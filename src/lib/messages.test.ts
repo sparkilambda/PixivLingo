@@ -203,7 +203,10 @@ describe('handleMessage', () => {
       illustId: '111',
     });
 
-    expect(regions).toEqual([expect.objectContaining({ id: '111-r1' })]);
+    expect(regions).toEqual({
+      ok: true,
+      value: [expect.objectContaining({ id: '111-r1' })],
+    });
   });
 
   it('returns an empty list for an unknown artwork', async () => {
@@ -212,7 +215,22 @@ describe('handleMessage', () => {
         type: 'getRegions',
         illustId: 'missing',
       }),
-    ).toEqual([]);
+    ).toEqual({ ok: true, value: [] });
+  });
+
+  it('returns unavailable when a region read throws', async () => {
+    const failing = {
+      getRegions: async () => {
+        throw new Error('down');
+      },
+    } as unknown as MockProvider;
+
+    expect(
+      await handleMessage(failing, {
+        type: 'getRegions',
+        illustId: '111',
+      }),
+    ).toEqual({ ok: false, error: 'unavailable' });
   });
 
   it('returns fixture translations for a known region', async () => {
@@ -222,11 +240,14 @@ describe('handleMessage', () => {
       regionId: '111-r1',
     });
 
-    expect(translations).toEqual([
-      expect.objectContaining({ text: 'Hello' }),
-      expect.objectContaining({ text: 'Olá' }),
-      expect.objectContaining({ text: 'Hola' }),
-    ]);
+    expect(translations).toEqual({
+      ok: true,
+      value: [
+        expect.objectContaining({ text: 'Hello' }),
+        expect.objectContaining({ text: 'Olá' }),
+        expect.objectContaining({ text: 'Hola' }),
+      ],
+    });
   });
 
   it('returns an empty list for an unknown region', async () => {
@@ -236,7 +257,7 @@ describe('handleMessage', () => {
         illustId: '111',
         regionId: 'missing',
       }),
-    ).toEqual([]);
+    ).toEqual({ ok: true, value: [] });
   });
 
   it('forwards a vote to the provider', async () => {

@@ -35,6 +35,7 @@ export function startPageDetector(
   let currentImages: ArtworkImage[] = [];
   let frame = 0;
   let started = false;
+  let lastHref = location.href;
   const abort = new AbortController();
 
   const emit = () => {
@@ -42,6 +43,7 @@ export function startPageDetector(
       return;
     }
 
+    lastHref = location.href;
     const illustId = parseArtworkUrl(location.href);
     const images = illustId ? collectArtworkImages(document, illustId) : [];
 
@@ -73,11 +75,17 @@ export function startPageDetector(
     emit();
   };
 
+  const onPoll = () => {
+    if (location.href !== lastHref) {
+      schedule();
+    }
+  };
+
   // Starts WXT's location watcher. The unique event name is cleaned up when
   // the content script is invalidated; `stopped` ignores later events.
   ctx.addEventListener(window, 'wxt:locationchange', onLocation);
   window.addEventListener('popstate', onLocation, { signal: abort.signal });
-  const poll = ctx.setInterval(onLocation, URL_POLL_MS);
+  const poll = ctx.setInterval(onPoll, URL_POLL_MS);
 
   const observer = new MutationObserver(() => {
     schedule();

@@ -22,7 +22,6 @@ import {
   type LanguageCode,
   type Mode,
   type VoteValue,
-  type Votes,
 } from '../lib/storage';
 import type {
   ModerationErrorCode,
@@ -44,6 +43,14 @@ import type { OverlayDraft } from './overlay/Overlay';
 import type { PanelMessage } from './overlay/TranslationPanel';
 import type { SubmitFormValues } from './overlay/SubmitForm';
 import { trackImages, type TrackedImage } from './tracker';
+import {
+  applyVoteCounts,
+  isCurrentVote,
+  nextVoteSeq,
+  restorePendingVote,
+  votesFromCandidates,
+  withoutPendingVote,
+} from './votes';
 
 function submitErrorMessage(code: SubmitErrorCode, until?: string): string {
   if (code === 'unauthorized') {
@@ -91,50 +98,6 @@ function rateErrorMessage(code: RateErrorCode): string {
   return 'Could not save the vote. Try again.';
 }
 
-function votesFromCandidates(
-  translations: Record<string, TranslationCandidate[] | undefined>,
-  pendingVotes: Record<string, VoteValue | null>,
-): Votes {
-  const votes: Votes = {};
-  for (const candidates of Object.values(translations)) {
-    for (const candidate of candidates ?? []) {
-      const pending = pendingVotes[candidate.id];
-      const value = pending !== undefined ? pending : candidate.myVote;
-      if (value === 1 || value === -1) {
-        votes[candidate.id] = value;
-      }
-    }
-  }
-  for (const [candidateId, value] of Object.entries(pendingVotes)) {
-    if (value === 1 || value === -1) {
-      votes[candidateId] = value;
-    } else {
-      delete votes[candidateId];
-    }
-  }
-  return votes;
-}
-
-function applyVoteCounts(
-  candidate: TranslationCandidate,
-  previous: VoteValue | null | undefined,
-  next: VoteValue | null,
-): TranslationCandidate {
-  let upvotes = candidate.upvotes;
-  let downvotes = candidate.downvotes;
-  if (previous === 1) {
-    upvotes = Math.max(0, upvotes - 1);
-  } else if (previous === -1) {
-    downvotes = Math.max(0, downvotes - 1);
-  }
-  if (next === 1) {
-    upvotes += 1;
-  } else if (next === -1) {
-    downvotes += 1;
-  }
-  return { ...candidate, upvotes, downvotes, myVote: next };
-}
-
 export async function startContent(ctx: ContentScriptContext): Promise<void> {
   const root = document.documentElement;
   let stopDetector: (() => void) | undefined;
@@ -142,7 +105,9 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
   let overlay: OverlayHandle | undefined;
   let overlayMount: Promise<OverlayHandle | undefined> | undefined;
   let overlayGeneration = 0;
-  let fetchGeneration = 0;
+  let pageGeneration = 0;
+  let regionsGeneration = 0;
+  let translationsGeneration = 0;
   let currentIllustId: string | null = null;
   let currentMode: Mode = 'disabled';
   let regions: TextRegion[] = [];
@@ -151,6 +116,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
   let translations: Record<string, TranslationCandidate[] | undefined> = {};
   let pendingTranslations = new Set<string>();
   let pendingVotes: Record<string, VoteValue | null> = {};
+  let voteSeq: Record<string, number> = {};
   let staleRegions = new Set<string>();
   let lockedCandidateIds: string[] = [];
   let sessionUserId: string | null = null;
@@ -199,13 +165,15 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       submitError,
       submitting,
       onHover: (regionId) => {
-        if (regionId) {
-          void loadTranslations(regionId);
+        if (regionId && currentIllustId) {
+          void loadTranslations(currentIllustId, regionId);
         }
       },
       onOpen: (regionId) => {
         openRegionId = regionId;
-        void loadTranslations(regionId);
+        if (currentIllustId) {
+          void loadTranslations(currentIllustId, regionId);
+        }
         paint();
       },
       onClose: () => {
@@ -215,11 +183,15 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
         submitError = null;
         panelMessage = null;
         paint();
-        if (closedRegionId && staleRegions.has(closedRegionId)) {
+        if (
+          closedRegionId &&
+          staleRegions.has(closedRegionId) &&
+          currentIllustId
+        ) {
           staleRegions.delete(closedRegionId);
           delete translations[closedRegionId];
           pendingTranslations.delete(closedRegionId);
-          void loadTranslations(closedRegionId);
+          void loadTranslations(currentIllustId, closedRegionId);
         }
       },
       onVote: (candidateId, value) => {
@@ -296,6 +268,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     translations = {};
     pendingTranslations = new Set();
     pendingVotes = {};
+    voteSeq = {};
     staleRegions = new Set();
     lockedCandidateIds = [];
     panelMessage = null;
@@ -333,8 +306,17 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     }
   };
 
+  const bumpPage = () => {
+    pageGeneration += 1;
+    regionsGeneration += 1;
+    translationsGeneration += 1;
+  };
+
+  const stillOnPage = (illustId: string, page: number) =>
+    page === pageGeneration && currentIllustId === illustId;
+
   const stopPageWork = () => {
-    fetchGeneration += 1;
+    bumpPage();
     currentIllustId = null;
     regions = [];
     tracked = [];
@@ -348,18 +330,22 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
   };
 
   const loadRegions = async (illustId: string) => {
-    const generation = ++fetchGeneration;
+    const page = pageGeneration;
+    const generation = ++regionsGeneration;
     const next = await requestRegions(illustId);
-    if (generation !== fetchGeneration || currentIllustId !== illustId) {
+    if (
+      generation !== regionsGeneration ||
+      !stillOnPage(illustId, page) ||
+      !next.ok
+    ) {
       return;
     }
-    regions = next;
+    regions = next.value;
     paint();
   };
 
-  const loadTranslations = async (regionId: string) => {
-    const illustId = currentIllustId;
-    if (!illustId || currentMode === 'disabled') {
+  const loadTranslations = async (illustId: string, regionId: string) => {
+    if (currentMode === 'disabled' || !stillOnPage(illustId, pageGeneration)) {
       return;
     }
     if (translations[regionId] || pendingTranslations.has(regionId)) {
@@ -367,13 +353,18 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     }
 
     pendingTranslations.add(regionId);
-    const generation = fetchGeneration;
+    const page = pageGeneration;
+    const generation = translationsGeneration;
     const next = await requestTranslations(illustId, regionId);
     pendingTranslations.delete(regionId);
-    if (generation !== fetchGeneration || currentIllustId !== illustId) {
+    if (
+      generation !== translationsGeneration ||
+      !stillOnPage(illustId, page) ||
+      !next.ok
+    ) {
       return;
     }
-    translations = { ...translations, [regionId]: next };
+    translations = { ...translations, [regionId]: next.value };
     lockedCandidateIds = Object.values(translations)
       .flatMap((candidates) => candidates ?? [])
       .filter(
@@ -415,17 +406,22 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     }
 
     pendingVotes = { ...pendingVotes, [candidateId]: value };
+    const nextSeq = nextVoteSeq(voteSeq, candidateId);
+    voteSeq = nextSeq.voteSeq;
     panelMessage = null;
     paint();
 
+    const page = pageGeneration;
+    const illustId = currentIllustId;
     const response = await sendRate(candidateId, value);
+    if (!illustId || !stillOnPage(illustId, page)) {
+      return;
+    }
+    if (!isCurrentVote(voteSeq, candidateId, nextSeq.seq)) {
+      return;
+    }
     if (!response.ok) {
-      pendingVotes = { ...pendingVotes };
-      if (previous === 1 || previous === -1) {
-        pendingVotes[candidateId] = previous;
-      } else {
-        delete pendingVotes[candidateId];
-      }
+      pendingVotes = restorePendingVote(pendingVotes, candidateId, previous);
       if (regionId && translations[regionId]) {
         translations = {
           ...translations,
@@ -445,6 +441,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       return;
     }
 
+    pendingVotes = withoutPendingVote(pendingVotes, candidateId);
     if (regionId) {
       staleRegions.add(regionId);
     }
@@ -460,6 +457,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
 
   const submitDraft = async (values: SubmitFormValues) => {
     const illustId = currentIllustId;
+    const page = pageGeneration;
     if (!illustId || !draft || submitting) {
       return;
     }
@@ -498,6 +496,9 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     submitError = null;
     paint();
     const response = await sendSubmit(payload);
+    if (!stillOnPage(illustId, page)) {
+      return;
+    }
     submitting = false;
     if (!response.ok) {
       submitError = submitErrorMessage(response.error, response.until);
@@ -513,25 +514,35 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     drawing = false;
     submitError = null;
     await loadRegions(illustId);
-    await loadTranslations(regionId);
+    if (!stillOnPage(illustId, page)) {
+      return;
+    }
+    await loadTranslations(illustId, regionId);
+    if (!stillOnPage(illustId, page)) {
+      return;
+    }
     openRegionId = regionId;
     paint();
   };
 
-  const reloadRegion = async (regionId: string) => {
+  const reloadRegion = async (illustId: string, regionId: string) => {
     delete translations[regionId];
     pendingTranslations.delete(regionId);
-    await loadTranslations(regionId);
+    await loadTranslations(illustId, regionId);
   };
 
   const deleteRegion = async (regionId: string) => {
     const illustId = currentIllustId;
+    const page = pageGeneration;
     if (!illustId) {
       return;
     }
     panelMessage = null;
     paint();
     const response = await sendDeleteRegion(illustId, regionId);
+    if (!stillOnPage(illustId, page)) {
+      return;
+    }
     if (!response.ok) {
       panelMessage = {
         targetId: 'region',
@@ -545,18 +556,25 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     delete translations[regionId];
     pendingTranslations.delete(regionId);
     await loadRegions(illustId);
+    if (!stillOnPage(illustId, page)) {
+      return;
+    }
     paint();
   };
 
   const deleteCandidate = async (candidateId: string) => {
     const illustId = currentIllustId;
     const regionId = openRegionId;
+    const page = pageGeneration;
     if (!illustId || !regionId) {
       return;
     }
     panelMessage = null;
     paint();
     const response = await sendDeleteCandidate(candidateId);
+    if (!stillOnPage(illustId, page)) {
+      return;
+    }
     if (!response.ok) {
       panelMessage = {
         targetId: candidateId,
@@ -566,7 +584,10 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       paint();
       return;
     }
-    await reloadRegion(regionId);
+    await reloadRegion(illustId, regionId);
+    if (!stillOnPage(illustId, page)) {
+      return;
+    }
     paint();
   };
 
@@ -575,13 +596,18 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     kind: RestrictionKind | null,
     candidateId: string,
   ) => {
+    const illustId = currentIllustId;
     const regionId = openRegionId;
-    if (!regionId) {
+    const page = pageGeneration;
+    if (!illustId || !regionId) {
       return;
     }
     panelMessage = null;
     paint();
     const response = await sendRestrictUser(userId, kind);
+    if (!stillOnPage(illustId, page)) {
+      return;
+    }
     if (!response.ok) {
       panelMessage = {
         targetId: candidateId,
@@ -591,7 +617,10 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       paint();
       return;
     }
-    await reloadRegion(regionId);
+    await reloadRegion(illustId, regionId);
+    if (!stillOnPage(illustId, page)) {
+      return;
+    }
     paint();
   };
 
@@ -608,7 +637,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
 
       if (!illustId) {
         currentIllustId = null;
-        fetchGeneration += 1;
+        bumpPage();
         regions = [];
         resetTranslationUi();
         unmountOverlay();
@@ -618,6 +647,7 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
       const idChanged = currentIllustId !== illustId;
       currentIllustId = illustId;
       if (idChanged) {
+        bumpPage();
         regions = [];
         resetTranslationUi();
         void loadRegions(illustId);

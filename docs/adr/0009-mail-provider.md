@@ -23,9 +23,9 @@ On 2026-12-21, during the step 13 review, the user rejected every mail provider 
 
 **Price.** Weighted with the rest of the stack. Hobby should stay free or nearly free. Growing should not jump to a $15–$20 floor unless the free tier cannot send to real users.
 
-**Privacy.** Step 23's privacy policy has to name what sign-in stores. After this decision that is the username, the password hash, and the unverified email address. No mail processor is named until mail returns.
+**Privacy.** Step 25's privacy policy has to name what sign-in stores. After this decision that is the username, the password hash, and the unverified email address. No mail processor is named until mail returns.
 
-**Account, after the 2026-12-21 choice.** Sign-up takes a username, a password, and an email address. The email is required, trimmed, and lowercased, and it is not verified. The username is the sign-in name and the default public name. Step 19 lets the user choose a different display name. A forgotten password is reset by an operator with a documented command.
+**Account, after the 2026-12-21 choice.** Sign-up takes a username, a password, and an email address. The email is required, trimmed, and lowercased, and it is not verified. The username is the sign-in name and the default public name. Step 22 lets the user choose a different display name. A forgotten password is reset by an operator with a documented command.
 
 ## Decision
 
@@ -35,7 +35,7 @@ The user chose this on 2026-12-21, in the step 13 review.
 - Sign-in becomes a username and password. This replaces the email one-time code from [ADR 0004](0004-backend-and-sign-in.md).
 - Sign-up requires an email address. It is stored, not verified, and no mail is sent. The address is kept for future account confirmation and recovery.
 - A forgotten password is reset by an operator. There is no self-service recovery in this decision.
-- The sign-in username is the default display name until the user chooses another in step 19.
+- The sign-in username is the default display name until the user chooses another in step 22.
 - Email sign-in, account confirmation, and self-service password recovery stay a future enhancement. When that work starts, it reopens the provider comparison in this record.
 - Step 14 implements username and password sign-in and removes the mail path. It does not send mail.
 
@@ -116,7 +116,7 @@ Step 14 implements username and password sign-in. Until that step ships, the liv
 - No domain, mail account, or new host permission is required.
 - An operator resets a forgotten password with a documented `wrangler d1 execute` command. The popup does not offer recovery.
 - The stored email is required and unverified. [ADR 0010](0010-password-sign-in.md) makes it unique: sign-up returns `email_taken` when the address is already stored.
-- Step 23's privacy policy names the stored email address and the password hashes. It names no mail processor.
+- Step 25's privacy policy names the stored email address and the password hashes. It names no mail processor.
 - A custom API domain and the landing-page domain stay follow-ups. Neither is required for sign-in.
 
 ## Open questions
@@ -128,7 +128,7 @@ Answered on 2026-12-21:
 3. Sign-in: username and password, replacing the email one-time code.
 4. Email at sign-up: required, stored, and unverified.
 5. Forgotten password: an operator resets it.
-6. Public name: the username, until the user chooses a display name in step 19.
+6. Public name: the username, until the user chooses a display name in step 22.
 
 Step 14 still records these in its own ADR:
 

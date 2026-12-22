@@ -125,15 +125,18 @@ export function LanguagesSection({
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [drag, setDrag] = useState<DragState | null>(null);
+  const [preview, setPreview] = useState<LanguageCode[] | null>(null);
   const languagesRef = useRef(languages);
+  const previewRef = useRef<LanguageCode[] | null>(null);
   const onChangeRef = useRef(onChange);
   const dragRef = useRef<DragState | null>(null);
+  const shownLanguages = preview ?? languages;
   const listRef = useRef<HTMLOListElement>(null);
   const listId = 'language-search-results';
 
   useEffect(() => {
-    languagesRef.current = languages;
-  }, [languages]);
+    languagesRef.current = preview ?? languages;
+  }, [languages, preview]);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -141,33 +144,34 @@ export function LanguagesSection({
 
   const results = useMemo(() => {
     return LANGUAGE_CODES.filter(
-      (code) => !languages.includes(code) && matchesLanguageQuery(code, query),
+      (code) =>
+        !shownLanguages.includes(code) && matchesLanguageQuery(code, query),
     );
-  }, [languages, query]);
+  }, [shownLanguages, query]);
 
   const addLanguage = (code: LanguageCode) => {
-    if (languages.includes(code)) {
+    if (shownLanguages.includes(code)) {
       return;
     }
-    onChange([...languages, code]);
+    onChange([...shownLanguages, code]);
     setQuery('');
     setOpen(false);
     setActiveIndex(0);
   };
 
   const removeLanguage = (code: LanguageCode) => {
-    if (languages.length === 1) {
+    if (shownLanguages.length === 1) {
       return;
     }
-    onChange(languages.filter((language) => language !== code));
+    onChange(shownLanguages.filter((language) => language !== code));
   };
 
   const moveLanguage = (index: number, offset: number) => {
     const target = index + offset;
-    if (target < 0 || target >= languages.length) {
+    if (target < 0 || target >= shownLanguages.length) {
       return;
     }
-    onChange(moveItem(languages, index, target));
+    onChange(moveItem(shownLanguages, index, target));
   };
 
   useEffect(() => {
@@ -225,7 +229,8 @@ export function LanguagesSection({
       }
       const nextLanguages = moveItem(current, from, target);
       languagesRef.current = nextLanguages;
-      onChangeRef.current(nextLanguages);
+      previewRef.current = nextLanguages;
+      setPreview(nextLanguages);
     };
 
     const onPointerUp = (event: globalThis.PointerEvent) => {
@@ -235,6 +240,12 @@ export function LanguagesSection({
       }
       dragRef.current = null;
       setDrag(null);
+      const nextLanguages = previewRef.current;
+      previewRef.current = null;
+      setPreview(null);
+      if (nextLanguages) {
+        onChangeRef.current(nextLanguages);
+      }
     };
 
     window.addEventListener('pointermove', onPointerMove);
@@ -259,12 +270,12 @@ export function LanguagesSection({
     <fieldset className="mt-4 min-w-0">
       <legend className="text-sm font-medium text-pl-text">Languages</legend>
       <ol ref={listRef} className="mt-2 flex min-w-0 flex-col gap-1">
-        {languages.map((code, index) => (
+        {shownLanguages.map((code, index) => (
           <LanguagePill
             key={code}
             code={code}
             index={index}
-            last={languages.length === 1}
+            last={shownLanguages.length === 1}
             dragging={drag?.code === code}
             onRemove={() => {
               removeLanguage(code);

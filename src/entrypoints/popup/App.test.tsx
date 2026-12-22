@@ -187,6 +187,7 @@ describe('App', () => {
     expect(floating).toBeInstanceOf(HTMLElement);
     expect((floating as HTMLElement).style.left).toBe('24px');
     expect((floating as HTMLElement).style.top).toBe('44px');
+    expect(await languagesItem.getValue()).toEqual(['en', 'pt']);
 
     fireEvent.pointerUp(window, { pointerId: 1, clientY: 70 });
 

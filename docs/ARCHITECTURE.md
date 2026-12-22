@@ -43,6 +43,8 @@ flowchart LR
   Remote --> Worker["Cloudflare Worker + D1"]
 ```
 
+`src/content/index.ts` only starts the controller. The controller holds page state. Detector, tracker, and overlay for one artwork live in `page-session.ts`. Async loads, votes, submits, and moderation live in `content/actions/`. Overlay props come from the pure `toOverlayProps` helper.
+
 The content script asks the background worker for data. Only the worker talks to `TranslationProvider` and to the API, so a remote call does not leak into the page. The content script sends `{ type: 'getRegions', illustId }`, `{ type: 'getTranslations', illustId, regionId }`, `{ type: 'rate', candidateId, value }`, and `{ type: 'submit', draft }`. The popup sends `authSignIn`, `authSignUp`, `authSignOut`, and `authGetSession`. The worker answers region and translation requests from `MockProvider` or `RemoteProvider`. A submit or a vote answers `{ ok: true, value }` or `{ ok: false, error }`. An unknown message is ignored. In Translation, translations are fetched on the first hover or click of a region. In Study they are fetched on the first click. They are cached for the current artwork. A response that arrives after the artwork id changed is dropped. After a successful submit, the content script refetches regions and the affected region's translations.
 
 Production builds and ordinary `pnpm dev` require `WXT_API_BASE_URL`. The manifest gains a host permission for that host. The match pattern omits the port, because Firefox ignores a pattern that includes one. A localhost URL also grants `127.0.0.1`, and the reverse. A mock build (`WXT_USE_MOCK=true`) may omit the URL; without it, the manifest still requests only `storage`. The Worker answers CORS preflight for those extension requests.

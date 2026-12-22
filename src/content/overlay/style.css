@@ -99,8 +99,28 @@
   box-shadow: var(--pl-focus-ring);
 }
 
-.pixiv-lingo-shown {
+.pixiv-lingo-candidates {
+  list-style: none;
+  margin: var(--pl-space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pl-space-2);
+}
+
+.pixiv-lingo-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pl-space-2);
   margin-top: var(--pl-space-2);
+}
+
+.pixiv-lingo-pager-status {
+  margin: 0;
+  color: var(--pl-color-text-muted);
+  font-size: 12px;
 }
 
 .pixiv-lingo-candidate {
@@ -178,15 +198,6 @@
 
 .pixiv-lingo-vote-notice {
   color: var(--pl-color-text-muted);
-}
-
-.pixiv-lingo-others {
-  list-style: none;
-  margin: var(--pl-space-2) 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--pl-space-2);
 }
 
 .pixiv-lingo-study .pl-chip {

@@ -268,6 +268,7 @@ export function Overlay({
       onVote &&
       !addingTranslation ? (
         <TranslationPanel
+          key={opened.id}
           box={opened.box}
           original={opened.original ?? ''}
           region={{ id: opened.id, authorId: opened.authorId }}

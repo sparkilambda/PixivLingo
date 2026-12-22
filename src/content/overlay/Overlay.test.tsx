@@ -174,6 +174,74 @@ describe('Overlay', () => {
     expect(shownUpvote?.textContent).toContain('8');
   });
 
+  it('paginates candidates with the shown translation first', () => {
+    const many: TranslationCandidate[] = [
+      ...candidates,
+      {
+        id: '111-c-en-b',
+        regionId: '111-r1',
+        language: 'en',
+        text: 'Hi',
+        upvotes: 2,
+        downvotes: 0,
+        score: wilsonLowerBound(2, 0),
+        authorId: 'author-d',
+      },
+      {
+        id: '111-c-en-c',
+        regionId: '111-r1',
+        language: 'en',
+        text: 'Hey',
+        upvotes: 1,
+        downvotes: 0,
+        score: wilsonLowerBound(1, 0),
+        authorId: 'author-e',
+      },
+    ];
+
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['pt', 'es']}
+        translations={{ '111-r1': many }}
+        openRegionId="111-r1"
+        onClose={() => undefined}
+        onVote={() => undefined}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Translation details' });
+    const texts = () =>
+      [...dialog.querySelectorAll('.pixiv-lingo-candidate-text')].map(
+        (node) => node.textContent,
+      );
+
+    expect(texts()).toEqual(['Olá', 'Hola', 'Hello']);
+    expect(dialog.textContent).toContain('Page 1 of 2');
+    expect(
+      (screen.getByRole('button', { name: 'Previous' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    expect(texts()).toEqual(['Hi', 'Hey']);
+    expect(dialog.textContent).toContain('Page 2 of 2');
+    expect(
+      (screen.getByRole('button', { name: 'Previous' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+    expect(
+      (screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+  });
+
   it('toggles a vote from the panel', () => {
     const onVote = vi.fn();
 

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { languageLabel } from '../../lib/languages';
 import type { LanguageCode, VoteValue, Votes } from '../../lib/storage';
 import {
@@ -40,6 +41,8 @@ const DEFAULT_VIEWER: Viewer = {
   role: 'user',
   source: 'mock',
 };
+
+const PAGE_SIZE = 3;
 
 function restrictionLabel(until: string): string {
   if (until === 'permanent') {
@@ -274,6 +277,12 @@ export function TranslationPanel({
 }: TranslationPanelProps) {
   const shown = pickCandidate(candidates, languages);
   const others = orderOthers(candidates, languages, shown?.id ?? null);
+  const ordered = shown ? [shown, ...others] : others;
+  const pageCount = Math.max(1, Math.ceil(ordered.length / PAGE_SIZE));
+  const [page, setPage] = useState(1);
+  const currentPage = Math.min(page, pageCount);
+  const pageStart = (currentPage - 1) * PAGE_SIZE;
+  const pageCandidates = ordered.slice(pageStart, pageStart + PAGE_SIZE);
   const locked = new Set(lockedCandidateIds);
   const width = 280;
   const left = Math.max(
@@ -309,29 +318,18 @@ export function TranslationPanel({
           </button>
         </span>
       </div>
-      {shown ? (
-        <CandidateCard
-          candidate={shown}
-          vote={votes[shown.id]}
-          locked={locked.has(shown.id)}
-          featured
-          viewer={viewer}
-          onVote={onVote}
-          onDeleteCandidate={onDeleteCandidate}
-          onRestrictUser={onRestrictUser}
-        />
-      ) : (
+      {shown ? null : (
         <p className="pixiv-lingo-unavailable">Translation unavailable</p>
       )}
-      {others.length > 0 ? (
-        <ul className="pixiv-lingo-others">
-          {others.map((candidate) => (
+      {pageCandidates.length > 0 ? (
+        <ul className="pixiv-lingo-candidates">
+          {pageCandidates.map((candidate) => (
             <li key={candidate.id}>
               <CandidateCard
                 candidate={candidate}
                 vote={votes[candidate.id]}
                 locked={locked.has(candidate.id)}
-                featured={false}
+                featured={candidate.id === shown?.id}
                 viewer={viewer}
                 onVote={onVote}
                 onDeleteCandidate={onDeleteCandidate}
@@ -340,6 +338,33 @@ export function TranslationPanel({
             </li>
           ))}
         </ul>
+      ) : null}
+      {pageCount > 1 ? (
+        <div className="pixiv-lingo-pager">
+          <button
+            type="button"
+            className="pl-button pl-button-secondary"
+            disabled={currentPage === 1}
+            onClick={() => {
+              setPage(Math.max(1, currentPage - 1));
+            }}
+          >
+            Previous
+          </button>
+          <p className="pixiv-lingo-pager-status" aria-live="polite">
+            Page {currentPage} of {pageCount}
+          </p>
+          <button
+            type="button"
+            className="pl-button pl-button-secondary"
+            disabled={currentPage === pageCount}
+            onClick={() => {
+              setPage(Math.min(pageCount, currentPage + 1));
+            }}
+          >
+            Next
+          </button>
+        </div>
       ) : null}
       {voteError ? <p className="pixiv-lingo-vote-error">{voteError}</p> : null}
       {voteNotice ? (

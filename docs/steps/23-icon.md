@@ -1,7 +1,7 @@
 # Step 23: Extension icon
 
 - Branch: `step/23-icon`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

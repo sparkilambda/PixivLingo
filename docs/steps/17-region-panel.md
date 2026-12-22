@@ -1,7 +1,7 @@
 # Step 17: Region panel polish
 
 - Branch: `step/17-region-panel`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

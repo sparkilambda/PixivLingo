@@ -31,7 +31,8 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 | [22 Display names](#22-display-names)                                           | `step/22-display-names`       | Done    |
 | [23 Extension icon](#23-extension-icon)                                         | `step/23-icon`                | Done    |
 | [24 Test builds](#24-test-builds)                                               | `step/24-test-builds`         | Done    |
-| [25 Landing page](#25-landing-page)                                             | `step/25-landing-page`        | Planned |
+| [25 Region edits and panel placement](#25-region-edits-and-panel-placement)     | `step/25-region-edits`        | Planned |
+| [26 Landing page](#26-landing-page)                                             | `step/26-landing-page`        | Planned |
 
 ## 00 Bootstrap
 
@@ -371,7 +372,20 @@ Limited tester packages for Chrome and Firefox. No new product behavior. Icons c
 - [docs/STORE.md](STORE.md) has the short and long store descriptions, the single-purpose statement, permission justifications, Chrome data-use disclosures, Firefox data-collection answers, and the fields still pasted in by hand.
 - The step guide lists the Chrome private-listing upload and the Firefox unlisted signing. Chrome testers install from the private store URL. Firefox testers install a signed `.xpi` and reinstall each new version. Each new tester build needs a higher version number.
 
-## 25 Landing page
+## 25 Region edits and panel placement
+
+Moderators can correct a region's original text. The Translation panel keeps Close in place when that text is long. Tooltips and panels flip above or to the left of a region when there is not enough room below or to the right.
+
+**Acceptance**
+
+- A signed-in moderator can edit a region's original text from the Translation panel. **Edit** opens a textarea with **Save** and **Cancel**. Save stays disabled while the text is empty or unchanged. Escape cancels the edit. Authors and other users do not see **Edit**.
+- `PUT /v1/regions/:id/original` accepts `{ original }` from a moderator. Anyone else gets `403 forbidden`. A missing or deleted region gets `404`. Empty or over-long text gets `400`. The Worker writes an `edit_region` row to `moderation_actions`. Migration `0008` rebuilds that table so the action CHECK constraint accepts the new value.
+- `TranslationProvider`, Mock, Remote, and the content-script messages gain `editRegion`. Mock updates the in-memory region. Moderator tools stay remote-only, matching delete.
+- The Translation panel header holds the original text and **Close**. Moderator **Edit** and **Delete** sit on their own row under that text, so a long original cannot push Close down.
+- `panelPosition` takes the panel size and the viewport. The panel or tooltip sits below the region when it fits, otherwise above. It aligns to the region's left edge when it fits, otherwise to the right edge, then clamps to the viewport padding. Study, submit, and hover use the same placement.
+- Unit tests cover the Worker edit route, Mock and Remote `editRegion`, the message guard, moderator-only Edit UI, and the placement cases. Playwright covers a panel near the bottom of the viewport flipping above the region.
+
+## 26 Landing page
 
 A public site on GitHub Pages introduces the extension and hosts the privacy policy the stores will link to. This step also covers the public store launch. Icons come from step 23. The privacy policy and store copy come from step 24.
 
@@ -407,6 +421,7 @@ Not scheduled. Do not open a branch for these.
 - Changing username, email, or password from the popup.
 - OAuth sign-in, if a later step adds it. ADR 0004 leaves that option open and does not add the `identity` permission.
 - Editing a user's own submissions.
+- Edit history or a diff view for region text.
 - Server-side duplicate detection, beyond the client `duplicate` flag.
 - A moderation queue or review UI for flagged submissions.
 - Submission rate limiting on the Worker.

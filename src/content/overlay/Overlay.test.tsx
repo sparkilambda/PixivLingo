@@ -791,6 +791,17 @@ describe('Overlay', () => {
       />,
     );
 
+    expect(
+      screen
+        .getByRole('dialog', { name: 'Translation details' })
+        .querySelector('.pixiv-lingo-panel-header')
+        ?.querySelector('[aria-label="Close"]'),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole('dialog', { name: 'Translation details' })
+        .querySelector('.pixiv-lingo-region-actions')?.textContent,
+    ).toContain('Edit');
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     const field = screen.getByLabelText('Original text');
     fireEvent.change(field, { target: { value: 'やあ' } });
@@ -913,6 +924,7 @@ describe('Overlay', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Translation details' });
     const header = dialog.querySelector('.pixiv-lingo-panel-header');
+    expect(header?.querySelector('[aria-label="Close"]')).toBeTruthy();
     expect(header?.nextElementSibling?.textContent).toBe(
       'Delete the translations on this region first.',
     );

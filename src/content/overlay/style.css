@@ -69,7 +69,10 @@
 
 .pixiv-lingo-original {
   margin: 0;
+  flex: 1;
+  min-width: 0;
   color: var(--pl-color-text-muted);
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
@@ -80,11 +83,16 @@
   gap: var(--pl-space-2);
 }
 
-.pixiv-lingo-panel-header-actions {
-  display: inline-flex;
+.pixiv-lingo-panel-header .pl-button-icon {
+  flex-shrink: 0;
+}
+
+.pixiv-lingo-region-actions {
+  display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  justify-content: flex-end;
   gap: var(--pl-space-1);
+  margin-top: var(--pl-space-2);
 }
 
 .pixiv-lingo-tile:focus-visible,

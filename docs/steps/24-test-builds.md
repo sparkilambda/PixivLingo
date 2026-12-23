@@ -1,7 +1,7 @@
 # Step 24: Test builds
 
 - Branch: `step/24-test-builds`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

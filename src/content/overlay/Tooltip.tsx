@@ -1,4 +1,5 @@
 import type { Rect } from '../geometry';
+import { usePlacement } from './usePlacement';
 
 export type TooltipProps = {
   box: Rect;
@@ -7,14 +8,16 @@ export type TooltipProps = {
 };
 
 export function Tooltip({ box, text, original }: TooltipProps) {
+  const { ref, style } = usePlacement(box);
+
   return (
     <div
+      ref={(node) => {
+        ref.current = node;
+      }}
       className="pixiv-lingo-tooltip pl-surface"
       role="tooltip"
-      style={{
-        left: box.x,
-        top: box.y + box.height,
-      }}
+      style={style}
     >
       {text === null ? (
         <>

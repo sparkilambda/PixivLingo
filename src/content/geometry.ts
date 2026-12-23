@@ -140,19 +140,50 @@ export function pageAtPoint(
 
 export const PANEL_VIEWPORT_PAD_PX = 8;
 
-/** Place a panel under a region box, clamped to the viewport. */
+function clamp(value: number, min: number, max: number): number {
+  if (max < min) {
+    return min;
+  }
+  return Math.min(max, Math.max(min, value));
+}
+
+/** Place a panel next to a region so it stays inside the viewport. */
 export function panelPosition(
   box: Rect,
-  width: number,
-  viewportWidth = globalThis.innerWidth || width,
+  size: Size,
+  viewport: Size = {
+    width: globalThis.innerWidth || size.width,
+    height: globalThis.innerHeight || size.height,
+  },
 ): { left: number; top: number; width: number } {
+  const pad = PANEL_VIEWPORT_PAD_PX;
+  const below = box.y + box.height;
+  const above = box.y - size.height;
+  const fitsBelow = below + size.height <= viewport.height - pad;
+  const fitsAbove = above >= pad;
+  let top = below;
+  if (!fitsBelow && fitsAbove) {
+    top = above;
+  } else if (!fitsBelow && !fitsAbove) {
+    const roomBelow = viewport.height - below;
+    const roomAbove = box.y;
+    top = roomBelow >= roomAbove ? below : above;
+  }
+  top = clamp(top, pad, viewport.height - size.height - pad);
+
+  const leftAligned = box.x;
+  const rightAligned = box.x + box.width - size.width;
+  const fitsRight = leftAligned + size.width <= viewport.width - pad;
+  const left = clamp(
+    fitsRight ? leftAligned : rightAligned,
+    pad,
+    viewport.width - size.width - pad,
+  );
+
   return {
-    left: Math.max(
-      PANEL_VIEWPORT_PAD_PX,
-      Math.min(box.x, viewportWidth - width - PANEL_VIEWPORT_PAD_PX),
-    ),
-    top: Math.max(PANEL_VIEWPORT_PAD_PX, box.y + box.height),
-    width,
+    left,
+    top,
+    width: size.width,
   };
 }
 

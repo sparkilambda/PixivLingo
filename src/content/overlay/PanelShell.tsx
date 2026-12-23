@@ -5,7 +5,8 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { panelPosition, type Rect } from '../geometry';
+import type { Rect } from '../geometry';
+import { usePlacement } from './usePlacement';
 
 type PanelShellBase = {
   box: Rect;
@@ -32,13 +33,14 @@ export const PanelShell = forwardRef<
 >(function PanelShell(props, ref) {
   const { box, width, label, className, children } = props;
   const panelRef = useRef<HTMLDivElement | HTMLFormElement | null>(null);
-  const position = panelPosition(box, width);
+  const { ref: placementRef, style } = usePlacement(box, width);
   const classes = ['pixiv-lingo-panel', 'pl-surface', className]
     .filter(Boolean)
     .join(' ');
 
   const setPanel = (node: HTMLDivElement | HTMLFormElement | null) => {
     panelRef.current = node;
+    placementRef.current = node;
     if (typeof ref === 'function') {
       ref(node);
       return;
@@ -59,7 +61,7 @@ export const PanelShell = forwardRef<
         className={classes}
         aria-label={label}
         tabIndex={-1}
-        style={position}
+        style={style}
         onSubmit={props.onSubmit}
       >
         {children}
@@ -74,7 +76,7 @@ export const PanelShell = forwardRef<
       role="dialog"
       aria-label={label}
       tabIndex={-1}
-      style={position}
+      style={style}
     >
       {children}
     </div>

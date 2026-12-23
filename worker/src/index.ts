@@ -10,6 +10,7 @@ import { getRegions, getTranslations } from './regions';
 import {
   deleteCandidate,
   deleteRegion,
+  editRegion,
   liftRestriction,
   putRestriction,
 } from './moderation';
@@ -139,6 +140,18 @@ const ROUTES: Route[] = [
         return regionId;
       }
       return deleteRegion(env, regionId, signedIn(user));
+    },
+  },
+  {
+    method: 'PUT',
+    pattern: /^\/v1\/regions\/([^/]+)\/original$/,
+    auth: 'moderator',
+    handle: ({ request, env, params, user }) => {
+      const regionId = requireParam(params[0]);
+      if (regionId instanceof Response) {
+        return regionId;
+      }
+      return editRegion(request, env, regionId, signedIn(user));
     },
   },
   {

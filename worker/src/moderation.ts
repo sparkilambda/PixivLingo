@@ -6,7 +6,12 @@ import type { Env } from './env';
 import { empty, error, json, nowIso, readJsonBody } from './http';
 
 export type ModerationAction =
-  'delete_region' | 'delete_candidate' | 'timeout' | 'ban' | 'lift';
+  | 'delete_region'
+  | 'delete_candidate'
+  | 'timeout'
+  | 'ban'
+  | 'lift'
+  | 'edit_region';
 
 export type ModerationTarget = 'region' | 'candidate' | 'user';
 
@@ -28,6 +33,18 @@ type RestrictionTarget = {
 export { RESTRICTION_KINDS, type RestrictionKind };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_TEXT_LENGTH = 2000;
+
+function parseOriginal(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+  const text = value.trim();
+  if (text.length < 1 || text.length > MAX_TEXT_LENGTH) {
+    return null;
+  }
+  return text;
+}
 
 function parseRestrictionKind(value: unknown): RestrictionKind | null {
   return RESTRICTION_KINDS.find((kind) => kind === value) ?? null;
@@ -204,6 +221,56 @@ export async function deleteRegion(
     }
     return error('not_found', 404);
   }
+
+  return empty();
+}
+
+export async function editRegion(
+  request: Request,
+  env: Env,
+  regionId: string,
+  user: SessionUser,
+): Promise<Response> {
+  if (user.role !== 'moderator') {
+    return error('forbidden', 403);
+  }
+
+  const region = await env.DB.prepare(
+    `SELECT id, author_id FROM regions
+     WHERE id = ? AND deleted_at IS NULL`,
+  )
+    .bind(regionId)
+    .first<RegionOwner>();
+
+  if (!region) {
+    return error('not_found', 404);
+  }
+
+  const body = await readJsonBody(request);
+  const original = isRecord(body) ? parseOriginal(body.original) : null;
+  if (!original) {
+    return error('invalid', 400);
+  }
+
+  const stamped = nowIso();
+  await writeWithAudit(
+    env,
+    env.DB.prepare(
+      `UPDATE regions SET original = ?
+       WHERE id = ? AND deleted_at IS NULL`,
+    ).bind(original, regionId),
+    auditStatement(
+      env,
+      user.id,
+      'edit_region',
+      'region',
+      regionId,
+      stamped,
+      `SELECT 1 FROM regions
+       WHERE id = ? AND original = ? AND deleted_at IS NULL`,
+      [regionId, original],
+    ),
+  );
 
   return empty();
 }

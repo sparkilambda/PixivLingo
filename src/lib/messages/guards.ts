@@ -13,6 +13,7 @@ import type {
   AuthSignUpRequest,
   DeleteCandidateRequest,
   DeleteRegionRequest,
+  EditRegionRequest,
   GetProfileRequest,
   GetRegionsRequest,
   GetTranslationsRequest,
@@ -160,6 +161,21 @@ export function isDeleteRegionRequest(
     message.type === 'deleteRegion' &&
     typeof message.illustId === 'string' &&
     typeof message.regionId === 'string'
+  );
+}
+
+export function isEditRegionRequest(
+  message: unknown,
+): message is EditRegionRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+
+  return (
+    message.type === 'editRegion' &&
+    typeof message.illustId === 'string' &&
+    typeof message.regionId === 'string' &&
+    typeof message.original === 'string'
   );
 }
 

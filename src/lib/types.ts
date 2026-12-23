@@ -114,6 +114,7 @@ export const MODERATION_ERROR_CODES = [
   'has_translations',
   'not_found',
   'unsupported',
+  'invalid',
   'unavailable',
 ] as const;
 

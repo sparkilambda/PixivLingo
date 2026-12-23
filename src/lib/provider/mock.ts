@@ -186,7 +186,14 @@ export class MockProvider implements TranslationProvider {
     displayNames: DisplayNameStore = createMemoryDisplayNameStore(),
   ) {
     this.posts = new Map(
-      (posts ?? fixturePosts).map((post) => [post.illustId, post]),
+      (posts ?? fixturePosts).map((post) => [
+        post.illustId,
+        {
+          ...post,
+          regions: post.regions.map(cloneRegion),
+          candidates: post.candidates.map(cloneCandidate),
+        },
+      ]),
     );
     this.store = store;
     this.votes = votes;
@@ -375,6 +382,36 @@ export class MockProvider implements TranslationProvider {
       return { ok: false, error: 'not_found' };
     }
     return { ok: false, error: 'forbidden' };
+  }
+
+  async editRegion(
+    illustId: string,
+    regionId: string,
+    original: string,
+  ): Promise<ModerationResponse> {
+    const text = original.trim();
+    if (!text) {
+      return { ok: false, error: 'invalid' };
+    }
+
+    const stored = await this.store.load();
+    const storedRegion = stored.regions.find(
+      (region) => region.id === regionId && region.illustId === illustId,
+    );
+    if (storedRegion) {
+      storedRegion.original = text;
+      await this.store.save(stored);
+      return { ok: true };
+    }
+
+    const fixture = this.posts
+      .get(illustId)
+      ?.regions.find((region) => region.id === regionId);
+    if (!fixture) {
+      return { ok: false, error: 'not_found' };
+    }
+    fixture.original = text;
+    return { ok: true };
   }
 
   async deleteCandidate(candidateId: string): Promise<ModerationResponse> {

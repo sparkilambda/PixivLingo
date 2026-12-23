@@ -9,6 +9,7 @@ import {
   isAuthSignUpRequest,
   isExtensionPageOnlyMessage,
   isExtensionPageSender,
+  isEditRegionRequest,
   isGetProfileRequest,
   isGetRegionsRequest,
   isGetTranslationsRequest,
@@ -85,6 +86,30 @@ describe('isRateRequest', () => {
     );
     expect(
       isRateRequest({ type: 'rate', candidateId: '111-c-en', value: 0 }),
+    ).toBe(false);
+  });
+});
+
+describe('isEditRegionRequest', () => {
+  it('accepts an editRegion message with ids and original text', () => {
+    expect(
+      isEditRegionRequest({
+        type: 'editRegion',
+        illustId: '111',
+        regionId: '111-r1',
+        original: 'こんにちは',
+      }),
+    ).toBe(true);
+  });
+
+  it('rejects unknown or incomplete messages', () => {
+    expect(isEditRegionRequest(null)).toBe(false);
+    expect(
+      isEditRegionRequest({
+        type: 'editRegion',
+        illustId: '111',
+        regionId: '111-r1',
+      }),
     ).toBe(false);
   });
 });
@@ -362,6 +387,7 @@ describe('handleMessage', () => {
       submit: () => Promise.resolve({ ok: false, error: 'unavailable' }),
       rate: () => Promise.resolve({ ok: false, error: 'unavailable' }),
       deleteRegion: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      editRegion: () => Promise.resolve({ ok: false, error: 'unavailable' }),
       deleteCandidate: () =>
         Promise.resolve({ ok: false, error: 'unavailable' }),
       restrictUser: () => Promise.resolve({ ok: false, error: 'unavailable' }),

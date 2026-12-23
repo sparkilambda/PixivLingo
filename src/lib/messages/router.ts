@@ -9,6 +9,7 @@ import {
   isAuthSignUpRequest,
   isDeleteCandidateRequest,
   isDeleteRegionRequest,
+  isEditRegionRequest,
   isGetProfileRequest,
   isGetRegionsRequest,
   isGetTranslationsRequest,
@@ -116,6 +117,14 @@ export async function handleMessage(
 
   if (isDeleteRegionRequest(message)) {
     return provider.deleteRegion(message.illustId, message.regionId);
+  }
+
+  if (isEditRegionRequest(message)) {
+    return provider.editRegion(
+      message.illustId,
+      message.regionId,
+      message.original,
+    );
   }
 
   if (isDeleteCandidateRequest(message)) {

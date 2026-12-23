@@ -42,6 +42,13 @@ export type DeleteRegionRequest = {
   regionId: string;
 };
 
+export type EditRegionRequest = {
+  type: 'editRegion';
+  illustId: string;
+  regionId: string;
+  original: string;
+};
+
 export type DeleteCandidateRequest = {
   type: 'deleteCandidate';
   candidateId: string;
@@ -95,6 +102,7 @@ export type ProviderRequest =
   | RateRequest
   | SubmitRequest
   | DeleteRegionRequest
+  | EditRegionRequest
   | DeleteCandidateRequest
   | RestrictUserRequest
   | GetProfileRequest

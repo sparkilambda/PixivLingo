@@ -23,6 +23,10 @@ export function canModerate(viewer: Viewer): boolean {
   return viewer.role === 'moderator' && viewer.source === 'remote';
 }
 
+export function canEditRegion(viewer: Viewer): boolean {
+  return canModerate(viewer);
+}
+
 export function canDeleteCandidate(
   candidate: TranslationCandidate,
   viewer: Viewer,

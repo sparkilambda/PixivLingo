@@ -406,6 +406,39 @@ describe('RemoteProvider', () => {
     });
   });
 
+  it('puts a region original and maps an invalid body', async () => {
+    const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      void init;
+      return Promise.resolve(new Response(null, { status: 204 }));
+    });
+    const edited = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      fetchImpl,
+    );
+    const invalid = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'invalid' }, 400)),
+    );
+
+    await expect(edited.editRegion('111', '111-r1', 'やあ')).resolves.toEqual({
+      ok: true,
+    });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8787/v1/regions/111-r1/original',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ original: 'やあ' }),
+      }),
+    );
+    await expect(invalid.editRegion('111', '111-r1', '')).resolves.toEqual({
+      ok: false,
+      error: 'invalid',
+    });
+  });
+
   it('reads a profile with the bearer token and maps status codes', async () => {
     const profile = {
       id: 'user-1',

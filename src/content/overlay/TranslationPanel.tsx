@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { languageLabel } from '../../lib/languages';
 import type { LanguageCode, VoteValue, Votes } from '../../lib/storage';
 import {
   canDeleteCandidate,
   canDeleteRegion,
+  canEditRegion,
   canModerate,
   type Viewer,
 } from '../../lib/permissions';
@@ -11,6 +12,7 @@ import { orderOthers, pickCandidate } from '../../lib/translation';
 import type { TextRegion, TranslationCandidate } from '../../lib/types';
 import type { Rect } from '../geometry';
 import { ConfirmDelete } from './ConfirmDelete';
+import { bindOverlayKeyboardIsolation } from './keyboard';
 import { PanelShell } from './PanelShell';
 
 export type PanelMessage = {
@@ -33,6 +35,7 @@ export type TranslationPanelProps = {
   onVote: (candidateId: string, value: VoteValue | null) => void;
   onAddTranslation?: () => void;
   onDeleteRegion?: () => void;
+  onEditRegion?: (original: string) => void;
   onDeleteCandidate?: (candidateId: string) => void;
   onOpenProfile?: (userId: string) => void;
 };
@@ -227,6 +230,7 @@ export function TranslationPanel({
   onVote,
   onAddTranslation,
   onDeleteRegion,
+  onEditRegion,
   onDeleteCandidate,
   onOpenProfile,
 }: TranslationPanelProps) {
@@ -243,12 +247,93 @@ export function TranslationPanel({
     Boolean(onDeleteRegion) &&
     Boolean(region) &&
     canDeleteRegion(region ?? {}, candidates, viewer);
+  const showRegionEdit =
+    Boolean(onEditRegion) && Boolean(region) && canEditRegion(viewer);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(original);
+  const editFormRef = useRef<HTMLFormElement>(null);
+  const trimmedDraft = draft.trim();
+  const canSave = trimmedDraft.length > 0 && trimmedDraft !== original.trim();
+
+  useEffect(() => {
+    const form = editFormRef.current;
+    if (!form) {
+      return;
+    }
+    return bindOverlayKeyboardIsolation(form);
+  }, [editing]);
+
+  const cancelEdit = () => {
+    setEditing(false);
+    setDraft(original);
+  };
 
   return (
     <PanelShell box={box} width={280} label="Translation details">
-      <div className="pixiv-lingo-panel-header">
-        <p className="pixiv-lingo-original">{original}</p>
+      <div
+        className="pixiv-lingo-panel-header"
+        onKeyDown={(event) => {
+          if (editing && event.key === 'Escape') {
+            event.stopPropagation();
+            cancelEdit();
+          }
+        }}
+      >
+        {editing ? (
+          <form
+            ref={editFormRef}
+            className="pixiv-lingo-edit-original"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!canSave || !onEditRegion) {
+                return;
+              }
+              onEditRegion(trimmedDraft);
+              setEditing(false);
+            }}
+          >
+            <textarea
+              className="pl-input"
+              aria-label="Original text"
+              rows={3}
+              value={draft}
+              onChange={(event) => {
+                setDraft(event.target.value);
+              }}
+            />
+            <div className="pixiv-lingo-edit-actions">
+              <button
+                type="submit"
+                className="pl-button pl-button-primary"
+                disabled={!canSave}
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                className="pl-button pl-button-secondary"
+                onClick={cancelEdit}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : (
+          <p className="pixiv-lingo-original">{original}</p>
+        )}
         <span className="pixiv-lingo-panel-header-actions">
+          {showRegionEdit && !editing ? (
+            <button
+              type="button"
+              className="pl-button pl-button-secondary"
+              onClick={() => {
+                setDraft(original);
+                setEditing(true);
+              }}
+            >
+              Edit
+            </button>
+          ) : null}
           {showRegionDelete && onDeleteRegion ? (
             <ConfirmDelete onConfirm={onDeleteRegion} />
           ) : null}

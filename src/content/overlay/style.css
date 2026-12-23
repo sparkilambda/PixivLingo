@@ -366,3 +366,17 @@
   gap: 6px;
   margin-top: 10px;
 }
+
+.pixiv-lingo-edit-original {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--pl-space-1);
+}
+
+.pixiv-lingo-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pl-space-1);
+}

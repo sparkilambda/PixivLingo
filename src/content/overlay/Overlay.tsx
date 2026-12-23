@@ -63,6 +63,7 @@ export type OverlayProps = {
   onCancelSubmit?: () => void;
   onSubmit?: (values: SubmitFormValues) => void;
   onDeleteRegion?: (regionId: string) => void;
+  onEditRegion?: (regionId: string, original: string) => void;
   onDeleteCandidate?: (candidateId: string) => void;
   onOpenProfile?: (userId: string) => void;
 };
@@ -93,6 +94,7 @@ export function Overlay({
   onCancelSubmit,
   onSubmit,
   onDeleteRegion,
+  onEditRegion,
   onDeleteCandidate,
   onOpenProfile,
 }: OverlayProps) {
@@ -267,6 +269,13 @@ export function Overlay({
             onDeleteRegion
               ? () => {
                   onDeleteRegion(opened.id);
+                }
+              : undefined
+          }
+          onEditRegion={
+            onEditRegion
+              ? (original) => {
+                  onEditRegion(opened.id, original);
                 }
               : undefined
           }

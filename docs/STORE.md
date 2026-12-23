@@ -1,0 +1,80 @@
+# Store listing copy
+
+Paste these fields by hand. Icons come from `public/icon/`. The privacy policy is [PRIVACY.md](PRIVACY.md). Until the landing page exists, Chrome uses the GitHub URL of that file:
+
+`https://github.com/sparkilambda/PixivLingo/blob/main/docs/PRIVACY.md`
+
+The repository must be public for that URL to open. After this step merges, wait until `docs/PRIVACY.md` is on `main` before submitting the listing.
+
+Tester packages use the beta channel. The Chrome listing name is **PixivLingo BETA**. The description must include `THIS EXTENSION IS FOR BETA TESTING`.
+
+## Short description
+
+Translations on Pixiv artwork, for learning Japanese.
+
+## Long description
+
+PixivLingo puts translations on Pixiv artwork and uses those translations for Japanese study.
+
+Choose Translation to hover a text region for your preferred language, then click for other translations and ratings. Choose Study to open a word-order game on the same regions. Choose Disabled to leave the page unchanged.
+
+You can add a region, submit a translation, and rate other people's translations. A signed-in account is required to submit or vote.
+
+THIS EXTENSION IS FOR BETA TESTING
+
+## Single purpose
+
+Show translations on Pixiv artwork and use those translations for Japanese study.
+
+## Permission justifications
+
+| Permission                                     | Why it is needed                                                                                                 |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `storage`                                      | Saves the mode, language list, and signed-in session on this device.                                             |
+| Content-script match `https://www.pixiv.net/*` | The content script runs on Pixiv pages and draws the overlay on artwork.                                         |
+| Worker origin from `WXT_API_BASE_URL`          | The background worker reads and writes translations on the PixivLingo API. Tester builds use the staging Worker. |
+
+The production and tester manifests request `storage` and the Worker host that was compiled in. They do not request `<all_urls>`. Pixiv page access comes from the content-script match, not from a separate host permission.
+
+## Chrome data-use disclosures
+
+Certify limited use. The extension collects:
+
+- Personally identifiable information: email address, username, and display name.
+- Authentication information: password at sign-in or sign-up, and the session token.
+- Website content: original Japanese text and translations submitted from an artwork.
+- Web history: the artwork id of the Pixiv page the user is viewing, sent so the Worker can return that post's regions.
+
+The extension does not collect health, financial, location, or personal communications data. It does not sell user data. It does not use data for advertising or credit decisions.
+
+## Firefox data-collection answers
+
+The Firefox manifest already declares these required categories:
+
+- `authenticationInfo`: username, password, and session token.
+- `personallyIdentifyingInfo`: email address and display name.
+- `browsingActivity`: the Pixiv artwork id of the page being viewed.
+- `websiteContent`: original Japanese text and submitted translations.
+
+`technicalAndInteraction` is not declared. The extension does not send crash reports or usage metrics.
+
+## Fields still pasted in by hand
+
+Chrome Web Store:
+
+- Developer account registration and the one-time fee.
+- Store listing name, short description, and long description.
+- Category, language, and screenshots. Screenshots are a follow-up and must not re-host Pixiv images.
+- Privacy policy URL.
+- Single-purpose statement and permission justifications.
+- Data-use checkboxes that match the disclosures above.
+- Distribution visibility **Private**, plus trusted tester Google Account emails.
+- The uploaded zip from `pnpm zip:beta`.
+
+Firefox Add-ons:
+
+- AMO account and API keys for unlisted signing.
+- Unlisted / self-distribution, not a public listing.
+- The signed `.xpi` after `web-ext sign --channel=unlisted` or a Developer Hub upload.
+- Data-collection answers that match the manifest categories above.
+- License and source zip if AMO asks for them. `pnpm zip:beta:firefox` writes `.output/pixiv-lingo-<version>-sources.zip`.

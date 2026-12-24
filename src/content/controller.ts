@@ -47,9 +47,14 @@ export async function startController(
 
   const handlers: OverlayHandlers = {
     onHover: (regionId) => {
-      if (regionId && state.currentIllustId) {
-        void loadTranslations(store, state.currentIllustId, regionId);
+      if (!regionId || !state.currentIllustId) {
+        return;
       }
+      const region = state.regions.find((entry) => entry.id === regionId);
+      if (region?.previews !== undefined) {
+        return;
+      }
+      void loadTranslations(store, state.currentIllustId, regionId);
     },
     onOpen: (regionId) => {
       store.set({
@@ -230,7 +235,11 @@ export async function startController(
   });
   const unwatchLanguages = languagesItem.watch(() => {
     void getLanguages().then((next) => {
-      store.set({ ...state, languages: next });
+      const current = store.get();
+      store.set({ ...current, languages: next });
+      if (current.currentIllustId && current.currentMode !== 'disabled') {
+        void loadRegions(store, current.currentIllustId);
+      }
     });
   });
   const unwatchSession = sessionItem.watch(() => {

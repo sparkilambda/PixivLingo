@@ -5,9 +5,13 @@ import {
   type VoteValue,
   type Votes,
 } from '../../lib/storage';
-import { pickCandidate } from '../../lib/translation';
+import { pickCandidate, pickPreview } from '../../lib/translation';
 import type { Viewer } from '../../lib/permissions';
-import type { NormalizedBox, TranslationCandidate } from '../../lib/types';
+import type {
+  NormalizedBox,
+  TranslationCandidate,
+  TranslationPreview,
+} from '../../lib/types';
 import { regionToPixels, type PageBox, type Rect } from '../geometry';
 import { AddRegionButton } from './AddRegionButton';
 import { DrawLayer, type DrawnRegion } from './DrawLayer';
@@ -24,6 +28,7 @@ export type OverlayRegion = {
   box: Rect;
   original?: string;
   authorId?: string | null;
+  previews?: TranslationPreview[];
 };
 
 export type OverlayDraft =
@@ -118,6 +123,13 @@ export function Overlay({
   const hovered = regions.find((region) => region.id === hoveredId);
   const opened = regions.find((region) => region.id === openRegionId);
   const hoveredCandidates = hoveredId ? translations[hoveredId] : undefined;
+  const hoveredPreviewText =
+    hovered?.previews === undefined
+      ? undefined
+      : (pickPreview(hovered.previews, languages)?.text ?? null);
+  const hoveredText = hoveredCandidates
+    ? (pickCandidate(hoveredCandidates, languages)?.text ?? null)
+    : hoveredPreviewText;
   const openedCandidates = openRegionId
     ? translations[openRegionId]
     : undefined;
@@ -229,14 +241,14 @@ export function Overlay({
       ))}
       {translationUi &&
       hovered &&
-      hoveredCandidates &&
+      hoveredText !== undefined &&
       openRegionId !== hovered.id &&
       !drawing &&
       !draft ? (
         <Tooltip
           box={hovered.box}
           original={hovered.original ?? ''}
-          text={pickCandidate(hoveredCandidates, languages)?.text ?? null}
+          text={hoveredText}
         />
       ) : null}
       {translationUi &&

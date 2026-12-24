@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { wilsonLowerBound } from './ranking';
 import type { TranslationCandidate } from './types';
-import { orderOthers, pickCandidate } from './translation';
+import { orderOthers, pickCandidate, pickPreview } from './translation';
 
 function candidate(
   partial: Pick<TranslationCandidate, 'id' | 'language' | 'text'> & {
@@ -69,6 +69,21 @@ describe('pickCandidate', () => {
 
   it('breaks a score tie within a language by id', () => {
     expect(pickCandidate([goodbye, farewell], ['en'])).toEqual(farewell);
+  });
+});
+
+describe('pickPreview', () => {
+  const previews = [
+    { id: '111-c-pt', language: 'pt', text: 'Olá' },
+    { id: '111-c-en', language: 'en', text: 'Hello' },
+  ];
+
+  it('uses the second language when the first is missing', () => {
+    expect(pickPreview(previews, ['es', 'pt', 'en'])).toEqual(previews[0]);
+  });
+
+  it('returns null when no listed language is present', () => {
+    expect(pickPreview(previews, ['es'])).toBeNull();
   });
 });
 

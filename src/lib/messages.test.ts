@@ -24,10 +24,14 @@ import { MockProvider } from './provider/mock';
 import type { TranslationProvider } from './provider/types';
 
 describe('isGetRegionsRequest', () => {
-  it('accepts a getRegions message with an illust id', () => {
-    expect(isGetRegionsRequest({ type: 'getRegions', illustId: '111' })).toBe(
-      true,
-    );
+  it('accepts a getRegions message with an illust id and languages', () => {
+    expect(
+      isGetRegionsRequest({
+        type: 'getRegions',
+        illustId: '111',
+        languages: ['en'],
+      }),
+    ).toBe(true);
   });
 
   it('rejects unknown or incomplete messages', () => {
@@ -37,6 +41,23 @@ describe('isGetRegionsRequest', () => {
     expect(isGetRegionsRequest({ type: 'getRegions', illustId: 111 })).toBe(
       false,
     );
+    expect(isGetRegionsRequest({ type: 'getRegions', illustId: '111' })).toBe(
+      false,
+    );
+    expect(
+      isGetRegionsRequest({
+        type: 'getRegions',
+        illustId: '111',
+        languages: 'en',
+      }),
+    ).toBe(false);
+    expect(
+      isGetRegionsRequest({
+        type: 'getRegions',
+        illustId: '111',
+        languages: [1],
+      }),
+    ).toBe(false);
   });
 });
 
@@ -359,11 +380,17 @@ describe('handleMessage', () => {
     const regions = await handleMessage(provider, {
       type: 'getRegions',
       illustId: '111',
+      languages: ['en'],
     });
 
     expect(regions).toEqual({
       ok: true,
-      value: [expect.objectContaining({ id: '111-r1' })],
+      value: [
+        expect.objectContaining({
+          id: '111-r1',
+          previews: [{ id: '111-c-en', language: 'en', text: 'Hello' }],
+        }),
+      ],
     });
   });
 
@@ -372,6 +399,7 @@ describe('handleMessage', () => {
       await handleMessage(provider, {
         type: 'getRegions',
         illustId: 'missing',
+        languages: ['en'],
       }),
     ).toEqual({ ok: true, value: [] });
   });
@@ -401,6 +429,7 @@ describe('handleMessage', () => {
       await handleMessage(failing, {
         type: 'getRegions',
         illustId: '111',
+        languages: ['en'],
       }),
     ).toEqual({ ok: false, error: 'unavailable' });
   });

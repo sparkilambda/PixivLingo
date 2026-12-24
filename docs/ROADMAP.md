@@ -4,35 +4,36 @@ One branch per step (`step/NN-slug`), cut from `main`. Status words are defined 
 
 The agent writes the validation guide, marks the row **Ready for review**, and stops. You review and may ask for changes while the row stays **Ready for review**. When you ask for the pull request, the agent sets the row to **Done**, then opens the pull request. A further review happens on GitHub, and any changes there are committed while the row stays **Done**. You merge the pull request on GitHub.
 
-| Step                                                                            | Branch                        | Status  |
-| ------------------------------------------------------------------------------- | ----------------------------- | ------- |
-| [00 Bootstrap](#00-bootstrap)                                                   | committed on `main`           | Done    |
-| [01 Extension scaffold](#01-extension-scaffold)                                 | `step/01-extension-scaffold`  | Done    |
-| [02 Settings and modes](#02-settings-and-modes)                                 | `step/02-settings-modes`      | Done    |
-| [03 Pixiv page detection](#03-pixiv-page-detection)                             | `step/03-page-detection`      | Done    |
-| [04 Data model and mock provider](#04-data-model-and-mock-provider)             | `step/04-mock-provider`       | Done    |
-| [05 Overlay rendering](#05-overlay-rendering)                                   | `step/05-overlay`             | Done    |
-| [06 Translation mode](#06-translation-mode)                                     | `step/06-translation-mode`    | Done    |
-| [07 Study mode](#07-study-mode)                                                 | `step/07-study-mode`          | Done    |
-| [08 Backend decision](#08-backend-decision)                                     | `step/08-backend-decision`    | Done    |
-| [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)                 | `step/09-remote-provider`     | Done    |
-| [10 Submit translations](#10-submit-translations)                               | `step/10-submit-translations` | Done    |
-| [11 Ratings and ranking](#11-ratings-and-ranking)                               | `step/11-ratings`             | Done    |
-| [12 Moderation](#12-moderation)                                                 | `step/12-moderation`          | Done    |
-| [13 Mail provider and sign-in decision](#13-mail-provider-and-sign-in-decision) | `step/13-mail-decision`       | Done    |
-| [14 Username and password sign-in](#14-username-and-password-sign-in)           | `step/14-password-sign-in`    | Done    |
-| [15 Remote-only builds](#15-remote-only-builds)                                 | `step/15-remote-only`         | Done    |
-| [16 Popup redesign](#16-popup-redesign)                                         | `step/16-popup-redesign`      | Done    |
-| [17 Region panel polish](#17-region-panel-polish)                               | `step/17-region-panel`        | Done    |
-| [18 Correctness and security fixes](#18-correctness-and-security-fixes)         | `step/18-correctness`         | Done    |
-| [19 Client refactor](#19-client-refactor)                                       | `step/19-client-refactor`     | Done    |
-| [20 Worker hardening](#20-worker-hardening)                                     | `step/20-worker-hardening`    | Done    |
-| [21 User profiles](#21-user-profiles)                                           | `step/21-user-profiles`       | Done    |
-| [22 Display names](#22-display-names)                                           | `step/22-display-names`       | Done    |
-| [23 Extension icon](#23-extension-icon)                                         | `step/23-icon`                | Done    |
-| [24 Test builds](#24-test-builds)                                               | `step/24-test-builds`         | Done    |
-| [25 Region edits and panel placement](#25-region-edits-and-panel-placement)     | `step/25-region-edits`        | Done    |
-| [26 Landing page](#26-landing-page)                                             | `step/26-landing-page`        | Planned |
+| Step                                                                            | Branch                         | Status           |
+| ------------------------------------------------------------------------------- | ------------------------------ | ---------------- |
+| [00 Bootstrap](#00-bootstrap)                                                   | committed on `main`            | Done             |
+| [01 Extension scaffold](#01-extension-scaffold)                                 | `step/01-extension-scaffold`   | Done             |
+| [02 Settings and modes](#02-settings-and-modes)                                 | `step/02-settings-modes`       | Done             |
+| [03 Pixiv page detection](#03-pixiv-page-detection)                             | `step/03-page-detection`       | Done             |
+| [04 Data model and mock provider](#04-data-model-and-mock-provider)             | `step/04-mock-provider`        | Done             |
+| [05 Overlay rendering](#05-overlay-rendering)                                   | `step/05-overlay`              | Done             |
+| [06 Translation mode](#06-translation-mode)                                     | `step/06-translation-mode`     | Done             |
+| [07 Study mode](#07-study-mode)                                                 | `step/07-study-mode`           | Done             |
+| [08 Backend decision](#08-backend-decision)                                     | `step/08-backend-decision`     | Done             |
+| [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)                 | `step/09-remote-provider`      | Done             |
+| [10 Submit translations](#10-submit-translations)                               | `step/10-submit-translations`  | Done             |
+| [11 Ratings and ranking](#11-ratings-and-ranking)                               | `step/11-ratings`              | Done             |
+| [12 Moderation](#12-moderation)                                                 | `step/12-moderation`           | Done             |
+| [13 Mail provider and sign-in decision](#13-mail-provider-and-sign-in-decision) | `step/13-mail-decision`        | Done             |
+| [14 Username and password sign-in](#14-username-and-password-sign-in)           | `step/14-password-sign-in`     | Done             |
+| [15 Remote-only builds](#15-remote-only-builds)                                 | `step/15-remote-only`          | Done             |
+| [16 Popup redesign](#16-popup-redesign)                                         | `step/16-popup-redesign`       | Done             |
+| [17 Region panel polish](#17-region-panel-polish)                               | `step/17-region-panel`         | Done             |
+| [18 Correctness and security fixes](#18-correctness-and-security-fixes)         | `step/18-correctness`          | Done             |
+| [19 Client refactor](#19-client-refactor)                                       | `step/19-client-refactor`      | Done             |
+| [20 Worker hardening](#20-worker-hardening)                                     | `step/20-worker-hardening`     | Done             |
+| [21 User profiles](#21-user-profiles)                                           | `step/21-user-profiles`        | Done             |
+| [22 Display names](#22-display-names)                                           | `step/22-display-names`        | Done             |
+| [23 Extension icon](#23-extension-icon)                                         | `step/23-icon`                 | Done             |
+| [24 Test builds](#24-test-builds)                                               | `step/24-test-builds`          | Done             |
+| [25 Region edits and panel placement](#25-region-edits-and-panel-placement)     | `step/25-region-edits`         | Done             |
+| [26 Preload hover translations](#26-preload-hover-translations)                 | `step/26-preload-translations` | Planned          |
+| [27 Landing page](#27-landing-page)                                             | `step/27-landing-page`         | Planned          |
 
 ## 00 Bootstrap
 
@@ -385,7 +386,19 @@ Moderators can correct a region's original text. The Translation panel keeps Clo
 - `panelPosition` takes the panel size and the viewport. The panel or tooltip sits below the region when it fits, otherwise above. It aligns to the region's left edge when it fits, otherwise to the right edge, then clamps to the viewport padding. Study, submit, and hover use the same placement.
 - Unit tests cover the Worker edit route, Mock and Remote `editRegion`, the message guard, moderator-only Edit UI, and the placement cases. Playwright covers a panel near the bottom of the viewport flipping above the region.
 
-## 26 Landing page
+## 26 Preload hover translations
+
+Opening an artwork currently loads regions, then each hover or click fetches that region's translations. A page with N regions can make 1 + N reads. The regions request should also return the top translation in each of the user's languages, so hover can show the tooltip with no extra request. Clicking a region still loads the full candidate list.
+
+**Acceptance**
+
+- `GET /v1/illusts/:id/regions?languages=` returns each region with `previews`: at most one `{ id, language, text }` per requested catalogue language, the top-ranked non-deleted candidate in that language. Unknown and duplicate codes are ignored. Without the parameter, the response stays as it is now, with no `previews` field.
+- `TranslationProvider.getRegions`, Mock, Remote, and the `getRegions` message take the user's languages. Remote sends `?languages=`. Mock builds previews from the same ranked candidates as `getTranslations`.
+- In Translation, hover shows the tooltip from `previews` and does not send `getTranslations`. Click still loads the full list. If a region has no `previews` (an older Worker), hover still fetches translations.
+- Changing the language list reloads regions for the current artwork so the previews match. Study still loads translations on click.
+- Unit tests cover the Worker previews, Mock and Remote `getRegions`, the message guard, hover without a translation request, the tooltip from previews, and a language-list reload. Playwright still shows the hover translation on the mock build.
+
+## 27 Landing page
 
 A public site on GitHub Pages introduces the extension and hosts the privacy policy the stores will link to. This step also covers the public store launch. Icons come from step 23. The privacy policy and store copy come from step 24.
 

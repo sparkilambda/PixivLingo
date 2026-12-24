@@ -18,7 +18,7 @@ This record covers the Chrome private listing, Firefox unlisted signing, the bet
 - Chrome testers install from a **Private** Chrome Web Store listing. Trusted tester emails are Google Accounts listed on the publisher account. Unlisted visibility is not used: anyone with that store URL could install.
 - Firefox testers receive a signed unlisted `.xpi`. Mozilla signs the package through AMO self-distribution. The file is shared directly. There is no `update_url`. Each new tester build needs a higher version, and testers reinstall.
 - Firefox manifests set `browser_specific_settings.gecko.id` to `pixiv-lingo@sparkilambda` for the future public listing and `pixiv-lingo-beta@sparkilambda` for the tester listing, so both can be installed together. `strict_min_version` is `140.0`, the first desktop Firefox with built-in data-collection consent. Required `data_collection_permissions` are `authenticationInfo`, `personallyIdentifyingInfo`, `browsingActivity`, and `websiteContent`.
-- The privacy policy lives in [docs/PRIVACY.md](../PRIVACY.md). Chrome uses the GitHub URL of that file until step 26 republishes it on the landing page.
+- The privacy policy lives in [docs/PRIVACY.md](../PRIVACY.md). Chrome uses the GitHub URL of that file until step 27 republishes it on the landing page.
 - CI builds the beta packages. It does not upload to either store and does not hold store credentials.
 
 ## Options
@@ -36,7 +36,7 @@ This record covers the Chrome private listing, Firefox unlisted signing, the bet
 
 - A Chrome tester install needs a developer account, a private listing, a privacy policy URL, and a completed store review. The same policy checks apply as for a public listing.
 - A Firefox tester install needs an AMO account, unlisted signing, and a signed `.xpi`. Release Firefox will not load an unsigned package.
-- The public listing in step 26 uses the release gecko id, the production Worker, and a public Chrome visibility. The beta listing can stay private beside it.
+- The public listing in step 27 uses the release gecko id, the production Worker, and a public Chrome visibility. The beta listing can stay private beside it.
 - Staging must be deployed and migrated before testers can sign in or load regions.
 - Store screenshots, automated store upload, and a Firefox update manifest stay follow-ups.
 

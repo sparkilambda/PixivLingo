@@ -111,6 +111,62 @@ describe('regions API', () => {
     expect(await readJson(response)).toEqual({ error: 'not_found' });
   });
 
+  it('attaches the top preview per requested language', async () => {
+    await workerEnv.DB.prepare(
+      `INSERT INTO candidates
+        (id, region_id, language, text, author_id, created_at)
+       VALUES
+        ('333-c-r2-es', '333-r2', 'es', 'Adiós', 'author-c', '2026-12-20T00:00:00.000Z'),
+        ('333-c-r1-en-low', '333-r1', 'en', 'Morning', 'author-b', '2026-12-20T00:00:00.000Z')`,
+    ).run();
+
+    const response = await fetchWorker(
+      '/v1/illusts/333/regions?languages=es,en,xx,en',
+    );
+    const body = readRecordList(await readJson(response));
+
+    expect(response.status).toBe(200);
+    expect(body[0]).toMatchObject({
+      id: '333-r1',
+      previews: [{ id: '333-c-r1-en', language: 'en', text: 'Good morning' }],
+    });
+    expect(body[1]).toMatchObject({
+      id: '333-r2',
+      previews: [
+        { id: '333-c-r2-es', language: 'es', text: 'Adiós' },
+        { id: '333-c-r2-en-a', language: 'en', text: 'Farewell' },
+      ],
+    });
+    expect(body[2]).toMatchObject({
+      id: '333-r3',
+      previews: [],
+    });
+  });
+
+  it('skips a deleted candidate when building previews', async () => {
+    await workerEnv.DB.prepare(
+      `INSERT INTO candidates
+        (id, region_id, language, text, author_id, created_at, deleted_at)
+       VALUES
+        ('333-c-r1-en-deleted', '333-r1', 'en', 'Deleted morning', 'author-z', '2026-12-20T00:00:00.000Z', '2026-12-21T00:00:00.000Z')`,
+    ).run();
+
+    const response = await fetchWorker('/v1/illusts/333/regions?languages=en');
+    const body = readRecordList(await readJson(response));
+
+    expect(body[0]).toMatchObject({
+      id: '333-r1',
+      previews: [{ id: '333-c-r1-en', language: 'en', text: 'Good morning' }],
+    });
+  });
+
+  it('omits previews when languages is missing', async () => {
+    const response = await fetchWorker('/v1/illusts/333/regions');
+    const body = readRecordList(await readJson(response));
+
+    expect(body[0]).not.toHaveProperty('previews');
+  });
+
   it('returns 401 for an unsigned write and 405 for another method', async () => {
     const regions = await fetchWorker('/v1/illusts/333/regions', {
       method: 'POST',

@@ -6,7 +6,7 @@ import type { Env } from './env';
 import { error, isNumericId, methodNotAllowed } from './http';
 import { putDisplayName } from './display-name';
 import { getProfile } from './profile';
-import { getRegions, getTranslations } from './regions';
+import { getRegions, getTranslations, parsePreviewLanguages } from './regions';
 import {
   deleteCandidate,
   deleteRegion,
@@ -67,12 +67,12 @@ const ROUTES: Route[] = [
     method: 'GET',
     pattern: /^\/v1\/illusts\/([^/]+)\/regions$/,
     auth: 'none',
-    handle: ({ env, params }) => {
+    handle: ({ request, env, params }) => {
       const illustId = requireIllustId(params[0]);
       if (illustId instanceof Response) {
         return illustId;
       }
-      return getRegions(env, illustId);
+      return getRegions(env, illustId, parsePreviewLanguages(request));
     },
   },
   {

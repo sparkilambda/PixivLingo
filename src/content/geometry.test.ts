@@ -185,19 +185,59 @@ describe('layoutRegions', () => {
 });
 
 describe('panelPosition', () => {
-  it('places the panel under the region and clamps it to the viewport', () => {
+  const size = { width: 280, height: 120 };
+  const viewport = { width: 400, height: 400 };
+
+  it('places the panel below and to the right of the region when it fits', () => {
     expect(
-      panelPosition({ x: 10, y: 20, width: 80, height: 40 }, 280, 400),
+      panelPosition({ x: 10, y: 20, width: 80, height: 40 }, size, viewport),
     ).toEqual({
       left: 10,
       top: 60,
       width: 280,
     });
+  });
+
+  it('flips the panel above the region when there is no room below', () => {
     expect(
-      panelPosition({ x: 300, y: 20, width: 80, height: 40 }, 280, 400),
+      panelPosition({ x: 10, y: 300, width: 80, height: 40 }, size, viewport),
     ).toEqual({
-      left: 112,
+      left: 10,
+      top: 180,
+      width: 280,
+    });
+  });
+
+  it('aligns the panel to the right edge when it does not fit to the right', () => {
+    expect(
+      panelPosition({ x: 300, y: 20, width: 80, height: 40 }, size, viewport),
+    ).toEqual({
+      left: 100,
       top: 60,
+      width: 280,
+    });
+  });
+
+  it('flips the panel above and to the left when both edges overflow', () => {
+    expect(
+      panelPosition({ x: 300, y: 300, width: 80, height: 40 }, size, viewport),
+    ).toEqual({
+      left: 100,
+      top: 180,
+      width: 280,
+    });
+  });
+
+  it('clamps the panel when it fits on neither side', () => {
+    expect(
+      panelPosition(
+        { x: 10, y: 20, width: 80, height: 40 },
+        { width: 280, height: 380 },
+        viewport,
+      ),
+    ).toEqual({
+      left: 10,
+      top: 12,
       width: 280,
     });
   });

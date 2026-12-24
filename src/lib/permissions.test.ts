@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   canDeleteCandidate,
   canDeleteRegion,
+  canEditRegion,
   canModerate,
   type Viewer,
 } from './permissions';
@@ -75,5 +76,8 @@ describe('permissions', () => {
     expect(canModerate(moderator)).toBe(true);
     expect(canModerate(signedIn)).toBe(false);
     expect(canModerate({ ...moderator, source: 'mock' })).toBe(false);
+    expect(canEditRegion(moderator)).toBe(true);
+    expect(canEditRegion(signedIn)).toBe(false);
+    expect(canEditRegion({ ...moderator, source: 'mock' })).toBe(false);
   });
 });

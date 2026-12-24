@@ -40,6 +40,9 @@ export function moderationErrorMessage(code: ModerationErrorCode): string {
   if (code === 'has_translations') {
     return 'Delete the translations on this region first.';
   }
+  if (code === 'invalid') {
+    return 'The original text is invalid.';
+  }
   return 'Could not complete that action. Try again.';
 }
 

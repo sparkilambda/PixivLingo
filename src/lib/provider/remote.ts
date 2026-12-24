@@ -118,6 +118,9 @@ function moderationErrorFromStatus(status: number): ModerationErrorCode {
   if (status === 409) {
     return 'has_translations';
   }
+  if (status === 400) {
+    return 'invalid';
+  }
   return 'unavailable';
 }
 
@@ -343,6 +346,19 @@ export class RemoteProvider implements TranslationProvider {
     return this.moderate(
       `/v1/regions/${encodeURIComponent(regionId)}`,
       'DELETE',
+    );
+  }
+
+  async editRegion(
+    illustId: string,
+    regionId: string,
+    original: string,
+  ): Promise<ModerationResponse> {
+    void illustId;
+    return this.moderate(
+      `/v1/regions/${encodeURIComponent(regionId)}/original`,
+      'PUT',
+      { original },
     );
   }
 

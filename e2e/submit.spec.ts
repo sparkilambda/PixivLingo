@@ -31,7 +31,10 @@ async function listenForPixivArrowShortcuts(page: Page): Promise<void> {
   });
 }
 
-async function drawOnArtwork(page: Page): Promise<void> {
+async function drawOnArtwork(
+  page: Page,
+  offset: { x: number; y: number } = { x: 0, y: 0 },
+): Promise<void> {
   const image = page.locator('img[alt="Artwork page 0"]');
   const box = await image.boundingBox();
   if (!box) {
@@ -40,9 +43,9 @@ async function drawOnArtwork(page: Page): Promise<void> {
 
   await page.getByRole('button', { name: 'Add region' }).click();
   await expect(page.getByTestId('draw-layer')).toBeVisible();
-  await page.mouse.move(box.x + 40, box.y + 220);
+  await page.mouse.move(box.x + 40 + offset.x, box.y + 220 + offset.y);
   await page.mouse.down();
-  await page.mouse.move(box.x + 180, box.y + 280);
+  await page.mouse.move(box.x + 180 + offset.x, box.y + 280 + offset.y);
   await page.mouse.up();
 }
 
@@ -91,6 +94,74 @@ test('draws a region and submits only the original text', async ({
   expect(await shownOriginal.evaluate((node) => node.textContent)).toBe(
     'こん\nにちは',
   );
+});
+
+test('translation panel widens for a long original', async ({
+  context,
+  extensionId,
+}) => {
+  await routePixivFixtures(context, {
+    '/en/artworks/111': singleHtml,
+  });
+  await setMode(context, extensionId, 'Translation');
+
+  const pixiv = await context.newPage();
+  await pixiv.goto('https://www.pixiv.net/en/artworks/111');
+  await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
+
+  await drawOnArtwork(pixiv);
+  const form = pixiv.getByRole('form', { name: 'Add region' });
+  await expect(form).toBeVisible();
+  await form
+    .getByLabel('Original text')
+    .fill('これはとても長い原文でパネルが広がることを確認するための文章です');
+  await form.getByRole('button', { name: 'Submit' }).click();
+
+  const region = pixiv.locator('[data-region-id^="mock-r-"]');
+  await expect(region).toHaveCount(1);
+  await region.click();
+  const details = pixiv.getByRole('dialog', { name: 'Translation details' });
+  await expect(details).toBeVisible();
+  const panelBox = await details.boundingBox();
+  const originalBox = await details
+    .locator('.pixiv-lingo-original')
+    .boundingBox();
+  const closeBox = await details
+    .getByRole('button', { name: 'Close' })
+    .boundingBox();
+  if (!panelBox || !originalBox || !closeBox) {
+    throw new Error('missing panel geometry');
+  }
+  expect(panelBox.width).toBeGreaterThan(280);
+  expect(panelBox.width).toBeLessThanOrEqual(420);
+  expect(Math.abs(closeBox.y - originalBox.y)).toBeLessThan(8);
+
+  await details.getByRole('button', { name: 'Close' }).click();
+  await drawOnArtwork(pixiv, { x: 160, y: 0 });
+  const longForm = pixiv.getByRole('form', { name: 'Add region' });
+  await expect(longForm).toBeVisible();
+  await longForm
+    .getByLabel('Original text')
+    .fill(
+      'これはとても長い原文でパネルが広がることを確認するための文章ですこれはとても長い原文でパネルが広がることを確認するための文章ですこれはとても長い原文です',
+    );
+  await longForm.getByRole('button', { name: 'Submit' }).click();
+  const longRegion = pixiv.locator('[data-region-id^="mock-r-"]').nth(1);
+  await expect(pixiv.locator('[data-region-id^="mock-r-"]')).toHaveCount(2);
+  await longRegion.click();
+  const longDetails = pixiv.getByRole('dialog', {
+    name: 'Translation details',
+  });
+  await expect(longDetails).toBeVisible();
+  const longPanelBox = await longDetails.boundingBox();
+  const longOriginalBox = await longDetails
+    .locator('.pixiv-lingo-original')
+    .boundingBox();
+  if (!longPanelBox || !longOriginalBox) {
+    throw new Error('missing long panel geometry');
+  }
+  expect(longPanelBox.width).toBeLessThanOrEqual(420);
+  expect(longOriginalBox.height).toBeGreaterThan(originalBox.height);
 });
 
 test('adds a translation to an existing region in Translation mode', async ({

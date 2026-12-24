@@ -774,6 +774,81 @@ describe('Overlay', () => {
     expect(screen.queryByText('author-a')).toBeNull();
   });
 
+  it('lets a moderator edit the original text', () => {
+    const onEditRegion = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': [candidates[0]!] }}
+        openRegionId="111-r1"
+        viewer={{ userId: 'mod-1', role: 'moderator', source: 'remote' }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+        onEditRegion={onEditRegion}
+        onDeleteRegion={() => undefined}
+      />,
+    );
+
+    expect(
+      screen
+        .getByRole('dialog', { name: 'Translation details' })
+        .querySelector('.pixiv-lingo-panel-header')
+        ?.querySelector('[aria-label="Close"]'),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole('dialog', { name: 'Translation details' })
+        .querySelector('.pixiv-lingo-panel-header')?.textContent,
+    ).toContain('Edit');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const field = screen.getByLabelText('Original text');
+    fireEvent.change(field, { target: { value: 'やあ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onEditRegion).toHaveBeenCalledWith('111-r1', 'やあ');
+  });
+
+  it('hides Edit from a signed-in user and restores the original on Cancel', () => {
+    const { rerender } = render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': [candidates[0]!] }}
+        openRegionId="111-r1"
+        viewer={{ userId: 'user-1', role: 'user', source: 'remote' }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+        onEditRegion={() => undefined}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+
+    rerender(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': [candidates[0]!] }}
+        openRegionId="111-r1"
+        viewer={{ userId: 'mod-1', role: 'moderator', source: 'remote' }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+        onEditRegion={() => undefined}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText('Original text'), {
+      target: { value: 'やあ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText('こんにちは')).toBeTruthy();
+    expect(screen.queryByLabelText('Original text')).toBeNull();
+  });
+
   it('lets a moderator open a candidate author profile', () => {
     const onOpenProfile = vi.fn();
     render(
@@ -849,6 +924,7 @@ describe('Overlay', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Translation details' });
     const header = dialog.querySelector('.pixiv-lingo-panel-header');
+    expect(header?.querySelector('[aria-label="Close"]')).toBeTruthy();
     expect(header?.nextElementSibling?.textContent).toBe(
       'Delete the translations on this region first.',
     );

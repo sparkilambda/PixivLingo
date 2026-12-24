@@ -10,7 +10,7 @@ import {
   type Mode,
 } from '../lib/storage';
 import { sendOpenProfile } from '../lib/messages/client';
-import { deleteCandidate, deleteRegion } from './actions/moderate';
+import { deleteCandidate, deleteRegion, editRegion } from './actions/moderate';
 import { loadRegions, loadTranslations, type StateStore } from './actions/load';
 import { submitDraft } from './actions/submit';
 import { applyVote } from './actions/vote';
@@ -132,6 +132,9 @@ export async function startController(
     },
     onDeleteRegion: (regionId) => {
       void deleteRegion(store, regionId);
+    },
+    onEditRegion: (regionId, original) => {
+      void editRegion(store, regionId, original);
     },
     onDeleteCandidate: (candidateId) => {
       void deleteCandidate(store, candidateId);

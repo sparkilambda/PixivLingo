@@ -26,6 +26,7 @@ import type {
   AuthSignUpRequest,
   DeleteCandidateRequest,
   DeleteRegionRequest,
+  EditRegionRequest,
   DisplayNameResponse,
   GetProfileRequest,
   GetRegionsRequest,
@@ -218,6 +219,24 @@ export async function sendDeleteRegion(
       illustId,
       regionId,
     } satisfies DeleteRegionRequest);
+    return parseModerationResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function sendEditRegion(
+  illustId: string,
+  regionId: string,
+  original: string,
+): Promise<ModerationResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'editRegion',
+      illustId,
+      regionId,
+      original,
+    } satisfies EditRegionRequest);
     return parseModerationResponse(response);
   } catch {
     return { ok: false, error: 'unavailable' };

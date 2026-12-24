@@ -46,6 +46,11 @@ export interface TranslationProvider {
   submit(draft: TranslationDraft): Promise<SubmitResponse>;
   rate(candidateId: string, value: 1 | -1 | null): Promise<RateResponse>;
   deleteRegion(illustId: string, regionId: string): Promise<ModerationResponse>;
+  editRegion(
+    illustId: string,
+    regionId: string,
+    original: string,
+  ): Promise<ModerationResponse>;
   deleteCandidate(candidateId: string): Promise<ModerationResponse>;
   restrictUser(
     userId: string,

@@ -14,6 +14,7 @@ const handlers: OverlayHandlers = {
   onCancelSubmit: vi.fn(),
   onSubmit: vi.fn(),
   onDeleteRegion: vi.fn(),
+  onEditRegion: vi.fn(),
   onDeleteCandidate: vi.fn(),
   onOpenProfile: vi.fn(),
 };

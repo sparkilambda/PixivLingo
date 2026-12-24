@@ -143,6 +143,56 @@ test('click panel paginates extra translations', async ({
   await expect(dialog.getByRole('button', { name: 'Next' })).toBeDisabled();
 });
 
+test('click panel flips above a region near the bottom of the viewport', async ({
+  context,
+  extensionId,
+}) => {
+  await routePixivFixtures(context, {
+    '/en/artworks/333': multiHtml,
+  });
+  await setMode(context, extensionId, 'Translation');
+
+  const pixiv = await context.newPage();
+  await pixiv.setViewportSize({ width: 800, height: 700 });
+  await pixiv.goto('https://www.pixiv.net/en/artworks/333');
+  await pixiv.addStyleTag({
+    content:
+      'img[alt="Artwork page 0"] { position: fixed; bottom: 16px; left: 16px; width: 400px; height: 400px; }',
+  });
+  const region = pixiv.locator('[data-region-id="333-r2"]');
+  await expect(region).toBeVisible();
+  await expect
+    .poll(async () => (await region.boundingBox())?.y ?? 0)
+    .toBeGreaterThan(400);
+  await region.click();
+
+  const dialog = pixiv.getByRole('dialog', { name: 'Translation details' });
+  await expect(dialog).toBeVisible();
+  const regionBox = await region.boundingBox();
+  const dialogBox = await dialog.boundingBox();
+  if (!regionBox || !dialogBox) {
+    throw new Error('missing region or panel box');
+  }
+  expect(dialogBox.y + dialogBox.height).toBeLessThanOrEqual(regionBox.y + 1);
+});
+
+test('mock Translation panel does not offer moderator Edit', async ({
+  context,
+  extensionId,
+}) => {
+  await routePixivFixtures(context, {
+    '/en/artworks/111': singleHtml,
+  });
+  await setMode(context, extensionId, 'Translation');
+
+  const pixiv = await context.newPage();
+  await pixiv.goto('https://www.pixiv.net/en/artworks/111');
+  await pixiv.locator('[data-region-id="111-r1"]').click();
+  const dialog = pixiv.getByRole('dialog', { name: 'Translation details' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Edit' })).toHaveCount(0);
+});
+
 test('Study mode shows no tooltip on hover', async ({
   context,
   extensionId,

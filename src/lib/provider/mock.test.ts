@@ -361,6 +361,46 @@ describe('MockProvider', () => {
     ).toBe(false);
   });
 
+  it('edits a stored or fixture region original', async () => {
+    const mock = new MockProvider();
+    const submitted = valueOf(
+      await mock.submit({
+        kind: 'region',
+        illustId: '111',
+        pageIndex: 0,
+        box: { x: 0.5, y: 0.5, width: 0.2, height: 0.1 },
+        original: '自分',
+        flags: [],
+      }),
+    );
+
+    await expect(
+      mock.editRegion('111', submitted.regionId, '  直した  '),
+    ).resolves.toEqual({ ok: true });
+    expect(
+      valueOf(await mock.getRegions('111')).find(
+        (region) => region.id === submitted.regionId,
+      )?.original,
+    ).toBe('直した');
+
+    await expect(mock.editRegion('111', '111-r1', 'やあ')).resolves.toEqual({
+      ok: true,
+    });
+    expect(
+      valueOf(await mock.getRegions('111')).find(
+        (region) => region.id === '111-r1',
+      )?.original,
+    ).toBe('やあ');
+    await expect(mock.editRegion('111', '111-r1', '   ')).resolves.toEqual({
+      ok: false,
+      error: 'invalid',
+    });
+    await expect(mock.editRegion('111', 'missing', 'やあ')).resolves.toEqual({
+      ok: false,
+      error: 'not_found',
+    });
+  });
+
   it('refuses to delete fixture items or restrict a user', async () => {
     const mock = new MockProvider();
 

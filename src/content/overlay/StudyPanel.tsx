@@ -47,7 +47,7 @@ export function StudyPanel({
   return (
     <PanelShell
       box={box}
-      width={320}
+      minWidth={320}
       label="Word order game"
       className="pixiv-lingo-study"
     >

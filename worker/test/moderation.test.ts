@@ -223,6 +223,62 @@ describe('moderation API', () => {
     expect(seeded.status).toBe(403);
   });
 
+  it('lets a moderator edit a region original and writes an audit row', async () => {
+    const edited = await putJson(
+      '/v1/regions/333-r-own/original',
+      { original: '  こんばんは  ' },
+      MOD_TOKEN,
+    );
+    expect(edited.status).toBe(204);
+
+    const regions = await fetchWorker('/v1/illusts/333/regions');
+    const body = readRecordList(await readJson(regions));
+    expect(body.find((region) => region.id === '333-r-own')).toEqual(
+      expect.objectContaining({ original: 'こんばんは' }),
+    );
+    expect(await actionRows()).toEqual([
+      {
+        action: 'edit_region',
+        target_type: 'region',
+        target_id: '333-r-own',
+        actor_id: 'user-mod',
+      },
+    ]);
+  });
+
+  it('blocks a non-moderator from editing a region original', async () => {
+    const edited = await putJson(
+      '/v1/regions/333-r-own/original',
+      { original: 'こんばんは' },
+      AUTHOR_TOKEN,
+    );
+    expect(edited.status).toBe(403);
+    expect(await readJson(edited)).toEqual({ error: 'forbidden' });
+  });
+
+  it('returns 404 when a moderator edits a deleted region', async () => {
+    const deleted = await deletePath('/v1/regions/333-r-own', MOD_TOKEN);
+    expect(deleted.status).toBe(204);
+
+    const edited = await putJson(
+      '/v1/regions/333-r-own/original',
+      { original: 'こんばんは' },
+      MOD_TOKEN,
+    );
+    expect(edited.status).toBe(404);
+    expect(await readJson(edited)).toEqual({ error: 'not_found' });
+  });
+
+  it('rejects an empty region original', async () => {
+    const edited = await putJson(
+      '/v1/regions/333-r-own/original',
+      { original: '   ' },
+      MOD_TOKEN,
+    );
+    expect(edited.status).toBe(400);
+    expect(await readJson(edited)).toEqual({ error: 'invalid' });
+  });
+
   it('lets a moderator delete any region and hides its candidates', async () => {
     const deleted = await deletePath('/v1/regions/333-r-own', MOD_TOKEN);
     expect(deleted.status).toBe(204);

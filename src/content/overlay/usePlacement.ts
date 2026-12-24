@@ -35,8 +35,11 @@ export function usePlacement(box: Rect, width?: number) {
     };
   }, [box.height, box.width, box.x, box.y, width]);
 
-  const style: CSSProperties = size
-    ? panelPosition(box, size)
+  const placed = size ? panelPosition(box, size) : null;
+  const style: CSSProperties = placed
+    ? width === undefined
+      ? { left: placed.left, top: placed.top }
+      : placed
     : {
         left: box.x,
         top: box.y + box.height,

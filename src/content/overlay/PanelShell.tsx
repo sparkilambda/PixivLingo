@@ -10,7 +10,8 @@ import { usePlacement } from './usePlacement';
 
 type PanelShellBase = {
   box: Rect;
-  width: number;
+  width?: number;
+  minWidth?: number;
   label: string;
   className?: string;
   children: ReactNode;
@@ -31,12 +32,18 @@ export const PanelShell = forwardRef<
   HTMLDivElement | HTMLFormElement,
   PanelShellProps
 >(function PanelShell(props, ref) {
-  const { box, width, label, className, children } = props;
+  const { box, width, minWidth, label, className, children } = props;
   const panelRef = useRef<HTMLDivElement | HTMLFormElement | null>(null);
   const { ref: placementRef, style } = usePlacement(box, width);
-  const classes = ['pixiv-lingo-panel', 'pl-surface', className]
+  const classes = [
+    'pixiv-lingo-panel',
+    'pl-surface',
+    width === undefined ? 'is-expandable' : null,
+    className,
+  ]
     .filter(Boolean)
     .join(' ');
+  const panelStyle = minWidth === undefined ? style : { ...style, minWidth };
 
   const setPanel = (node: HTMLDivElement | HTMLFormElement | null) => {
     panelRef.current = node;
@@ -61,7 +68,7 @@ export const PanelShell = forwardRef<
         className={classes}
         aria-label={label}
         tabIndex={-1}
-        style={style}
+        style={panelStyle}
         onSubmit={props.onSubmit}
       >
         {children}
@@ -76,7 +83,7 @@ export const PanelShell = forwardRef<
       role="dialog"
       aria-label={label}
       tabIndex={-1}
-      style={style}
+      style={panelStyle}
     >
       {children}
     </div>

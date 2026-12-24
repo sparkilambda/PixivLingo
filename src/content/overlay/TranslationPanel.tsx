@@ -269,7 +269,7 @@ export function TranslationPanel({
   };
 
   return (
-    <PanelShell box={box} width={280} label="Translation details">
+    <PanelShell box={box} minWidth={280} label="Translation details">
       <div
         className="pixiv-lingo-panel-header"
         onKeyDown={(event) => {
@@ -321,17 +321,7 @@ export function TranslationPanel({
         ) : (
           <p className="pixiv-lingo-original">{original}</p>
         )}
-        <button
-          type="button"
-          className="pl-button pl-button-ghost pl-button-icon"
-          aria-label="Close"
-          onClick={onClose}
-        >
-          ×
-        </button>
-      </div>
-      {(showRegionEdit && !editing) || (showRegionDelete && onDeleteRegion) ? (
-        <div className="pixiv-lingo-region-actions">
+        <span className="pixiv-lingo-panel-header-actions">
           {showRegionEdit && !editing ? (
             <button
               type="button"
@@ -347,8 +337,16 @@ export function TranslationPanel({
           {showRegionDelete && onDeleteRegion ? (
             <ConfirmDelete onConfirm={onDeleteRegion} />
           ) : null}
-        </div>
-      ) : null}
+          <button
+            type="button"
+            className="pl-button pl-button-ghost pl-button-icon"
+            aria-label="Close"
+            onClick={onClose}
+          >
+            ×
+          </button>
+        </span>
+      </div>
       {panelMessage?.targetId === 'region' ? (
         <CardMessage message={panelMessage} />
       ) : null}

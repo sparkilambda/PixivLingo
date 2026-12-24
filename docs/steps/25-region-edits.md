@@ -8,7 +8,7 @@
 - A signed-in moderator can edit a region's original text from the Translation panel. **Edit** opens a textarea with **Save** and **Cancel**. Save stays disabled while the text is empty or unchanged. Escape cancels the edit. Authors and other users do not see **Edit**.
 - `PUT /v1/regions/:id/original` accepts `{ original }` from a moderator. Anyone else gets `403 forbidden`. A missing or deleted region gets `404`. Empty or over-long text gets `400`. The Worker writes an `edit_region` row to `moderation_actions`. Migration `0008` rebuilds that table so the action CHECK constraint accepts the new value.
 - `TranslationProvider`, Mock, Remote, and the content-script messages gained `editRegion`. Mock updates the in-memory region. Moderator tools stay remote-only, matching delete.
-- The Translation panel header holds the original text and **Close**. Moderator **Edit** and **Delete** sit on their own row under that text, so a long original cannot push Close down.
+- The Translation panel header holds the original text, then moderator **Edit** and **Delete**, then **Close**. A long original widens the panel up to 420px, then wraps, so Close stays at the top right.
 - Tooltips and panels sit below the region when they fit, otherwise above. They align to the region's left edge when they fit, otherwise to the right edge, then clamp to the viewport padding. Study, submit, and hover use the same placement.
 
 ## Prerequisites
@@ -24,7 +24,7 @@
 1. `pnpm build` and load `.output/chrome-mv3` unpacked.
 2. Open the popup, set **Translation**, and choose **Remote**. Sign in as the author.
 3. Open `https://www.pixiv.net/en/artworks/127177883`. Click a region. Confirm **Edit** is absent.
-4. Sign in as the moderator. Open a region whose original text is long. **Close** should stay at the top right of the header. **Edit** and **Delete** should sit on their own row under the original text.
+4. Sign in as the moderator. Open a region whose original text is long. The panel should widen to fit that text, then stop at 420px and wrap. **Edit** and **Delete** should sit to the left of **Close**, and **Close** should stay at the top right of the header.
 5. Click **Edit**. Change the original text, then click **Cancel**. The previous text should return.
 6. Click **Edit** again, change the text, and click **Save**. The panel should show the new original. Reload the page and confirm the new text is still there.
 7. Click **Edit**, change the text, and press Escape. The edit should cancel and the panel should stay open.
@@ -38,7 +38,7 @@
 1. `pnpm build:firefox`.
 2. Open `about:debugging#/runtime/this-firefox`.
 3. Choose **Load Temporary Add-on** and select `.output/firefox-mv2/manifest.json`.
-4. Repeat the Chrome checks: author has no **Edit**, moderator header keeps **Close** in place, Cancel and Escape restore the original, Save persists the new text, panels and tooltips flip or shift to stay on screen, Study uses the same placement, and Disabled draws nothing.
+4. Repeat the Chrome checks: author has no **Edit**, a long original widens the panel, **Edit** and **Delete** stay left of **Close**, Cancel and Escape restore the original, Save persists the new text, panels and tooltips flip or shift to stay on screen, Study uses the same placement, and Disabled draws nothing.
 5. Firefox may warn that the add-on has no extension id, and the production build logs a data-collection warning. Temporary loading should still succeed.
 
 ## Pixiv URLs
@@ -50,7 +50,7 @@
 ## Expected results
 
 - Only a remote moderator sees **Edit**. Saving writes the new original and an `edit_region` audit row. Cancel and Escape leave the stored text unchanged.
-- A long original wraps in the header. **Close** stays at the top right. Moderator actions stay on the row below.
+- A long original widens the panel up to 420px, then wraps. **Edit** and **Delete** stay left of **Close**, and **Close** stays at the top right.
 - A tooltip or panel that does not fit below or to the right of a region opens above or shifts left, then stays inside the viewport padding.
 - Disabled mode draws nothing.
 

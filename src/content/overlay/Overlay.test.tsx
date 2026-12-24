@@ -800,7 +800,7 @@ describe('Overlay', () => {
     expect(
       screen
         .getByRole('dialog', { name: 'Translation details' })
-        .querySelector('.pixiv-lingo-region-actions')?.textContent,
+        .querySelector('.pixiv-lingo-panel-header')?.textContent,
     ).toContain('Edit');
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     const field = screen.getByLabelText('Original text');

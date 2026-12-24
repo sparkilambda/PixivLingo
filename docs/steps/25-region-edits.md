@@ -1,7 +1,7 @@
 # Step 25: Region edits and panel placement
 
 - Branch: `step/25-region-edits`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

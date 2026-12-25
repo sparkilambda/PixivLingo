@@ -1,7 +1,7 @@
 # Step 26: Preload hover translations
 
 - Branch: `step/26-preload-translations`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

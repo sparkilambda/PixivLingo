@@ -2,7 +2,7 @@ import { ContentScriptContext } from 'wxt/utils/content-script-context';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { browser } from 'wxt/browser';
-import { modeItem } from '../lib/storage';
+import { languagesItem, modeItem } from '../lib/storage';
 import { startContent } from './index';
 import { ILLUST_ATTRIBUTE, PAGES_ATTRIBUTE } from './markers';
 import { MODE_ATTRIBUTE } from './mode';
@@ -311,6 +311,134 @@ describe('content script artwork markers', () => {
     again.focus();
     await vi.waitFor(() => {
       expect(translationCalls).toBe(2);
+    });
+  });
+
+  it('shows a hover preview without fetching translations', async () => {
+    await modeItem.setValue('translation');
+    let translationCalls = 0;
+    vi.spyOn(browser.runtime, 'sendMessage').mockImplementation(
+      (message: unknown) => {
+        if (
+          typeof message !== 'object' ||
+          message === null ||
+          !('type' in message)
+        ) {
+          return undefined;
+        }
+        if (message.type === 'getRegions') {
+          return {
+            ok: true,
+            value: [
+              {
+                id: '111-r1',
+                illustId: '111',
+                pageIndex: 0,
+                box: { x: 0.08, y: 0.12, width: 0.42, height: 0.1 },
+                original: 'こんにちは',
+                previews: [{ id: '111-c-en', language: 'en', text: 'Hello' }],
+              },
+            ],
+          };
+        }
+        if (message.type === 'getTranslations') {
+          translationCalls += 1;
+          return {
+            ok: true,
+            value: [
+              {
+                id: '111-c-en',
+                regionId: '111-r1',
+                language: 'en',
+                text: 'Hello',
+                upvotes: 1,
+                downvotes: 0,
+                score: 0.2,
+                authorId: 'author-a',
+                authorName: 'author-a',
+              },
+            ],
+          };
+        }
+        return { ok: true, value: [] };
+      },
+    );
+
+    await startContent(ctx);
+
+    const region = await vi.waitFor(() => {
+      const node = document
+        .querySelector('pixiv-lingo-overlay')
+        ?.shadowRoot?.querySelector('[data-region-id="111-r1"]');
+      expect(node).toBeTruthy();
+      return node;
+    });
+    if (!(region instanceof HTMLElement)) {
+      throw new Error('missing region');
+    }
+
+    region.focus();
+    await vi.waitFor(() => {
+      expect(
+        document
+          .querySelector('pixiv-lingo-overlay')
+          ?.shadowRoot?.querySelector('[role="tooltip"]')?.textContent,
+      ).toContain('Hello');
+    });
+    expect(translationCalls).toBe(0);
+
+    region.click();
+    await vi.waitFor(() => {
+      expect(translationCalls).toBe(1);
+    });
+  });
+
+  it('reloads regions when the language list changes', async () => {
+    await modeItem.setValue('translation');
+    const regionCalls: unknown[] = [];
+    vi.spyOn(browser.runtime, 'sendMessage').mockImplementation(
+      (message: unknown) => {
+        if (
+          typeof message !== 'object' ||
+          message === null ||
+          !('type' in message)
+        ) {
+          return undefined;
+        }
+        if (message.type === 'getRegions') {
+          regionCalls.push(message);
+          return {
+            ok: true,
+            value: [
+              {
+                id: '111-r1',
+                illustId: '111',
+                pageIndex: 0,
+                box: { x: 0.08, y: 0.12, width: 0.42, height: 0.1 },
+                original: 'こんにちは',
+                previews: [],
+              },
+            ],
+          };
+        }
+        return { ok: true, value: [] };
+      },
+    );
+
+    await startContent(ctx);
+    await vi.waitFor(() => {
+      expect(regionCalls.length).toBeGreaterThan(0);
+    });
+
+    await languagesItem.setValue(['pt', 'en']);
+    await vi.waitFor(() => {
+      expect(regionCalls.at(-1)).toEqual(
+        expect.objectContaining({
+          type: 'getRegions',
+          illustId: '111',
+          languages: ['pt', 'en'],
+        }),
+      );
     });
   });
 

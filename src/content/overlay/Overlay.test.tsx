@@ -131,6 +131,47 @@ describe('Overlay', () => {
     expect(screen.getByRole('tooltip').textContent).toContain('Hello');
   });
 
+  it('shows a preview translation on hover before the full list loads', () => {
+    render(
+      <Overlay
+        regions={[
+          {
+            ...regions[0]!,
+            previews: [{ id: '111-c-en', language: 'en', text: 'Hello' }],
+          },
+        ]}
+        ui="translation"
+        languages={['en']}
+      />,
+    );
+
+    fireEvent.mouseEnter(region());
+
+    expect(screen.getByRole('tooltip').textContent).toContain('Hello');
+  });
+
+  it('prefers a loaded candidate list over a stale preview', () => {
+    render(
+      <Overlay
+        regions={[
+          {
+            ...regions[0]!,
+            previews: [{ id: '111-c-en', language: 'en', text: 'Hello' }],
+          },
+        ]}
+        ui="translation"
+        languages={['en']}
+        translations={{
+          '111-r1': [{ ...candidates[0]!, text: 'Hello there' }],
+        }}
+      />,
+    );
+
+    fireEvent.mouseEnter(region());
+
+    expect(screen.getByRole('tooltip').textContent).toContain('Hello there');
+  });
+
   it('shows the original when no listed language is available', () => {
     render(
       <Overlay

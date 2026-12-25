@@ -31,7 +31,12 @@ export function isGetRegionsRequest(
     return false;
   }
 
-  return message.type === 'getRegions' && typeof message.illustId === 'string';
+  return (
+    message.type === 'getRegions' &&
+    typeof message.illustId === 'string' &&
+    Array.isArray(message.languages) &&
+    message.languages.every((entry) => typeof entry === 'string')
+  );
 }
 
 export function isGetTranslationsRequest(

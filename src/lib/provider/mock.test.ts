@@ -56,7 +56,7 @@ describe('MockProvider', () => {
   const provider = new MockProvider();
 
   it('returns no regions or translations for an unknown artwork', async () => {
-    expect(valueOf(await provider.getRegions('missing'))).toEqual([]);
+    expect(valueOf(await provider.getRegions('missing', []))).toEqual([]);
     expect(
       valueOf(await provider.getTranslations('missing', '111-r1')),
     ).toEqual([]);
@@ -83,6 +83,26 @@ describe('MockProvider', () => {
     ]);
   });
 
+  it('attaches the top preview per requested language', async () => {
+    const regions = valueOf(await provider.getRegions('111', ['pt', 'en']));
+    const translations = valueOf(
+      await provider.getTranslations('111', '111-r1'),
+    );
+
+    expect(regions[0]?.previews).toEqual([
+      {
+        id: translations.find((candidate) => candidate.language === 'pt')?.id,
+        language: 'pt',
+        text: 'Olá',
+      },
+      {
+        id: translations.find((candidate) => candidate.language === 'en')?.id,
+        language: 'en',
+        text: 'Hello',
+      },
+    ]);
+  });
+
   it('returns every language for a region', async () => {
     const candidates = valueOf(await provider.getTranslations('111', '111-r1'));
 
@@ -94,14 +114,14 @@ describe('MockProvider', () => {
   });
 
   it('returns copies so a caller cannot change later results', async () => {
-    const regions = valueOf(await provider.getRegions('111'));
+    const regions = valueOf(await provider.getRegions('111', []));
     const first = regions[0];
     expect(first).toBeDefined();
     first!.original = 'changed';
     first!.box.x = 0.99;
     regions.pop();
 
-    const again = valueOf(await provider.getRegions('111'));
+    const again = valueOf(await provider.getRegions('111', []));
     expect(again).toHaveLength(1);
     expect(again[0]?.original).toBe('こんにちは');
     expect(again[0]?.box.x).toBe(0.08);
@@ -207,7 +227,7 @@ describe('MockProvider', () => {
   it('stores a region submitted with only the original text', async () => {
     const mock = new MockProvider();
     const result = valueOf(await mock.submit(missingDraft));
-    const regions = valueOf(await mock.getRegions('missing'));
+    const regions = valueOf(await mock.getRegions('missing', []));
 
     expect(result.regionId).toMatch(/^mock-r-/);
     expect(result.candidateId).toBeUndefined();
@@ -263,7 +283,7 @@ describe('MockProvider', () => {
       flags: [],
     });
 
-    expect(valueOf(await mock.getRegions('111'))).toEqual(
+    expect(valueOf(await mock.getRegions('111', []))).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: region.regionId,
@@ -317,7 +337,7 @@ describe('MockProvider', () => {
     const result = valueOf(await first.submit(missingDraft));
     const second = new MockProvider(undefined, store);
 
-    expect(valueOf(await second.getRegions('missing'))).toEqual([
+    expect(valueOf(await second.getRegions('missing', []))).toEqual([
       expect.objectContaining({ id: result.regionId }),
     ]);
   });
@@ -355,7 +375,7 @@ describe('MockProvider', () => {
     );
     await mock.deleteRegion('111', region.regionId);
     expect(
-      valueOf(await mock.getRegions('111')).some(
+      valueOf(await mock.getRegions('111', [])).some(
         (entry) => entry.id === region.regionId,
       ),
     ).toBe(false);
@@ -378,7 +398,7 @@ describe('MockProvider', () => {
       mock.editRegion('111', submitted.regionId, '  直した  '),
     ).resolves.toEqual({ ok: true });
     expect(
-      valueOf(await mock.getRegions('111')).find(
+      valueOf(await mock.getRegions('111', [])).find(
         (region) => region.id === submitted.regionId,
       )?.original,
     ).toBe('直した');
@@ -387,7 +407,7 @@ describe('MockProvider', () => {
       ok: true,
     });
     expect(
-      valueOf(await mock.getRegions('111')).find(
+      valueOf(await mock.getRegions('111', [])).find(
         (region) => region.id === '111-r1',
       )?.original,
     ).toBe('やあ');
@@ -525,8 +545,8 @@ describe('MockProvider', () => {
   it('serves an injected custom post', async () => {
     const custom = new MockProvider([customPost]);
 
-    expect(valueOf(await custom.getRegions('111'))).toEqual([]);
-    expect(valueOf(await custom.getRegions('custom'))).toEqual(
+    expect(valueOf(await custom.getRegions('111', []))).toEqual([]);
+    expect(valueOf(await custom.getRegions('custom', []))).toEqual(
       customPost.regions,
     );
     expect(

@@ -17,6 +17,7 @@ import type {
 export type GetRegionsRequest = {
   type: 'getRegions';
   illustId: string;
+  languages: string[];
 };
 
 export type GetTranslationsRequest = {

@@ -34,6 +34,7 @@ export function toOverlayProps(
       box: entry.box,
       original: entry.region.original,
       authorId: entry.region.authorId,
+      previews: entry.region.previews,
     })),
     ui:
       state.currentMode === 'translation'

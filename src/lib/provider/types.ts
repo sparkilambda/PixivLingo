@@ -1,3 +1,4 @@
+import type { LanguageCode } from '../languages';
 import type {
   DisplayNameErrorCode,
   DisplayNameResult,
@@ -38,7 +39,10 @@ export type DisplayNameResponse =
  * `getKnowledge` may be a local no-op until step 13.
  */
 export interface TranslationProvider {
-  getRegions(illustId: string): Promise<ReadResult<TextRegion[]>>;
+  getRegions(
+    illustId: string,
+    languages: readonly LanguageCode[],
+  ): Promise<ReadResult<TextRegion[]>>;
   getTranslations(
     illustId: string,
     regionId: string,

@@ -1,4 +1,5 @@
 import { fixturePosts, type FixturePost } from '../../fixtures/posts';
+import type { LanguageCode } from '../languages';
 import { rankCandidates, wilsonLowerBound } from '../ranking';
 import { parseDisplayNameInput } from '../display-name';
 import {
@@ -18,6 +19,7 @@ import type {
   TextRegion,
   TranslationCandidate,
   TranslationDraft,
+  TranslationPreview,
   UserKnowledge,
 } from '../types';
 import { PROFILE_ACTIVITY_LIMIT } from '../types';
@@ -130,7 +132,13 @@ export function createStorageDisplayNameStore(): DisplayNameStore {
 }
 
 function cloneRegion(region: TextRegion): TextRegion {
-  return { ...region, box: { ...region.box } };
+  return {
+    ...region,
+    box: { ...region.box },
+    ...(region.previews
+      ? { previews: region.previews.map((preview) => ({ ...preview })) }
+      : {}),
+  };
 }
 
 function cloneCandidate(candidate: TranslationCandidate): TranslationCandidate {
@@ -146,6 +154,24 @@ function compareRegions(a: TextRegion, b: TextRegion): number {
 
 function nextId(prefix: string): string {
   return `${prefix}${crypto.randomUUID()}`;
+}
+
+function previewsFromRanked(
+  ranked: readonly TranslationCandidate[],
+  languages: readonly LanguageCode[],
+): TranslationPreview[] {
+  const previews: TranslationPreview[] = [];
+  for (const language of languages) {
+    const match = ranked.find((candidate) => candidate.language === language);
+    if (match) {
+      previews.push({
+        id: match.id,
+        language: match.language,
+        text: match.text,
+      });
+    }
+  }
+  return previews;
 }
 
 function applyVote(
@@ -222,8 +248,34 @@ export class MockProvider implements TranslationProvider {
     };
   }
 
-  async getRegions(illustId: string): Promise<ReadResult<TextRegion[]>> {
-    return { ok: true, value: await this.readRegions(illustId) };
+  async getRegions(
+    illustId: string,
+    languages: readonly LanguageCode[],
+  ): Promise<ReadResult<TextRegion[]>> {
+    const regions = await this.readRegions(illustId);
+    if (languages.length === 0) {
+      return { ok: true, value: regions };
+    }
+
+    const stored = await this.store.load();
+    const votes = await this.votes.load();
+    const fixture = this.posts.get(illustId)?.candidates ?? [];
+    const all = [...fixture, ...stored.candidates];
+
+    return {
+      ok: true,
+      value: regions.map((region) => ({
+        ...region,
+        previews: previewsFromRanked(
+          rankCandidates(
+            all
+              .filter((candidate) => candidate.regionId === region.id)
+              .map((candidate) => applyVote(candidate, votes[candidate.id])),
+          ),
+          languages,
+        ),
+      })),
+    };
   }
 
   async getTranslations(
@@ -235,14 +287,7 @@ export class MockProvider implements TranslationProvider {
       return { ok: true, value: [] };
     }
 
-    const stored = await this.store.load();
-    const votes = await this.votes.load();
-    const fixture = this.posts.get(illustId)?.candidates ?? [];
-    const ranked = rankCandidates(
-      [...fixture, ...stored.candidates]
-        .filter((candidate) => candidate.regionId === regionId)
-        .map((candidate) => applyVote(candidate, votes[candidate.id])),
-    );
+    const ranked = await this.rankedCandidates(illustId, regionId);
     return {
       ok: true,
       value: await Promise.all(
@@ -251,6 +296,20 @@ export class MockProvider implements TranslationProvider {
         ),
       ),
     };
+  }
+
+  private async rankedCandidates(
+    illustId: string,
+    regionId: string,
+  ): Promise<TranslationCandidate[]> {
+    const stored = await this.store.load();
+    const votes = await this.votes.load();
+    const fixture = this.posts.get(illustId)?.candidates ?? [];
+    return rankCandidates(
+      [...fixture, ...stored.candidates]
+        .filter((candidate) => candidate.regionId === regionId)
+        .map((candidate) => applyVote(candidate, votes[candidate.id])),
+    );
   }
 
   async submit(draft: TranslationDraft): Promise<SubmitResponse> {

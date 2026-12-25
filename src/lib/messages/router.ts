@@ -1,5 +1,6 @@
 import type { AuthClient, AuthResult } from '../auth';
 import { isRecord } from '../guards';
+import { isLanguageCode, type LanguageCode } from '../languages';
 import type { TranslationProvider } from '../provider/types';
 import type { PublicSession, Session } from '../storage';
 import {
@@ -100,7 +101,16 @@ export async function handleMessage(
   message: unknown,
 ): Promise<ProviderResponse> {
   if (isGetRegionsRequest(message)) {
-    return provider.getRegions(message.illustId);
+    const languages: LanguageCode[] = [];
+    const seen = new Set<LanguageCode>();
+    for (const entry of message.languages) {
+      if (!isLanguageCode(entry) || seen.has(entry)) {
+        continue;
+      }
+      seen.add(entry);
+      languages.push(entry);
+    }
+    return provider.getRegions(message.illustId, languages);
   }
 
   if (isGetTranslationsRequest(message)) {

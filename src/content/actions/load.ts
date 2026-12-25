@@ -23,7 +23,7 @@ export async function loadRegions(
   const page = start.pageGeneration;
   const generation = start.regionsGeneration + 1;
   store.set({ ...start, regionsGeneration: generation });
-  const next = await requestRegions(illustId);
+  const next = await requestRegions(illustId, start.languages);
   const current = store.get();
   if (
     generation !== current.regionsGeneration ||

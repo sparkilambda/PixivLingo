@@ -57,7 +57,7 @@ describe('RemoteProvider', () => {
       Promise.resolve(null),
     );
 
-    await expect(provider.getRegions('111')).resolves.toEqual({
+    await expect(provider.getRegions('111', [])).resolves.toEqual({
       ok: true,
       value: [region],
     });
@@ -84,7 +84,7 @@ describe('RemoteProvider', () => {
       fetchImpl,
     );
 
-    expect(await provider.getRegions('111')).toEqual({
+    expect(await provider.getRegions('111', [])).toEqual({
       ok: true,
       value: [region],
     });
@@ -100,6 +100,47 @@ describe('RemoteProvider', () => {
       'http://localhost:8787/v1/illusts/111/regions/111-r1/translations',
     );
     expect(fetchImpl.mock.calls[1]?.[1]?.headers).toBeInstanceOf(Headers);
+  });
+
+  it('requests region previews for the given languages', async () => {
+    const previewRegion = {
+      ...region,
+      previews: [{ id: '111-c-en', language: 'en', text: 'Hello' }],
+    };
+    const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      void init;
+      return Promise.resolve(jsonResponse([previewRegion]));
+    });
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve(null),
+      fetchImpl,
+    );
+
+    expect(await provider.getRegions('111', ['en', 'pt'])).toEqual({
+      ok: true,
+      value: [previewRegion],
+    });
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(
+      'http://localhost:8787/v1/illusts/111/regions?languages=en,pt',
+    );
+  });
+
+  it('returns unavailable when region previews are malformed', async () => {
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve(null),
+      () =>
+        Promise.resolve(
+          jsonResponse([{ ...region, previews: [{ id: '111-c-en' }] }]),
+        ),
+    );
+
+    await expect(provider.getRegions('111', ['en'])).resolves.toEqual({
+      ok: false,
+      error: 'unavailable',
+    });
   });
 
   it('sends a Bearer token only when signed in', async () => {
@@ -119,8 +160,8 @@ describe('RemoteProvider', () => {
       fetchImpl,
     );
 
-    await signedOut.getRegions('111');
-    await signedIn.getRegions('111');
+    await signedOut.getRegions('111', []);
+    await signedIn.getRegions('111', []);
 
     const signedOutHeaders = new Headers(fetchImpl.mock.calls[0]?.[1]?.headers);
     const signedInHeaders = new Headers(fetchImpl.mock.calls[1]?.[1]?.headers);
@@ -140,11 +181,11 @@ describe('RemoteProvider', () => {
       () => Promise.resolve(jsonResponse({ id: '111-r1' })),
     );
 
-    await expect(failing.getRegions('111')).resolves.toEqual({
+    await expect(failing.getRegions('111', [])).resolves.toEqual({
       ok: false,
       error: 'unavailable',
     });
-    await expect(malformed.getRegions('111')).resolves.toEqual({
+    await expect(malformed.getRegions('111', [])).resolves.toEqual({
       ok: false,
       error: 'unavailable',
     });

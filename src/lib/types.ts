@@ -12,6 +12,13 @@ export type Role = (typeof ROLES)[number];
 export const RESTRICTION_KINDS = ['timeout_1d', 'timeout_7d', 'ban'] as const;
 export type RestrictionKind = (typeof RESTRICTION_KINDS)[number];
 
+/** Top translation for one language, enough for a hover tooltip. */
+export type TranslationPreview = {
+  id: string;
+  language: string;
+  text: string;
+};
+
 /** A text region on one page of an artwork. `pageIndex` is 0-based. */
 export type TextRegion = {
   id: string;
@@ -22,6 +29,12 @@ export type TextRegion = {
   original: string;
   /** Present on remote reads. Null for seeded rows. Mock submissions use `you`. */
   authorId?: string | null;
+  /**
+   * Top candidate per requested language. Absent when the read did not ask
+   * for previews. An empty array means none of those languages has a
+   * translation.
+   */
+  previews?: TranslationPreview[];
 };
 
 /** One translation of a region. `language` is a BCP-47 code. */

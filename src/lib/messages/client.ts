@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser';
 import { AUTH_ERROR_CODES, type AuthErrorCode, type AuthResult } from '../auth';
 import { isRecord, oneOf, parseRole } from '../guards';
+import type { LanguageCode } from '../languages';
 import type { PublicSession, VoteValue } from '../storage';
 import {
   DISPLAY_NAME_ERROR_CODES,
@@ -17,6 +18,7 @@ import {
   type TextRegion,
   type TranslationCandidate,
   type TranslationDraft,
+  type TranslationPreview,
 } from '../types';
 import { parseUserProfile } from '../profile';
 import type {
@@ -142,6 +144,15 @@ function parseTranslationsResponse(value: unknown): TranslationsResponse {
   return { ok: true, value: value.value.filter(isCandidate) };
 }
 
+function isPreview(value: unknown): value is TranslationPreview {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.language === 'string' &&
+    typeof value.text === 'string'
+  );
+}
+
 function isRegion(value: unknown): value is TextRegion {
   return (
     isRecord(value) &&
@@ -149,7 +160,9 @@ function isRegion(value: unknown): value is TextRegion {
     typeof value.illustId === 'string' &&
     typeof value.pageIndex === 'number' &&
     isRecord(value.box) &&
-    typeof value.original === 'string'
+    typeof value.original === 'string' &&
+    (value.previews === undefined ||
+      (Array.isArray(value.previews) && value.previews.every(isPreview)))
   );
 }
 
@@ -167,11 +180,13 @@ function isCandidate(value: unknown): value is TranslationCandidate {
 
 export async function requestRegions(
   illustId: string,
+  languages: readonly LanguageCode[],
 ): Promise<RegionsResponse> {
   try {
     const response: unknown = await browser.runtime.sendMessage({
       type: 'getRegions',
       illustId,
+      languages: [...languages],
     } satisfies GetRegionsRequest);
     return parseRegionsResponse(response);
   } catch {

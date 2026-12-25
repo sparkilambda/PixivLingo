@@ -1,5 +1,6 @@
 import { apiFetch } from '../api';
 import { isRecord, parseNormalizedBox } from '../guards';
+import type { LanguageCode } from '../languages';
 import { parseUserProfile } from '../profile';
 import { getSession } from '../storage';
 import type {
@@ -11,6 +12,7 @@ import type {
   TextRegion,
   TranslationCandidate,
   TranslationDraft,
+  TranslationPreview,
   UserKnowledge,
 } from '../types';
 import type {
@@ -28,6 +30,18 @@ type FetchImpl = (
   init?: RequestInit,
 ) => Promise<Response>;
 
+function isPreview(value: unknown): value is TranslationPreview {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  return (
+    typeof value.id === 'string' &&
+    typeof value.language === 'string' &&
+    typeof value.text === 'string'
+  );
+}
+
 function isTextRegion(value: unknown): value is TextRegion {
   if (!isRecord(value)) {
     return false;
@@ -41,7 +55,9 @@ function isTextRegion(value: unknown): value is TextRegion {
     typeof value.original === 'string' &&
     (value.authorId === undefined ||
       value.authorId === null ||
-      typeof value.authorId === 'string')
+      typeof value.authorId === 'string') &&
+    (value.previews === undefined ||
+      (Array.isArray(value.previews) && value.previews.every(isPreview)))
   );
 }
 
@@ -165,10 +181,17 @@ export class RemoteProvider implements TranslationProvider {
       (await getSession())?.userId ?? null,
   ) {}
 
-  async getRegions(illustId: string): Promise<ReadResult<TextRegion[]>> {
+  async getRegions(
+    illustId: string,
+    languages: readonly LanguageCode[],
+  ): Promise<ReadResult<TextRegion[]>> {
     try {
+      const query =
+        languages.length > 0
+          ? `?languages=${languages.map(encodeURIComponent).join(',')}`
+          : '';
       const body = await this.getJson(
-        `/v1/illusts/${encodeURIComponent(illustId)}/regions`,
+        `/v1/illusts/${encodeURIComponent(illustId)}/regions${query}`,
       );
       if (!Array.isArray(body) || !body.every(isTextRegion)) {
         return { ok: false, error: 'unavailable' };

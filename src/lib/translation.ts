@@ -1,6 +1,6 @@
 import { compareCandidates } from './ranking';
 import type { LanguageCode } from './storage';
-import type { TranslationCandidate } from './types';
+import type { TranslationCandidate, TranslationPreview } from './types';
 
 function candidatesInLanguage(
   candidates: readonly TranslationCandidate[],
@@ -18,6 +18,20 @@ export function pickCandidate(
 ): TranslationCandidate | null {
   for (const language of languages) {
     const match = candidatesInLanguage(candidates, language)[0];
+    if (match) {
+      return match;
+    }
+  }
+  return null;
+}
+
+/** Preview in the first listed language that has one. */
+export function pickPreview(
+  previews: readonly TranslationPreview[],
+  languages: readonly LanguageCode[],
+): TranslationPreview | null {
+  for (const language of languages) {
+    const match = previews.find((preview) => preview.language === language);
     if (match) {
       return match;
     }

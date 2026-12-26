@@ -1,7 +1,7 @@
 # Step 27: README and license
 
 - Branch: `step/27-readme-license`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

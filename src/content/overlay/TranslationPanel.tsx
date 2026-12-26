@@ -7,6 +7,7 @@ import {
   canEditRegion,
   canModerate,
   canReportCandidate,
+  canSuggestRegionEdit,
   type Viewer,
 } from '../../lib/permissions';
 import { orderOthers, pickCandidate } from '../../lib/translation';
@@ -48,6 +49,7 @@ export type TranslationPanelProps = {
     reason: ReportReason,
     note: string,
   ) => void;
+  onSuggestEdit?: () => void;
 };
 
 const DEFAULT_VIEWER: Viewer = {
@@ -275,6 +277,7 @@ export function TranslationPanel({
   onDeleteCandidate,
   onOpenProfile,
   onReportCandidate,
+  onSuggestEdit,
 }: TranslationPanelProps) {
   const shown = pickCandidate(candidates, languages);
   const others = orderOthers(candidates, languages, shown?.id ?? null);
@@ -293,6 +296,10 @@ export function TranslationPanel({
     Boolean(onEditRegion) &&
     Boolean(region) &&
     canEditRegion(region ?? {}, candidates, viewer);
+  const showSuggestEdit =
+    Boolean(onSuggestEdit) &&
+    Boolean(region) &&
+    canSuggestRegionEdit(region ?? {}, candidates, viewer);
 
   return (
     <PanelShell box={box} minWidth={280} label="Translation details">
@@ -306,6 +313,15 @@ export function TranslationPanel({
               onClick={onEditRegion}
             >
               Edit
+            </button>
+          ) : null}
+          {showSuggestEdit && onSuggestEdit ? (
+            <button
+              type="button"
+              className="pl-button pl-button-secondary"
+              onClick={onSuggestEdit}
+            >
+              Suggest edit
             </button>
           ) : null}
           {showRegionDelete && onDeleteRegion ? (

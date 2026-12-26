@@ -933,6 +933,64 @@ describe('Overlay', () => {
     expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
   });
 
+  it('offers Suggest edit when the viewer cannot edit the region', () => {
+    const onSuggestEdit = vi.fn();
+    render(
+      <Overlay
+        regions={[{ ...regions[0]!, authorId: 'user-1' }]}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': [candidates[0]!] }}
+        openRegionId="111-r1"
+        viewer={{ userId: 'user-2', role: 'user', source: 'remote' }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+        onEditRegion={() => undefined}
+        onSuggestEdit={onSuggestEdit}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest edit' }));
+    expect(onSuggestEdit).toHaveBeenCalledWith('111-r1');
+  });
+
+  it('opens the region editor in suggest mode', () => {
+    const onSendSuggestion = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        drawing
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        editor={{
+          target: { kind: 'suggest', regionId: '111-r1' },
+          draft: {
+            pageIndex: 0,
+            box: { x: 0.025, y: 0.05, width: 0.2, height: 0.1 },
+          },
+        }}
+        onSendSuggestion={onSendSuggestion}
+        onEditorChange={() => undefined}
+        onCancelDraw={() => undefined}
+      />,
+    );
+
+    const form = screen.getByRole('form', { name: 'Suggest an edit' });
+    expect(form).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Send suggestion' }),
+    ).toHaveProperty('disabled', true);
+    fireEvent.change(screen.getByLabelText('Original text'), {
+      target: { value: 'やあ' },
+    });
+    fireEvent.change(screen.getByLabelText('Note'), {
+      target: { value: 'box is off' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send suggestion' }));
+    expect(onSendSuggestion).toHaveBeenCalledWith('やあ', 'box is off');
+  });
+
   it('hides Edit from a signed-in user who is not the author', () => {
     render(
       <Overlay

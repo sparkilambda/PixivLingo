@@ -190,7 +190,9 @@ test('mock Translation panel does not offer moderator Edit', async ({
   await pixiv.locator('[data-region-id="111-r1"]').click();
   const dialog = pixiv.getByRole('dialog', { name: 'Translation details' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Edit' })).toHaveCount(0);
+  await expect(
+    dialog.getByRole('button', { name: 'Edit', exact: true }),
+  ).toHaveCount(0);
 });
 
 test('Study mode shows no tooltip on hover', async ({

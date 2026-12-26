@@ -34,6 +34,8 @@ export type OverlayHandlers = {
     reason: ReportReason,
     note: string,
   ) => void;
+  onSuggestEdit: (regionId: string) => void;
+  onSendSuggestion: (original: string, note: string) => void;
 };
 
 export function toOverlayProps(

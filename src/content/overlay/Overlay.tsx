@@ -84,6 +84,8 @@ export type OverlayProps = {
     reason: ReportReason,
     note: string,
   ) => void;
+  onSuggestEdit?: (regionId: string) => void;
+  onSendSuggestion?: (original: string, note: string) => void;
 };
 
 export function Overlay({
@@ -118,6 +120,8 @@ export function Overlay({
   onDeleteCandidate,
   onOpenProfile,
   onReportCandidate,
+  onSuggestEdit,
+  onSendSuggestion,
 }: OverlayProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const [layerNode, setLayerNode] = useState<HTMLDivElement | null>(null);
@@ -161,11 +165,20 @@ export function Overlay({
     editor?.draft && editorPage
       ? regionToPixels(editor.draft.box, editorPage.box)
       : null;
-  const editTarget = editor?.target.kind === 'edit' ? editor.target : null;
-  const editedRegion = editTarget
-    ? regions.find((region) => region.id === editTarget.regionId)
+  const existingTarget =
+    editor?.target.kind === 'edit' || editor?.target.kind === 'suggest'
+      ? editor.target
+      : null;
+  const editedRegion = existingTarget
+    ? regions.find((region) => region.id === existingTarget.regionId)
     : undefined;
-  const hiddenRegionId = editTarget?.regionId ?? null;
+  const hiddenRegionId = existingTarget?.regionId ?? null;
+  const editorMode =
+    editor?.target.kind === 'suggest'
+      ? 'suggest'
+      : editor?.target.kind === 'edit'
+        ? 'edit'
+        : 'new';
 
   useEffect(() => {
     if (!openRegionId && !draft && !editorOpen) {
@@ -322,6 +335,13 @@ export function Overlay({
           onDeleteCandidate={onDeleteCandidate}
           onOpenProfile={onOpenProfile}
           onReportCandidate={onReportCandidate}
+          onSuggestEdit={
+            onSuggestEdit
+              ? () => {
+                  onSuggestEdit(opened.id);
+                }
+              : undefined
+          }
         />
       ) : null}
       {studyUi &&
@@ -368,7 +388,9 @@ export function Overlay({
         <DrawLayer
           pages={pages}
           lockedPageIndex={
-            editor?.target.kind === 'edit' ? editor.draft?.pageIndex : undefined
+            editor?.target.kind === 'edit' || editor?.target.kind === 'suggest'
+              ? editor.draft?.pageIndex
+              : undefined
           }
           box={editor?.draft ?? null}
           onChange={onEditorChange}
@@ -379,17 +401,21 @@ export function Overlay({
       {editor?.draft && editorBox && onCancelDraw ? (
         <RegionEditorForm
           box={editorBox}
-          mode={editor.target.kind === 'edit' ? 'edit' : 'new'}
+          mode={editorMode}
           initialOriginal={editedRegion?.original ?? ''}
           changed={
-            editor.target.kind === 'edit' && editedRegion
+            existingTarget && editedRegion
               ? boxesDiffer(editorBox, editedRegion.box)
               : true
           }
           hidden={gestureActive}
           error={submitError}
           submitting={submitting}
-          onSubmit={(original) => {
+          onSubmit={(original, note) => {
+            if (editor.target.kind === 'suggest') {
+              onSendSuggestion?.(original, note ?? '');
+              return;
+            }
             if (editor.target.kind === 'edit') {
               onSaveEdit?.(original);
               return;

@@ -816,6 +816,59 @@ describe('Overlay', () => {
     expect(onDeleteCandidate).toHaveBeenCalledWith('mock-c-1');
   });
 
+  it("reports a translation that is not the viewer's own", () => {
+    const onReportCandidate = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+        openRegionId="111-r1"
+        viewer={{ userId: 'user-2', role: 'user', source: 'remote' }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+        onReportCandidate={onReportCandidate}
+      />,
+    );
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Report' })[0]!);
+    fireEvent.change(screen.getByLabelText('Reason'), {
+      target: { value: 'spam' },
+    });
+    fireEvent.change(screen.getByLabelText('Note'), {
+      target: { value: 'bot' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(onReportCandidate).toHaveBeenCalledWith('111-c-en', 'spam', 'bot');
+  });
+
+  it("hides Report on the viewer's own translation and in Study", () => {
+    render(
+      <Overlay
+        regions={[{ ...regions[0]!, authorId: 'you' }]}
+        ui="translation"
+        languages={['en']}
+        translations={{
+          '111-r1': [
+            {
+              ...candidates[0]!,
+              id: 'mock-c-1',
+              authorId: 'you',
+              text: 'Mine',
+            },
+          ],
+        }}
+        openRegionId="111-r1"
+        viewer={{ userId: null, role: 'user', source: 'mock' }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+        onReportCandidate={() => undefined}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Report' })).toBeNull();
+  });
+
   it('shows the author display name on a candidate card', () => {
     render(
       <Overlay
@@ -1035,6 +1088,7 @@ describe('Overlay', () => {
     expect(dialog.textContent).not.toContain('Mine');
     expect(dialog.textContent).not.toContain('Olá');
     expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Report' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Time out 1 day' })).toBeNull();
     expect(

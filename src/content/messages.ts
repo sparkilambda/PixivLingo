@@ -1,6 +1,7 @@
 import type {
   ModerationErrorCode,
   RateErrorCode,
+  ReportErrorCode,
   SubmitErrorCode,
 } from '../lib/types';
 
@@ -51,6 +52,41 @@ export function moderationErrorMessage(
       : 'The original text is invalid.';
   }
   return 'Could not complete that action. Try again.';
+}
+
+export function reportErrorMessage(
+  code: ReportErrorCode,
+  until?: string,
+): string {
+  if (code === 'unauthorized') {
+    return 'Sign in from the PixivLingo popup to report.';
+  }
+  if (code === 'restricted') {
+    if (until === 'permanent') {
+      return 'Your account can no longer send reports.';
+    }
+    if (until) {
+      const date = new Date(until);
+      const when = Number.isNaN(date.getTime()) ? until : date.toLocaleString();
+      return `You can send reports again after ${when}.`;
+    }
+  }
+  if (code === 'already_reported') {
+    return 'You already have an open report on this.';
+  }
+  if (code === 'rate_limited') {
+    return 'You have sent too many reports. Try again later.';
+  }
+  if (code === 'invalid') {
+    return 'The report is invalid.';
+  }
+  if (code === 'forbidden' || code === 'unsupported') {
+    return 'You cannot do that.';
+  }
+  if (code === 'not_found') {
+    return 'That item is no longer available.';
+  }
+  return 'Could not send the report. Try again.';
 }
 
 export function rateErrorMessage(code: RateErrorCode): string {

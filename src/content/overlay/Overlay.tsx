@@ -7,7 +7,11 @@ import {
 } from '../../lib/storage';
 import { pickCandidate, pickPreview } from '../../lib/translation';
 import type { Viewer } from '../../lib/permissions';
-import type { TranslationCandidate, TranslationPreview } from '../../lib/types';
+import type {
+  ReportReason,
+  TranslationCandidate,
+  TranslationPreview,
+} from '../../lib/types';
 import {
   boxesDiffer,
   regionToPixels,
@@ -75,6 +79,11 @@ export type OverlayProps = {
   onEditRegion?: (regionId: string) => void;
   onDeleteCandidate?: (candidateId: string) => void;
   onOpenProfile?: (userId: string) => void;
+  onReportCandidate?: (
+    candidateId: string,
+    reason: ReportReason,
+    note: string,
+  ) => void;
 };
 
 export function Overlay({
@@ -108,6 +117,7 @@ export function Overlay({
   onEditRegion,
   onDeleteCandidate,
   onOpenProfile,
+  onReportCandidate,
 }: OverlayProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const [layerNode, setLayerNode] = useState<HTMLDivElement | null>(null);
@@ -311,6 +321,7 @@ export function Overlay({
           }
           onDeleteCandidate={onDeleteCandidate}
           onOpenProfile={onOpenProfile}
+          onReportCandidate={onReportCandidate}
         />
       ) : null}
       {studyUi &&

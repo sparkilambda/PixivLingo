@@ -12,6 +12,7 @@ import {
 import { sendOpenProfile } from '../lib/messages/client';
 import type { RegionChanges } from '../lib/types';
 import { deleteCandidate, deleteRegion, editRegion } from './actions/moderate';
+import { reportCandidate } from './actions/report';
 import { loadRegions, loadTranslations, type StateStore } from './actions/load';
 import { submitDraft } from './actions/submit';
 import { applyVote } from './actions/vote';
@@ -210,6 +211,9 @@ export async function startController(
     },
     onOpenProfile: (userId) => {
       void sendOpenProfile(userId);
+    },
+    onReportCandidate: (candidateId, reason, note) => {
+      void reportCandidate(store, candidateId, reason, note);
     },
   };
 

@@ -6,13 +6,19 @@ import {
   canDeleteRegion,
   canEditRegion,
   canModerate,
+  canReportCandidate,
   type Viewer,
 } from '../../lib/permissions';
 import { orderOthers, pickCandidate } from '../../lib/translation';
-import type { TextRegion, TranslationCandidate } from '../../lib/types';
+import type {
+  ReportReason,
+  TextRegion,
+  TranslationCandidate,
+} from '../../lib/types';
 import type { Rect } from '../geometry';
 import { ConfirmDelete } from './ConfirmDelete';
 import { PanelShell } from './PanelShell';
+import { ReportForm } from './ReportForm';
 
 export type PanelMessage = {
   targetId: string;
@@ -37,6 +43,11 @@ export type TranslationPanelProps = {
   onEditRegion?: () => void;
   onDeleteCandidate?: (candidateId: string) => void;
   onOpenProfile?: (userId: string) => void;
+  onReportCandidate?: (
+    candidateId: string,
+    reason: ReportReason,
+    note: string,
+  ) => void;
 };
 
 const DEFAULT_VIEWER: Viewer = {
@@ -145,6 +156,7 @@ function CandidateCard({
   onVote,
   onDeleteCandidate,
   onOpenProfile,
+  onReportCandidate,
 }: {
   candidate: TranslationCandidate;
   vote: VoteValue | undefined;
@@ -155,9 +167,17 @@ function CandidateCard({
   onVote: (candidateId: string, value: VoteValue | null) => void;
   onDeleteCandidate?: (candidateId: string) => void;
   onOpenProfile?: (userId: string) => void;
+  onReportCandidate?: (
+    candidateId: string,
+    reason: ReportReason,
+    note: string,
+  ) => void;
 }) {
+  const [reporting, setReporting] = useState(false);
   const showDelete =
     Boolean(onDeleteCandidate) && canDeleteCandidate(candidate, viewer);
+  const showReport =
+    Boolean(onReportCandidate) && canReportCandidate(candidate, viewer);
   const showProfile = Boolean(onOpenProfile) && canModerate(viewer);
 
   return (
@@ -198,9 +218,20 @@ function CandidateCard({
           locked={locked}
           onVote={onVote}
         />
-        {showDelete ? (
+        {showDelete || showReport ? (
           <span className="pixiv-lingo-candidate-actions">
-            {onDeleteCandidate ? (
+            {showReport && onReportCandidate && !reporting ? (
+              <button
+                type="button"
+                className="pl-button pl-button-secondary"
+                onClick={() => {
+                  setReporting(true);
+                }}
+              >
+                Report
+              </button>
+            ) : null}
+            {showDelete && onDeleteCandidate ? (
               <ConfirmDelete
                 onConfirm={() => {
                   onDeleteCandidate(candidate.id);
@@ -210,6 +241,17 @@ function CandidateCard({
           </span>
         ) : null}
       </div>
+      {reporting && onReportCandidate ? (
+        <ReportForm
+          onSend={(reason, note) => {
+            onReportCandidate(candidate.id, reason, note);
+            setReporting(false);
+          }}
+          onCancel={() => {
+            setReporting(false);
+          }}
+        />
+      ) : null}
       {message ? <CardMessage message={message} /> : null}
     </div>
   );
@@ -232,6 +274,7 @@ export function TranslationPanel({
   onEditRegion,
   onDeleteCandidate,
   onOpenProfile,
+  onReportCandidate,
 }: TranslationPanelProps) {
   const shown = pickCandidate(candidates, languages);
   const others = orderOthers(candidates, languages, shown?.id ?? null);
@@ -302,6 +345,7 @@ export function TranslationPanel({
                 onVote={onVote}
                 onDeleteCandidate={onDeleteCandidate}
                 onOpenProfile={onOpenProfile}
+                onReportCandidate={onReportCandidate}
               />
             </li>
           ))}

@@ -18,6 +18,7 @@ const handlers: OverlayHandlers = {
   onEditRegion: vi.fn(),
   onDeleteCandidate: vi.fn(),
   onOpenProfile: vi.fn(),
+  onReportCandidate: vi.fn(),
 };
 
 describe('toOverlayProps', () => {

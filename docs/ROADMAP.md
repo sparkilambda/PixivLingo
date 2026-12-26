@@ -622,6 +622,9 @@ Not scheduled. Do not open a branch for these.
 - Localizing the extension's own UI.
 - Notifications about translated works, such as requested artworks or new work from followed translators. Delivery and permissions get decided then.
 - Thumbnails on the Browse page. These need an ADR covering a `declarativeNetRequest` rule so `i.pximg.net` accepts the request, a saved thumbnail URL, R-18 thumbnails hidden by default, and Pixiv's terms.
+- A license for user-submitted translations, for example CC BY-SA. That needs a privacy-policy and terms update.
+- A Source code link in the popup or on the Worker, so people who use a hosted copy can get the corresponding source under AGPL section 13.
+- An automated scan in CI for personal data and machine-specific paths, if the written rules prove insufficient.
 
 ## Open items
 

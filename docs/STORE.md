@@ -77,4 +77,5 @@ Firefox Add-ons:
 - Unlisted / self-distribution, not a public listing.
 - The signed `.xpi` after `web-ext sign --channel=unlisted` or a Developer Hub upload.
 - Data-collection answers that match the manifest categories above.
-- License and source zip if AMO asks for them. `pnpm zip:beta:firefox` writes `.output/pixiv-lingo-<version>-sources.zip`.
+- License: **GNU Affero General Public License v3.0 or later**. If that name is missing from the AMO list, choose Custom and paste the text from `LICENSE`.
+- Source zip if AMO asks for it. `pnpm zip:beta:firefox` writes `.output/pixiv-lingo-<version>-sources.zip`, which includes `README.md` and `LICENSE`.

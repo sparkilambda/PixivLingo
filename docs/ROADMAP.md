@@ -35,7 +35,7 @@ The beta release for a group of testers happens after step 37 is merged. Step 38
 | [24 Test builds](#24-test-builds)                                               | `step/24-test-builds`             | Done    |
 | [25 Region edits and panel placement](#25-region-edits-and-panel-placement)     | `step/25-region-edits`            | Done    |
 | [26 Preload hover translations](#26-preload-hover-translations)                 | `step/26-preload-translations`    | Done    |
-| [27 README and license](#27-readme-and-license)                                 | `step/27-readme-license`          | Planned |
+| [27 README and license](#27-readme-and-license)                                 | `step/27-readme-license`          | Done    |
 | [28 Deploy environments decision](#28-deploy-environments-decision)             | `step/28-deploy-environments`     | Planned |
 | [29 CI deploys Worker and migrations](#29-ci-deploys-worker-and-migrations)     | `step/29-ci-deploy`               | Planned |
 | [30 Region owner edits](#30-region-owner-edits)                                 | `step/30-region-owner-edits`      | Planned |
@@ -622,6 +622,9 @@ Not scheduled. Do not open a branch for these.
 - Localizing the extension's own UI.
 - Notifications about translated works, such as requested artworks or new work from followed translators. Delivery and permissions get decided then.
 - Thumbnails on the Browse page. These need an ADR covering a `declarativeNetRequest` rule so `i.pximg.net` accepts the request, a saved thumbnail URL, R-18 thumbnails hidden by default, and Pixiv's terms.
+- A license for user-submitted translations, for example CC BY-SA. That needs a privacy-policy and terms update.
+- A Source code link in the popup or on the Worker, so people who use a hosted copy can get the corresponding source under AGPL section 13.
+- An automated scan in CI for personal data and machine-specific paths, if the written rules prove insufficient.
 
 ## Open items
 

@@ -2,6 +2,7 @@ node_modules
 .output
 .wxt
 pnpm-lock.yaml
+LICENSE
 coverage
 playwright-report
 test-results

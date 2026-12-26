@@ -1,0 +1,23 @@
+---
+description: Keep personal data and machine-specific paths out of the repository
+alwaysApply: true
+---
+
+# Privacy hygiene
+
+- Use repo-relative paths in docs, comments, tests, and commit messages. Do not write `/home/<user>/`, `/Users/<user>/`, `C:\Users\<user>\`, or other absolute paths that include a local username.
+- Use placeholders such as `you@example.com` and `https://pixiv-lingo-api-staging.<account>.workers.dev`. Do not commit real names, personal emails, tester emails, IP addresses, account ids, session tokens, or SSH host aliases.
+- The public GitHub handle in existing repository URLs and gecko add-on ids is allowed.
+- Scrub pasted logs, stack traces, and terminal output before they go into a tracked file.
+- Never stage `test-results/`, `playwright-report/`, `blob-report/`, `coverage/`, `.output/`, or `.wrangler/`.
+- Before committing, review `git diff --cached` for those patterns and for personal data.
+
+```text
+# Bad
+Load the unpacked build from /home/<user>/Projects/pixiv-lingo/.output/chrome-mv3
+Tester contact: a.person@example.net
+
+# Good
+Load the unpacked build from .output/chrome-mv3
+Tester contact: you@example.com
+```

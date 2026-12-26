@@ -52,6 +52,7 @@ Use the `finish-step` skill:
 
 - Request the smallest permissions that the step needs.
 - No secrets, cookies, or tokens in the repo.
+- No personal data or machine-specific paths in the repo. Use repo-relative paths and placeholders such as `you@example.com`. Do not commit real names, personal emails, tester emails, IP addresses, account or session ids, absolute paths that include a local username, or SSH host aliases. The public GitHub handle in existing repository URLs and gecko ids is allowed.
 - Do not re-host Pixiv images. Regions are normalized coordinates plus translation text.
 - Treat Pixiv's terms as a constraint on anything that copies, scrapes, or redistributes their content. Automated traffic to Pixiv is out of bounds.
 - Host access beyond `https://*.pixiv.net/*` and `https://i.pximg.net/*` needs an ADR.

@@ -12,4 +12,4 @@ Paste the steps from `docs/steps/NN-slug.md`. The roadmap row is **Done** before
 
 ## Risks
 
-Permissions, Pixiv DOM assumptions, data the extension stores, and anything the next step could trip over.
+Permissions, Pixiv DOM assumptions, data the extension stores, personal data or local paths, and anything the next step could trip over.

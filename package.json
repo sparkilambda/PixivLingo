@@ -2,6 +2,7 @@
   "name": "pixiv-lingo",
   "description": "Translations on Pixiv artwork, for learning Japanese.",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "version": "0.1.0",
   "type": "module",
   "packageManager": "pnpm@12.29.0",

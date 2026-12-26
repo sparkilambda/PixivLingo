@@ -59,7 +59,7 @@ Use the `finish-step` skill:
 
 ## 8. Deploy environments
 
-These triggers and channels are chosen in [ADR 0013](adr/0013-deploy-environments.md). Step 29 implements them.
+These triggers and channels are chosen in [ADR 0013](adr/0013-deploy-environments.md). The `plan`, `deploy-staging`, and `deploy-production` jobs in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) implement them. The manual commands in [docs/steps/24-test-builds.md](steps/24-test-builds.md) stay as an operator fallback.
 
 - Staging deploys on every push to `main`, after CI passes. A manual re-run is allowed from `main` only. Branches never deploy to staging.
 - Production deploys on a `v*` tag pushed on a commit that is on `main`. The tag must equal the `package.json` version. The deploy goes through a protected `production` GitHub environment that needs a reviewer.

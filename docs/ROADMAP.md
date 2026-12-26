@@ -626,10 +626,12 @@ Not scheduled. Do not open a branch for these.
 - A license for user-submitted translations, for example CC BY-SA. That needs a privacy-policy and terms update.
 - A Source code link in the popup or on the Worker, so people who use a hosted copy can get the corresponding source under AGPL section 13.
 - An automated scan in CI for personal data and machine-specific paths, if the written rules prove insufficient.
+- A post-deploy health check against the Worker.
+- Requiring that staging deployed the same commit before a production tag deploys.
 
 ## Open items
 
 - The GitHub remote is `origin`. `.github/workflows/ci.yml` runs after the branch is pushed. Local checks still run.
 - [ADR 0004](adr/0004-backend-and-sign-in.md) is **Accepted**: Cloudflare Workers with D1, signed-out reads, and an Asia-Pacific D1 location hint. Step 09 implements that choice. The email one-time code in that record is superseded by [ADR 0009](adr/0009-mail-provider.md).
 - There is no owned domain today. No domain is needed for sign-in. The landing page stays on `github.io` and the API stays on `workers.dev` until a domain exists. Mail and email sign-in are future work; [ADR 0009](adr/0009-mail-provider.md) keeps the comparison.
-- [ADR 0013](adr/0013-deploy-environments.md) is **Accepted**: staging deploys on every push to `main` after CI, production deploys on a matching `v*` tag through a protected GitHub environment, and beta and public builds talk to the production Worker. Step 29 implements that choice.
+- [ADR 0013](adr/0013-deploy-environments.md) is **Accepted**: staging deploys on every push to `main` after CI, production deploys on a matching `v*` tag through a protected GitHub environment, and beta and public builds talk to the production Worker. `.github/workflows/ci.yml` implements those triggers.

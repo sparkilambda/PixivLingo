@@ -1,7 +1,7 @@
 # Step 29: CI deploys Worker and migrations
 
 - Branch: `step/29-ci-deploy`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

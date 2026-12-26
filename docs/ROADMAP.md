@@ -6,47 +6,47 @@ The agent writes the validation guide, marks the row **Ready for review**, and s
 
 The beta release for a group of testers happens after step 37 is merged. Step 38 is the public landing page and store launch.
 
-| Step                                                                            | Branch                            | Status           |
-| ------------------------------------------------------------------------------- | --------------------------------- | ---------------- |
-| [00 Bootstrap](#00-bootstrap)                                                   | committed on `main`               | Done             |
-| [01 Extension scaffold](#01-extension-scaffold)                                 | `step/01-extension-scaffold`      | Done             |
-| [02 Settings and modes](#02-settings-and-modes)                                 | `step/02-settings-modes`          | Done             |
-| [03 Pixiv page detection](#03-pixiv-page-detection)                             | `step/03-page-detection`          | Done             |
-| [04 Data model and mock provider](#04-data-model-and-mock-provider)             | `step/04-mock-provider`           | Done             |
-| [05 Overlay rendering](#05-overlay-rendering)                                   | `step/05-overlay`                 | Done             |
-| [06 Translation mode](#06-translation-mode)                                     | `step/06-translation-mode`        | Done             |
-| [07 Study mode](#07-study-mode)                                                 | `step/07-study-mode`              | Done             |
-| [08 Backend decision](#08-backend-decision)                                     | `step/08-backend-decision`        | Done             |
-| [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)                 | `step/09-remote-provider`         | Done             |
-| [10 Submit translations](#10-submit-translations)                               | `step/10-submit-translations`     | Done             |
-| [11 Ratings and ranking](#11-ratings-and-ranking)                               | `step/11-ratings`                 | Done             |
-| [12 Moderation](#12-moderation)                                                 | `step/12-moderation`              | Done             |
-| [13 Mail provider and sign-in decision](#13-mail-provider-and-sign-in-decision) | `step/13-mail-decision`           | Done             |
-| [14 Username and password sign-in](#14-username-and-password-sign-in)           | `step/14-password-sign-in`        | Done             |
-| [15 Remote-only builds](#15-remote-only-builds)                                 | `step/15-remote-only`             | Done             |
-| [16 Popup redesign](#16-popup-redesign)                                         | `step/16-popup-redesign`          | Done             |
-| [17 Region panel polish](#17-region-panel-polish)                               | `step/17-region-panel`            | Done             |
-| [18 Correctness and security fixes](#18-correctness-and-security-fixes)         | `step/18-correctness`             | Done             |
-| [19 Client refactor](#19-client-refactor)                                       | `step/19-client-refactor`         | Done             |
-| [20 Worker hardening](#20-worker-hardening)                                     | `step/20-worker-hardening`        | Done             |
-| [21 User profiles](#21-user-profiles)                                           | `step/21-user-profiles`           | Done             |
-| [22 Display names](#22-display-names)                                           | `step/22-display-names`           | Done             |
-| [23 Extension icon](#23-extension-icon)                                         | `step/23-icon`                    | Done             |
-| [24 Test builds](#24-test-builds)                                               | `step/24-test-builds`             | Done             |
-| [25 Region edits and panel placement](#25-region-edits-and-panel-placement)     | `step/25-region-edits`            | Done             |
-| [26 Preload hover translations](#26-preload-hover-translations)                 | `step/26-preload-translations`    | Done             |
-| [27 README and license](#27-readme-and-license)                                 | `step/27-readme-license`          | Done             |
-| [28 Deploy environments decision](#28-deploy-environments-decision)             | `step/28-deploy-environments`     | Done             |
-| [29 CI deploys Worker and migrations](#29-ci-deploys-worker-and-migrations)     | `step/29-ci-deploy`               | Ready for review |
-| [30 Region owner edits](#30-region-owner-edits)                                 | `step/30-region-owner-edits`      | Planned          |
-| [31 Reports and moderation page](#31-reports-and-moderation-page)               | `step/31-reports-moderation-page` | Planned          |
-| [32 Translation requests](#32-translation-requests)                             | `step/32-translation-requests`    | Planned          |
-| [33 Browse page](#33-browse-page)                                               | `step/33-browse-page`             | Planned          |
-| [34 Translated tag on Pixiv listings](#34-translated-tag-on-pixiv-listings)     | `step/34-listing-tags`            | Planned          |
-| [35 Public profiles and privacy](#35-public-profiles-and-privacy)               | `step/35-public-profiles`         | Planned          |
-| [36 User badges and following](#36-badges-and-following)                        | `step/36-badges-following`        | Planned          |
-| [37 CI store upload](#37-ci-store-upload)                                       | `step/37-ci-store-upload`         | Planned          |
-| [38 Landing page](#38-landing-page)                                             | `step/38-landing-page`            | Planned          |
+| Step                                                                            | Branch                            | Status  |
+| ------------------------------------------------------------------------------- | --------------------------------- | ------- |
+| [00 Bootstrap](#00-bootstrap)                                                   | committed on `main`               | Done    |
+| [01 Extension scaffold](#01-extension-scaffold)                                 | `step/01-extension-scaffold`      | Done    |
+| [02 Settings and modes](#02-settings-and-modes)                                 | `step/02-settings-modes`          | Done    |
+| [03 Pixiv page detection](#03-pixiv-page-detection)                             | `step/03-page-detection`          | Done    |
+| [04 Data model and mock provider](#04-data-model-and-mock-provider)             | `step/04-mock-provider`           | Done    |
+| [05 Overlay rendering](#05-overlay-rendering)                                   | `step/05-overlay`                 | Done    |
+| [06 Translation mode](#06-translation-mode)                                     | `step/06-translation-mode`        | Done    |
+| [07 Study mode](#07-study-mode)                                                 | `step/07-study-mode`              | Done    |
+| [08 Backend decision](#08-backend-decision)                                     | `step/08-backend-decision`        | Done    |
+| [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)                 | `step/09-remote-provider`         | Done    |
+| [10 Submit translations](#10-submit-translations)                               | `step/10-submit-translations`     | Done    |
+| [11 Ratings and ranking](#11-ratings-and-ranking)                               | `step/11-ratings`                 | Done    |
+| [12 Moderation](#12-moderation)                                                 | `step/12-moderation`              | Done    |
+| [13 Mail provider and sign-in decision](#13-mail-provider-and-sign-in-decision) | `step/13-mail-decision`           | Done    |
+| [14 Username and password sign-in](#14-username-and-password-sign-in)           | `step/14-password-sign-in`        | Done    |
+| [15 Remote-only builds](#15-remote-only-builds)                                 | `step/15-remote-only`             | Done    |
+| [16 Popup redesign](#16-popup-redesign)                                         | `step/16-popup-redesign`          | Done    |
+| [17 Region panel polish](#17-region-panel-polish)                               | `step/17-region-panel`            | Done    |
+| [18 Correctness and security fixes](#18-correctness-and-security-fixes)         | `step/18-correctness`             | Done    |
+| [19 Client refactor](#19-client-refactor)                                       | `step/19-client-refactor`         | Done    |
+| [20 Worker hardening](#20-worker-hardening)                                     | `step/20-worker-hardening`        | Done    |
+| [21 User profiles](#21-user-profiles)                                           | `step/21-user-profiles`           | Done    |
+| [22 Display names](#22-display-names)                                           | `step/22-display-names`           | Done    |
+| [23 Extension icon](#23-extension-icon)                                         | `step/23-icon`                    | Done    |
+| [24 Test builds](#24-test-builds)                                               | `step/24-test-builds`             | Done    |
+| [25 Region edits and panel placement](#25-region-edits-and-panel-placement)     | `step/25-region-edits`            | Done    |
+| [26 Preload hover translations](#26-preload-hover-translations)                 | `step/26-preload-translations`    | Done    |
+| [27 README and license](#27-readme-and-license)                                 | `step/27-readme-license`          | Done    |
+| [28 Deploy environments decision](#28-deploy-environments-decision)             | `step/28-deploy-environments`     | Done    |
+| [29 CI deploys Worker and migrations](#29-ci-deploys-worker-and-migrations)     | `step/29-ci-deploy`               | Done    |
+| [30 Region owner edits](#30-region-owner-edits)                                 | `step/30-region-owner-edits`      | Planned |
+| [31 Reports and moderation page](#31-reports-and-moderation-page)               | `step/31-reports-moderation-page` | Planned |
+| [32 Translation requests](#32-translation-requests)                             | `step/32-translation-requests`    | Planned |
+| [33 Browse page](#33-browse-page)                                               | `step/33-browse-page`             | Planned |
+| [34 Translated tag on Pixiv listings](#34-translated-tag-on-pixiv-listings)     | `step/34-listing-tags`            | Planned |
+| [35 Public profiles and privacy](#35-public-profiles-and-privacy)               | `step/35-public-profiles`         | Planned |
+| [36 User badges and following](#36-badges-and-following)                        | `step/36-badges-following`        | Planned |
+| [37 CI store upload](#37-ci-store-upload)                                       | `step/37-ci-store-upload`         | Planned |
+| [38 Landing page](#38-landing-page)                                             | `step/38-landing-page`            | Planned |
 
 ## 00 Bootstrap
 

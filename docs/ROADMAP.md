@@ -4,36 +4,49 @@ One branch per step (`step/NN-slug`), cut from `main`. Status words are defined 
 
 The agent writes the validation guide, marks the row **Ready for review**, and stops. You review and may ask for changes while the row stays **Ready for review**. When you ask for the pull request, the agent sets the row to **Done**, then opens the pull request. A further review happens on GitHub, and any changes there are committed while the row stays **Done**. You merge the pull request on GitHub.
 
-| Step                                                                            | Branch                         | Status  |
-| ------------------------------------------------------------------------------- | ------------------------------ | ------- |
-| [00 Bootstrap](#00-bootstrap)                                                   | committed on `main`            | Done    |
-| [01 Extension scaffold](#01-extension-scaffold)                                 | `step/01-extension-scaffold`   | Done    |
-| [02 Settings and modes](#02-settings-and-modes)                                 | `step/02-settings-modes`       | Done    |
-| [03 Pixiv page detection](#03-pixiv-page-detection)                             | `step/03-page-detection`       | Done    |
-| [04 Data model and mock provider](#04-data-model-and-mock-provider)             | `step/04-mock-provider`        | Done    |
-| [05 Overlay rendering](#05-overlay-rendering)                                   | `step/05-overlay`              | Done    |
-| [06 Translation mode](#06-translation-mode)                                     | `step/06-translation-mode`     | Done    |
-| [07 Study mode](#07-study-mode)                                                 | `step/07-study-mode`           | Done    |
-| [08 Backend decision](#08-backend-decision)                                     | `step/08-backend-decision`     | Done    |
-| [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)                 | `step/09-remote-provider`      | Done    |
-| [10 Submit translations](#10-submit-translations)                               | `step/10-submit-translations`  | Done    |
-| [11 Ratings and ranking](#11-ratings-and-ranking)                               | `step/11-ratings`              | Done    |
-| [12 Moderation](#12-moderation)                                                 | `step/12-moderation`           | Done    |
-| [13 Mail provider and sign-in decision](#13-mail-provider-and-sign-in-decision) | `step/13-mail-decision`        | Done    |
-| [14 Username and password sign-in](#14-username-and-password-sign-in)           | `step/14-password-sign-in`     | Done    |
-| [15 Remote-only builds](#15-remote-only-builds)                                 | `step/15-remote-only`          | Done    |
-| [16 Popup redesign](#16-popup-redesign)                                         | `step/16-popup-redesign`       | Done    |
-| [17 Region panel polish](#17-region-panel-polish)                               | `step/17-region-panel`         | Done    |
-| [18 Correctness and security fixes](#18-correctness-and-security-fixes)         | `step/18-correctness`          | Done    |
-| [19 Client refactor](#19-client-refactor)                                       | `step/19-client-refactor`      | Done    |
-| [20 Worker hardening](#20-worker-hardening)                                     | `step/20-worker-hardening`     | Done    |
-| [21 User profiles](#21-user-profiles)                                           | `step/21-user-profiles`        | Done    |
-| [22 Display names](#22-display-names)                                           | `step/22-display-names`        | Done    |
-| [23 Extension icon](#23-extension-icon)                                         | `step/23-icon`                 | Done    |
-| [24 Test builds](#24-test-builds)                                               | `step/24-test-builds`          | Done    |
-| [25 Region edits and panel placement](#25-region-edits-and-panel-placement)     | `step/25-region-edits`         | Done    |
-| [26 Preload hover translations](#26-preload-hover-translations)                 | `step/26-preload-translations` | Done    |
-| [27 Landing page](#27-landing-page)                                             | `step/27-landing-page`         | Planned |
+The beta release for a group of testers happens after step 37 is merged. Step 38 is the public landing page and store launch.
+
+| Step                                                                            | Branch                            | Status  |
+| ------------------------------------------------------------------------------- | --------------------------------- | ------- |
+| [00 Bootstrap](#00-bootstrap)                                                   | committed on `main`               | Done    |
+| [01 Extension scaffold](#01-extension-scaffold)                                 | `step/01-extension-scaffold`      | Done    |
+| [02 Settings and modes](#02-settings-and-modes)                                 | `step/02-settings-modes`          | Done    |
+| [03 Pixiv page detection](#03-pixiv-page-detection)                             | `step/03-page-detection`          | Done    |
+| [04 Data model and mock provider](#04-data-model-and-mock-provider)             | `step/04-mock-provider`           | Done    |
+| [05 Overlay rendering](#05-overlay-rendering)                                   | `step/05-overlay`                 | Done    |
+| [06 Translation mode](#06-translation-mode)                                     | `step/06-translation-mode`        | Done    |
+| [07 Study mode](#07-study-mode)                                                 | `step/07-study-mode`              | Done    |
+| [08 Backend decision](#08-backend-decision)                                     | `step/08-backend-decision`        | Done    |
+| [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)                 | `step/09-remote-provider`         | Done    |
+| [10 Submit translations](#10-submit-translations)                               | `step/10-submit-translations`     | Done    |
+| [11 Ratings and ranking](#11-ratings-and-ranking)                               | `step/11-ratings`                 | Done    |
+| [12 Moderation](#12-moderation)                                                 | `step/12-moderation`              | Done    |
+| [13 Mail provider and sign-in decision](#13-mail-provider-and-sign-in-decision) | `step/13-mail-decision`           | Done    |
+| [14 Username and password sign-in](#14-username-and-password-sign-in)           | `step/14-password-sign-in`        | Done    |
+| [15 Remote-only builds](#15-remote-only-builds)                                 | `step/15-remote-only`             | Done    |
+| [16 Popup redesign](#16-popup-redesign)                                         | `step/16-popup-redesign`          | Done    |
+| [17 Region panel polish](#17-region-panel-polish)                               | `step/17-region-panel`            | Done    |
+| [18 Correctness and security fixes](#18-correctness-and-security-fixes)         | `step/18-correctness`             | Done    |
+| [19 Client refactor](#19-client-refactor)                                       | `step/19-client-refactor`         | Done    |
+| [20 Worker hardening](#20-worker-hardening)                                     | `step/20-worker-hardening`        | Done    |
+| [21 User profiles](#21-user-profiles)                                           | `step/21-user-profiles`           | Done    |
+| [22 Display names](#22-display-names)                                           | `step/22-display-names`           | Done    |
+| [23 Extension icon](#23-extension-icon)                                         | `step/23-icon`                    | Done    |
+| [24 Test builds](#24-test-builds)                                               | `step/24-test-builds`             | Done    |
+| [25 Region edits and panel placement](#25-region-edits-and-panel-placement)     | `step/25-region-edits`            | Done    |
+| [26 Preload hover translations](#26-preload-hover-translations)                 | `step/26-preload-translations`    | Done    |
+| [27 README and license](#27-readme-and-license)                                 | `step/27-readme-license`          | Planned |
+| [28 Deploy environments decision](#28-deploy-environments-decision)             | `step/28-deploy-environments`     | Planned |
+| [29 CI deploys Worker and migrations](#29-ci-deploys-worker-and-migrations)     | `step/29-ci-deploy`               | Planned |
+| [30 Region owner edits](#30-region-owner-edits)                                 | `step/30-region-owner-edits`      | Planned |
+| [31 Reports and moderation page](#31-reports-and-moderation-page)               | `step/31-reports-moderation-page` | Planned |
+| [32 Translation requests](#32-translation-requests)                             | `step/32-translation-requests`    | Planned |
+| [33 Browse page](#33-browse-page)                                               | `step/33-browse-page`             | Planned |
+| [34 Translated tag on Pixiv listings](#34-translated-tag-on-pixiv-listings)     | `step/34-listing-tags`            | Planned |
+| [35 Public profiles and privacy](#35-public-profiles-and-privacy)               | `step/35-public-profiles`         | Planned |
+| [36 User badges and following](#36-badges-and-following)                        | `step/36-badges-following`        | Planned |
+| [37 CI store upload](#37-ci-store-upload)                                       | `step/37-ci-store-upload`         | Planned |
+| [38 Landing page](#38-landing-page)                                             | `step/38-landing-page`            | Planned |
 
 ## 00 Bootstrap
 
@@ -398,7 +411,146 @@ Opening an artwork currently loads regions, then each hover or click fetches tha
 - Changing the language list reloads regions for the current artwork so the previews match. Study still loads translations on click.
 - Unit tests cover the Worker previews, Mock and Remote `getRegions`, the message guard, hover without a translation request, the tooltip from previews, and a language-list reload. Playwright still shows the hover translation on the mock build.
 
-## 27 Landing page
+## 27 README and license
+
+A `README.md` and a `LICENSE` so the public repository can be cloned, built, and understood. The agent does not pick a license.
+
+**Acceptance**
+
+- `README.md` has the pitch, install steps for testers, a development quickstart, and links to `docs/`.
+- You choose the license when this step starts. The agent does not pick one.
+- A `LICENSE` file is added, and `package.json` gets its `license` field.
+- Firefox source zips include `README.md` and `LICENSE`.
+
+## 28 Deploy environments decision
+
+An ADR only, like steps 08 and 13. No application code, no SDK, no account. It records which branch, tag, or manual trigger deploys the Worker and runs migrations for staging and for production, and which Worker each build channel (dev, beta, public) talks to. It also decides whether beta testers use production from the start. That choice decides whether staging data must later be copied to production.
+
+**Acceptance**
+
+- `docs/adr/` compares the deploy triggers for staging and production, and the Worker each build channel talks to.
+- The ADR decides whether beta testers use production from the start.
+- Status stays **Proposed** until you explicitly choose. The agent does not mark it **Accepted**.
+- Step 29 does not start before that acceptance.
+- [docs/WORKFLOW.md](WORKFLOW.md) records the chosen triggers and channels.
+
+## 29 CI deploys Worker and migrations
+
+Implements the decision from step 28. GitHub Actions applies D1 migrations and deploys the Worker. Later steps add migrations, so this pipeline is in place before those steps.
+
+**Acceptance**
+
+- A GitHub Actions workflow runs `wrangler d1 migrations apply` and then `wrangler deploy` for each environment, following the step 28 triggers.
+- Migrations always run before the deploy.
+- The Cloudflare token lives in GitHub secrets. Production goes through a protected GitHub environment.
+- A dry-run or plan job runs on pull requests and does not deploy.
+- The workflow does not call Pixiv.
+
+## 30 Region owner edits
+
+Moving and resizing a region box after it is submitted. The author of a region can edit its placement, size, and original text until it has a translation. Moderators can always edit. This step replaces the follow-up "Resizing or moving a drawn box after it is submitted."
+
+**Acceptance**
+
+- Handles on the existing draw layer move and resize a region. The box is clamped to its image and stored as 0..1 coordinates for that page. A rectangle smaller than 8 px on a side is ignored.
+- The author of a region can edit its placement, size, and original text until the region has a non-deleted translation. After that, the author cannot edit.
+- A moderator can always edit a region's placement, size, and original text.
+- The Worker enforces the author rule with a conditional `UPDATE ... AND NOT EXISTS`, the same pattern as author delete. A missing or deleted region gets `404`. Anyone else gets `403 forbidden`. Empty or over-long original text gets `400`.
+- The Worker writes an `edit_region` row to `moderation_actions`. If the action CHECK constraint needs a new value for a box change, a migration rebuilds that table.
+- `TranslationProvider`, Mock, Remote, and the content-script messages gain the box-edit method. Mock updates the in-memory region.
+- Unit tests cover the Worker route, Mock and Remote, the message guard, and the author and moderator UI. Playwright covers moving or resizing a region on a fixture.
+- Disabled mode still does nothing.
+
+## 31 Reports and moderation page
+
+A signed-in user can flag a translation or request a change to a region's original text. Moderators review those reports on `moderation.html`.
+
+**Acceptance**
+
+- A signed-in user can flag a translation, with a reason, or request a change to a region's original text, with suggested text.
+- A new unlisted extension page, `moderation.html`, lists open reports. The popup links to it only for moderators. The Worker returns `403` to anyone else.
+- A moderator can resolve or dismiss a report, or apply a suggested edit.
+- Each report row links to the artwork and to the author's profile.
+- Each action writes a row to `moderation_actions`.
+- Time out, ban, and lift stay on the profile page.
+- Unit tests cover the Worker report routes, the moderator-only queue, and applying a suggested edit.
+
+## 32 Translation requests
+
+A signed-in user can ask for an artwork to be translated. The count feeds the Browse page in step 33.
+
+**Acceptance**
+
+- A signed-in user can toggle a request for an artwork to be translated, once per user per artwork.
+- The panel or Add-region area shows the request count.
+- A migration adds the table. Worker routes and `TranslationProvider` methods cover the toggle and the count. Mock stores requests locally.
+- A signed-out user is told to sign in from the popup.
+- Unit tests cover the toggle, a second toggle that clears the request, and the count.
+- Disabled mode still does nothing.
+
+## 33 Browse page
+
+A new unlisted extension page lists posts that have translations, posts sorted by request count, recent translations, and untranslated regions. Entries are text only.
+
+**Acceptance**
+
+- A new unlisted extension page, like `profile.html`, opens from the popup.
+- The page searches and filters posts that have translations, filtered by language. It sorts posts by request count. It shows a list of recent translations and a list of untranslated regions, which works as a queue for translators.
+- Lists are paginated on the Worker.
+- Entries are text only: the title, the artist name, an R-18 label when it applies, and a link to the artwork. There are no thumbnails, and nothing is re-hosted.
+- The content script saves the title, artist name, and R-18 status from the artwork page DOM when a region is added or a request is made. It makes no extra requests to Pixiv. A migration adds a `posts` table for that data. Posts created before this step show their id until someone opens them again.
+- [docs/PRIVACY.md](PRIVACY.md) and [docs/STORE.md](STORE.md) mention the saved post metadata.
+- Unit tests cover the Worker list routes and the saved post fields. Playwright covers the Browse page on the mock build.
+
+## 34 Translated tag on Pixiv listings
+
+On Pixiv pages that show artwork thumbnails, the content script marks each thumbnail that has a translation, placed like Pixiv's R-18 tag.
+
+**Acceptance**
+
+- On search, ranking, user works, the home feed, and related works, the content script adds a small "Translated" tag to each thumbnail that has a translation. The tag can list languages or highlight the user's own languages.
+- A batch endpoint takes up to N artwork ids and returns the ones with translations and their languages. The results are cached briefly, and pages that scroll in more thumbnails are batched together.
+- No new permission is needed, because the content script already matches `https://www.pixiv.net/*`.
+- Disabled mode draws nothing.
+- Playwright uses a saved listing-page fixture. Tests never touch live Pixiv.
+
+## 35 Public profiles and privacy
+
+Profiles become visible to everyone, within the user's privacy settings. Step 21 kept them visible only to that user and to moderators.
+
+**Acceptance**
+
+- Profiles are visible to everyone, within the user's privacy settings (for example, hide the profile, or hide the activity and works list).
+- Author names in panels link to the profile for every user.
+- The profile lists the user's translated works and offers shareable profile links.
+- Moderators still see everything.
+- [ADR 0008](adr/0008-roles-deletion-and-restrictions.md) gets an addendum.
+- Unit tests cover a hidden profile, a hidden works list, and a moderator still seeing a hidden profile.
+
+## 36 User badges and following
+
+Badges on the profile, and following other users and translators. The Browse page can filter to people the user follows.
+
+**Acceptance**
+
+- Badges are derived from counts and roles (for example the first translation, translation milestones, and moderator). Nobody awards a badge by hand.
+- A user can follow and unfollow other users and translators.
+- The profile shows following and follower counts, which respect privacy settings.
+- The Browse page gets a "From people I follow" filter.
+- A migration adds the follow table. Unit tests cover follow, unfollow, badge derivation, and the privacy of the counts.
+
+## 37 CI store upload
+
+A workflow uploads the beta packages. This step replaces the follow-up "Automated store upload from CI."
+
+**Acceptance**
+
+- A workflow uploads the beta zip to the Chrome Web Store API and signs the unlisted Firefox add-on with `web-ext sign`.
+- It is triggered according to the step 28 decision.
+- The credentials live in GitHub secrets.
+- [docs/STORE.md](STORE.md) is updated.
+
+## 38 Landing page
 
 A public site on GitHub Pages introduces the extension and hosts the privacy policy the stores will link to. This step also covers the public store launch. Icons come from step 23. The privacy policy and store copy come from step 24.
 
@@ -433,12 +585,10 @@ Not scheduled. Do not open a branch for these.
 - IP rate limiting on sign-up.
 - Changing username, email, or password from the popup.
 - OAuth sign-in, if a later step adds it. ADR 0004 leaves that option open and does not add the `identity` permission.
-- Editing a user's own submissions.
 - Edit history or a diff view for region text.
 - Server-side duplicate detection, beyond the client `duplicate` flag.
-- A moderation queue or review UI for flagged submissions.
+- Show the automatic client flags (`long_text`, `no_translation`, `duplicate`) on the step 31 moderation page.
 - Submission rate limiting on the Worker.
-- Resizing or moving a drawn box after it is submitted.
 - A UI for promoting moderators.
 - Restricting voting as well as submitting.
 - Appeals or notifying restricted users.
@@ -448,7 +598,7 @@ Not scheduled. Do not open a branch for these.
 - Vote fuzzing.
 - Moderators voiding votes.
 - Restoring (undeleting) soft-deleted items.
-- A viewer for the `moderation_actions` log.
+- A viewer for the `moderation_actions` log, on the step 31 moderation page.
 - Refreshing the session role without reopening the popup.
 - Region tags (`speech`, `thought`, `narration`, `onomatopoeia`, `sound_effect`, `sign`, `other`).
   - Changing a region tag after the region is created.
@@ -462,8 +612,16 @@ Not scheduled. Do not open a branch for these.
 - A dimmed toolbar icon while the extension is in Disabled mode.
 - A badge on the toolbar icon for development builds.
 - Store screenshots. The landing page may pick them up.
-- Automated store upload from CI.
 - A self-hosted Firefox update manifest for tester builds.
+- Migrate staging data to production so beta testers' work is kept. This depends on step 28. If that ADR points beta builds at production from the start, this item can be dropped.
+- Better Study mode for text split across several speech bubbles.
+- An option to show furigana on kanji.
+- Support for more than one original-text language.
+- Review the term "Region" in the UI and docs.
+- Tools for artists: an artist can request a translation, and an artist can opt their work out of the system.
+- Localizing the extension's own UI.
+- Notifications about translated works, such as requested artworks or new work from followed translators. Delivery and permissions get decided then.
+- Thumbnails on the Browse page. These need an ADR covering a `declarativeNetRequest` rule so `i.pximg.net` accepts the request, a saved thumbnail URL, R-18 thumbnails hidden by default, and Pixiv's terms.
 
 ## Open items
 

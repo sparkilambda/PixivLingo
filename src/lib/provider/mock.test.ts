@@ -584,4 +584,42 @@ describe('MockProvider', () => {
       valueOf(await custom.getTranslations('custom', 'custom-r1')),
     ).toEqual([{ ...customPost.candidates[0], myVote: null }]);
   });
+
+  it('stores a mock translation report and rejects a duplicate', async () => {
+    const mock = new MockProvider();
+    const created = await mock.createReport({
+      kind: 'translation',
+      candidateId: '111-c-en',
+      reason: 'wrong',
+    });
+    expect(created.ok).toBe(true);
+    if (created.ok) {
+      expect(created.value.id.length).toBeGreaterThan(0);
+    }
+    await expect(
+      mock.createReport({
+        kind: 'translation',
+        candidateId: '111-c-en',
+        reason: 'spam',
+      }),
+    ).resolves.toEqual({ ok: false, error: 'already_reported' });
+    await expect(mock.listReports()).resolves.toEqual({
+      ok: false,
+      error: 'unsupported',
+    });
+  });
+
+  it('stores a mock region-edit suggestion', async () => {
+    const mock = new MockProvider();
+    const created = await mock.createReport({
+      kind: 'region_edit',
+      regionId: '111-r1',
+      original: 'こんばんは',
+      box: { x: 0.2, y: 0.2, width: 0.2, height: 0.1 },
+    });
+    expect(created.ok).toBe(true);
+    if (created.ok) {
+      expect(created.value.id.length).toBeGreaterThan(0);
+    }
+  });
 });

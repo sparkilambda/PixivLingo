@@ -6,6 +6,11 @@ import type {
   ProfileErrorCode,
   RateErrorCode,
   RateResult,
+  ReportAction,
+  ReportDraft,
+  ReportErrorCode,
+  ReportPage,
+  ReportResult,
   RestrictionKind,
   Result,
   SubmitErrorCode,
@@ -16,6 +21,7 @@ import type {
   TranslationDraft,
   UserKnowledge,
   UserProfile,
+  ModerationLogPage,
 } from '../types';
 
 export type ReadResult<T> = Result<T, 'unavailable'>;
@@ -34,6 +40,17 @@ export type ProfileResponse = Result<UserProfile, ProfileErrorCode>;
 export type DisplayNameResponse =
   | { ok: true; value: DisplayNameResult }
   | { ok: false; error: DisplayNameErrorCode; until?: string };
+
+export type CreateReportResponse =
+  | { ok: true; value: ReportResult }
+  | { ok: false; error: ReportErrorCode; until?: string };
+
+export type ReportPageResponse = Result<ReportPage, ReportErrorCode>;
+
+export type ResolveReportResponse =
+  { ok: true } | { ok: false; error: ReportErrorCode };
+
+export type ModerationLogResponse = Result<ModerationLogPage, ReportErrorCode>;
 
 /**
  * Source of regions, translations, ratings, and knowledge.
@@ -63,5 +80,12 @@ export interface TranslationProvider {
   ): Promise<ModerationResponse>;
   getProfile(userId: string): Promise<ProfileResponse>;
   setDisplayName(name: string | null): Promise<DisplayNameResponse>;
+  createReport(draft: ReportDraft): Promise<CreateReportResponse>;
+  listReports(cursor?: string | null): Promise<ReportPageResponse>;
+  resolveReport(
+    reportId: string,
+    action: ReportAction,
+  ): Promise<ResolveReportResponse>;
+  listModerationLog(cursor?: string | null): Promise<ModerationLogResponse>;
   getKnowledge(): Promise<UserKnowledge>;
 }

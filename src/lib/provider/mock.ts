@@ -4,19 +4,23 @@ import { rankCandidates, wilsonLowerBound } from '../ranking';
 import { parseDisplayNameInput } from '../display-name';
 import {
   getMockDisplayName,
+  getMockReports,
   getMockSubmissions,
   getVotes,
   setMockDisplayName,
+  setMockReports,
   setMockSubmissions,
   setVotes,
+  type MockReport,
   type MockSubmissions,
   type Votes,
 } from '../storage';
-import { parseBoxInRange } from '../guards';
 import { MOCK_AUTHOR_ID } from '../permissions';
 import type {
   ProfileActivity,
   RegionChanges,
+  ReportAction,
+  ReportDraft,
   RestrictionKind,
   TextRegion,
   TranslationCandidate,
@@ -24,13 +28,22 @@ import type {
   TranslationPreview,
   UserKnowledge,
 } from '../types';
-import { PROFILE_ACTIVITY_LIMIT } from '../types';
+import {
+  PROFILE_ACTIVITY_LIMIT,
+  REPORT_NOTE_MAX,
+  REPORT_REASONS,
+} from '../types';
+import { oneOf, parseBoxInRange } from '../guards';
 import type {
+  CreateReportResponse,
   DisplayNameResponse,
+  ModerationLogResponse,
   ModerationResponse,
   ProfileResponse,
   RateResponse,
   ReadResult,
+  ReportPageResponse,
+  ResolveReportResponse,
   SubmitResponse,
   TranslationProvider,
 } from './types';
@@ -133,6 +146,33 @@ export function createStorageDisplayNameStore(): DisplayNameStore {
   };
 }
 
+export type ReportStore = {
+  load(): Promise<MockReport[]>;
+  save(value: MockReport[]): Promise<void>;
+};
+
+export function createMemoryReportStore(
+  initial: MockReport[] = [],
+): ReportStore {
+  let current = initial.map((report) => ({ ...report }));
+  return {
+    load() {
+      return Promise.resolve(current.map((report) => ({ ...report })));
+    },
+    save(value) {
+      current = value.map((report) => ({ ...report }));
+      return Promise.resolve();
+    },
+  };
+}
+
+export function createStorageReportStore(): ReportStore {
+  return {
+    load: getMockReports,
+    save: setMockReports,
+  };
+}
+
 function cloneRegion(region: TextRegion): TextRegion {
   return {
     ...region,
@@ -206,12 +246,14 @@ export class MockProvider implements TranslationProvider {
   private readonly store: SubmissionStore;
   private readonly votes: VoteStore;
   private readonly displayNames: DisplayNameStore;
+  private readonly reports: ReportStore;
 
   constructor(
     posts: readonly FixturePost[] | undefined = fixturePosts,
     store: SubmissionStore = createMemorySubmissionStore(),
     votes: VoteStore = createMemoryVoteStore(),
     displayNames: DisplayNameStore = createMemoryDisplayNameStore(),
+    reports: ReportStore = createMemoryReportStore(),
   ) {
     this.posts = new Map(
       (posts ?? fixturePosts).map((post) => [
@@ -226,6 +268,7 @@ export class MockProvider implements TranslationProvider {
     this.store = store;
     this.votes = votes;
     this.displayNames = displayNames;
+    this.reports = reports;
   }
 
   private async publicName(
@@ -598,7 +641,144 @@ export class MockProvider implements TranslationProvider {
     return { ok: true, value: { displayName: parsed.name } };
   }
 
+  async createReport(draft: ReportDraft): Promise<CreateReportResponse> {
+    const note = draft.note === undefined ? null : draft.note.trim() || null;
+    if (note && note.length > REPORT_NOTE_MAX) {
+      return { ok: false, error: 'invalid' };
+    }
+
+    if (draft.kind === 'translation') {
+      if (!oneOf(REPORT_REASONS, draft.reason)) {
+        return { ok: false, error: 'invalid' };
+      }
+      if (draft.reason === 'other' && !note) {
+        return { ok: false, error: 'invalid' };
+      }
+      const found = await this.findCandidate(draft.candidateId);
+      if (!found) {
+        return { ok: false, error: 'not_found' };
+      }
+      if (found.authorId === MOCK_AUTHOR_ID) {
+        return { ok: false, error: 'forbidden' };
+      }
+      return this.saveOpenReport({
+        kind: 'translation',
+        regionId: found.regionId,
+        candidateId: found.id,
+        reason: draft.reason,
+        note,
+        original: null,
+        box: null,
+      });
+    }
+
+    const region = await this.findRegion(draft.regionId);
+    if (!region) {
+      return { ok: false, error: 'not_found' };
+    }
+    const translations = await this.getTranslations(region.illustId, region.id);
+    const candidates = translations.ok ? translations.value : [];
+    if (region.authorId === MOCK_AUTHOR_ID && candidates.length === 0) {
+      return { ok: false, error: 'forbidden' };
+    }
+
+    const original =
+      draft.original === undefined ? undefined : draft.original.trim();
+    if (draft.original !== undefined && !original) {
+      return { ok: false, error: 'invalid' };
+    }
+    const box = draft.box === undefined ? null : parseBoxInRange(draft.box);
+    if (draft.box !== undefined && box === null) {
+      return { ok: false, error: 'invalid' };
+    }
+    if (original === undefined && box === null) {
+      return { ok: false, error: 'invalid' };
+    }
+
+    const textChanged = original !== undefined && original !== region.original;
+    const boxChanged =
+      box !== null &&
+      (box.x !== region.box.x ||
+        box.y !== region.box.y ||
+        box.width !== region.box.width ||
+        box.height !== region.box.height);
+    if (!textChanged && !boxChanged) {
+      return { ok: false, error: 'invalid' };
+    }
+
+    return this.saveOpenReport({
+      kind: 'region_edit',
+      regionId: region.id,
+      candidateId: null,
+      reason: null,
+      note,
+      original: textChanged ? (original ?? null) : null,
+      box: boxChanged && box !== null ? { ...box } : null,
+    });
+  }
+
+  listReports(cursor?: string | null): Promise<ReportPageResponse> {
+    void cursor;
+    return Promise.resolve({ ok: false, error: 'unsupported' });
+  }
+
+  resolveReport(
+    reportId: string,
+    action: ReportAction,
+  ): Promise<ResolveReportResponse> {
+    void reportId;
+    void action;
+    return Promise.resolve({ ok: false, error: 'unsupported' });
+  }
+
+  listModerationLog(cursor?: string | null): Promise<ModerationLogResponse> {
+    void cursor;
+    return Promise.resolve({ ok: false, error: 'unsupported' });
+  }
+
   getKnowledge(): Promise<UserKnowledge> {
     return Promise.resolve({ entries: [] });
+  }
+
+  private async findRegion(regionId: string): Promise<TextRegion | null> {
+    const stored = await this.store.load();
+    const storedRegion = stored.regions.find(
+      (region) => region.id === regionId,
+    );
+    if (storedRegion) {
+      return storedRegion;
+    }
+    for (const post of this.posts.values()) {
+      const region = post.regions.find((entry) => entry.id === regionId);
+      if (region) {
+        return region;
+      }
+    }
+    return null;
+  }
+
+  private async saveOpenReport(
+    draft: Omit<MockReport, 'id' | 'status' | 'createdAt'>,
+  ): Promise<CreateReportResponse> {
+    const stored = await this.reports.load();
+    const duplicate = stored.some(
+      (report) =>
+        report.status === 'open' &&
+        report.kind === draft.kind &&
+        report.regionId === draft.regionId &&
+        report.candidateId === draft.candidateId,
+    );
+    if (duplicate) {
+      return { ok: false, error: 'already_reported' };
+    }
+    const id = nextId('report-');
+    stored.push({
+      ...draft,
+      id,
+      status: 'open',
+      createdAt: new Date().toISOString(),
+    });
+    await this.reports.save(stored);
+    return { ok: true, value: { id } };
   }
 }

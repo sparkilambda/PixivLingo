@@ -7,14 +7,18 @@ import {
   isAuthSignInRequest,
   isAuthSignOutRequest,
   isAuthSignUpRequest,
+  isCreateReportRequest,
   isExtensionPageOnlyMessage,
   isExtensionPageSender,
   isEditRegionRequest,
   isGetProfileRequest,
   isGetRegionsRequest,
   isGetTranslationsRequest,
+  isListModerationLogRequest,
+  isListReportsRequest,
   isOpenProfileRequest,
   isRateRequest,
+  isResolveReportRequest,
   isSetDisplayNameRequest,
   isSubmitRequest,
 } from './messages';
@@ -217,6 +221,49 @@ describe('profile messages', () => {
     expect(isExtensionPageOnlyMessage({ type: 'authGetSession' })).toBe(true);
     expect(isExtensionPageOnlyMessage({ type: 'openProfile' })).toBe(false);
     expect(isExtensionPageOnlyMessage({ type: 'getRegions' })).toBe(false);
+    expect(isExtensionPageOnlyMessage({ type: 'listReports' })).toBe(true);
+    expect(isExtensionPageOnlyMessage({ type: 'resolveReport' })).toBe(true);
+    expect(isExtensionPageOnlyMessage({ type: 'listModerationLog' })).toBe(
+      true,
+    );
+    expect(isExtensionPageOnlyMessage({ type: 'createReport' })).toBe(false);
+  });
+
+  it('accepts createReport, listReports, resolveReport, and listModerationLog', () => {
+    expect(
+      isCreateReportRequest({
+        type: 'createReport',
+        draft: {
+          kind: 'translation',
+          candidateId: '111-c-en',
+          reason: 'wrong',
+        },
+      }),
+    ).toBe(true);
+    expect(
+      isCreateReportRequest({
+        type: 'createReport',
+        draft: { kind: 'region_edit', regionId: '111-r1' },
+      }),
+    ).toBe(false);
+    expect(isListReportsRequest({ type: 'listReports' })).toBe(true);
+    expect(
+      isResolveReportRequest({
+        type: 'resolveReport',
+        reportId: 'report-1',
+        action: 'dismiss',
+      }),
+    ).toBe(true);
+    expect(
+      isResolveReportRequest({
+        type: 'resolveReport',
+        reportId: 'report-1',
+        action: 'nope',
+      }),
+    ).toBe(false);
+    expect(isListModerationLogRequest({ type: 'listModerationLog' })).toBe(
+      true,
+    );
   });
 
   it('accepts setDisplayName with a string or null', () => {
@@ -445,6 +492,11 @@ describe('handleMessage', () => {
       restrictUser: () => Promise.resolve({ ok: false, error: 'unavailable' }),
       getProfile: () => Promise.resolve({ ok: false, error: 'unavailable' }),
       setDisplayName: () =>
+        Promise.resolve({ ok: false, error: 'unavailable' }),
+      createReport: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      listReports: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      resolveReport: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      listModerationLog: () =>
         Promise.resolve({ ok: false, error: 'unavailable' }),
       getKnowledge: () => Promise.resolve({ entries: [] }),
     };

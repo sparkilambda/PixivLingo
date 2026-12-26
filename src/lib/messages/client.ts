@@ -8,12 +8,16 @@ import {
   MODERATION_ERROR_CODES,
   PROFILE_ERROR_CODES,
   RATE_ERROR_CODES,
+  REPORT_ERROR_CODES,
   SUBMIT_ERROR_CODES,
   type DisplayNameErrorCode,
   type ModerationErrorCode,
   type ProfileErrorCode,
   type RateErrorCode,
   type RegionChanges,
+  type ReportAction,
+  type ReportDraft,
+  type ReportErrorCode,
   type RestrictionKind,
   type SubmitErrorCode,
   type TextRegion,
@@ -22,11 +26,14 @@ import {
   type TranslationPreview,
 } from '../types';
 import { parseUserProfile } from '../profile';
+import { parseModerationLogPage, parseReportPage } from '../reports';
 import type {
   AuthGetSessionRequest,
   AuthSignInRequest,
   AuthSignOutRequest,
   AuthSignUpRequest,
+  CreateReportRequest,
+  CreateReportResponse,
   DeleteCandidateRequest,
   DeleteRegionRequest,
   EditRegionRequest,
@@ -34,9 +41,15 @@ import type {
   GetProfileRequest,
   GetRegionsRequest,
   GetTranslationsRequest,
+  ListModerationLogRequest,
+  ListReportsRequest,
+  ModerationLogResponse,
   ModerationResponse,
   OpenProfileRequest,
   ProfileResponse,
+  ReportPageResponse,
+  ResolveReportRequest,
+  ResolveReportResponse,
   SetDisplayNameRequest,
   RateRequest,
   RateResponse,
@@ -475,6 +488,132 @@ export async function signOutAuth(): Promise<void> {
     } satisfies AuthSignOutRequest);
   } catch {
     // The popup still treats the user as signed out.
+  }
+}
+
+function isReportErrorCode(value: unknown): value is ReportErrorCode {
+  return oneOf(REPORT_ERROR_CODES, value);
+}
+
+function parseCreateReportResponse(value: unknown): CreateReportResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    const error = isReportErrorCode(value.error) ? value.error : 'unavailable';
+    if (error === 'restricted' && typeof value.until === 'string') {
+      return { ok: false, error, until: value.until };
+    }
+    return { ok: false, error };
+  }
+  if (!isRecord(value.value) || typeof value.value.id !== 'string') {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: { id: value.value.id } };
+}
+
+function parseReportPageResponse(value: unknown): ReportPageResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return {
+      ok: false,
+      error: isReportErrorCode(value.error) ? value.error : 'unavailable',
+    };
+  }
+  const page = parseReportPage(value.value);
+  if (!page) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: page };
+}
+
+function parseResolveReportResponse(value: unknown): ResolveReportResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return {
+      ok: false,
+      error: isReportErrorCode(value.error) ? value.error : 'unavailable',
+    };
+  }
+  return { ok: true };
+}
+
+function parseModerationLogResponse(value: unknown): ModerationLogResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return {
+      ok: false,
+      error: isReportErrorCode(value.error) ? value.error : 'unavailable',
+    };
+  }
+  const page = parseModerationLogPage(value.value);
+  if (!page) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: page };
+}
+
+export async function sendCreateReport(
+  draft: ReportDraft,
+): Promise<CreateReportResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'createReport',
+      draft,
+    } satisfies CreateReportRequest);
+    return parseCreateReportResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function requestReports(
+  cursor?: string | null,
+): Promise<ReportPageResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'listReports',
+      cursor,
+    } satisfies ListReportsRequest);
+    return parseReportPageResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function sendResolveReport(
+  reportId: string,
+  action: ReportAction,
+): Promise<ResolveReportResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'resolveReport',
+      reportId,
+      action,
+    } satisfies ResolveReportRequest);
+    return parseResolveReportResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function requestModerationLog(
+  cursor?: string | null,
+): Promise<ModerationLogResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'listModerationLog',
+      cursor,
+    } satisfies ListModerationLogRequest);
+    return parseModerationLogResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
   }
 }
 

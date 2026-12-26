@@ -8,10 +8,13 @@ import {
   MODERATION_FLAGS,
   RESTRICTION_KINDS,
   type ModerationFlag,
+  REPORT_ACTIONS,
   type RegionChanges,
+  type ReportDraft,
   type RestrictionKind,
   type TranslationDraft,
 } from '../types';
+import { parseReportDraft } from '../reports';
 import type {
   AuthGetSessionRequest,
   AuthSignInRequest,
@@ -20,11 +23,15 @@ import type {
   DeleteCandidateRequest,
   DeleteRegionRequest,
   EditRegionRequest,
+  CreateReportRequest,
   GetProfileRequest,
   GetRegionsRequest,
   GetTranslationsRequest,
+  ListModerationLogRequest,
+  ListReportsRequest,
   OpenProfileRequest,
   RateRequest,
+  ResolveReportRequest,
   RestrictUserRequest,
   SetDisplayNameRequest,
   SubmitRequest,
@@ -257,6 +264,56 @@ export function isGetProfileRequest(
   }
 
   return message.type === 'getProfile' && typeof message.userId === 'string';
+}
+
+function isReportDraft(value: unknown): value is ReportDraft {
+  return parseReportDraft(value) !== null;
+}
+
+function isOptionalCursor(value: unknown): boolean {
+  return value === undefined || value === null || typeof value === 'string';
+}
+
+export function isCreateReportRequest(
+  message: unknown,
+): message is CreateReportRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+  return message.type === 'createReport' && isReportDraft(message.draft);
+}
+
+export function isListReportsRequest(
+  message: unknown,
+): message is ListReportsRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+  return message.type === 'listReports' && isOptionalCursor(message.cursor);
+}
+
+export function isResolveReportRequest(
+  message: unknown,
+): message is ResolveReportRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+  return (
+    message.type === 'resolveReport' &&
+    typeof message.reportId === 'string' &&
+    oneOf(REPORT_ACTIONS, message.action)
+  );
+}
+
+export function isListModerationLogRequest(
+  message: unknown,
+): message is ListModerationLogRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+  return (
+    message.type === 'listModerationLog' && isOptionalCursor(message.cursor)
+  );
 }
 
 export function isOpenProfileRequest(

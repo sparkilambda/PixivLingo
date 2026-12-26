@@ -8,13 +8,17 @@ import {
   isAuthSignInRequest,
   isAuthSignOutRequest,
   isAuthSignUpRequest,
+  isCreateReportRequest,
   isDeleteCandidateRequest,
   isDeleteRegionRequest,
   isEditRegionRequest,
   isGetProfileRequest,
   isGetRegionsRequest,
   isGetTranslationsRequest,
+  isListModerationLogRequest,
+  isListReportsRequest,
   isRateRequest,
+  isResolveReportRequest,
   isRestrictUserRequest,
   isSetDisplayNameRequest,
   isSubmitRequest,
@@ -29,6 +33,9 @@ const EXTENSION_PAGE_MESSAGE_TYPES = new Set([
   'getProfile',
   'restrictUser',
   'setDisplayName',
+  'listReports',
+  'resolveReport',
+  'listModerationLog',
 ]);
 
 export function isExtensionPageOnlyMessage(message: unknown): boolean {
@@ -151,6 +158,22 @@ export async function handleMessage(
 
   if (isSetDisplayNameRequest(message)) {
     return provider.setDisplayName(message.displayName);
+  }
+
+  if (isCreateReportRequest(message)) {
+    return provider.createReport(message.draft);
+  }
+
+  if (isListReportsRequest(message)) {
+    return provider.listReports(message.cursor);
+  }
+
+  if (isResolveReportRequest(message)) {
+    return provider.resolveReport(message.reportId, message.action);
+  }
+
+  if (isListModerationLogRequest(message)) {
+    return provider.listModerationLog(message.cursor);
   }
 
   return undefined;

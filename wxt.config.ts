@@ -60,6 +60,12 @@ export default defineConfig({
   }),
   zip: {
     artifactTemplate: zipArtifactTemplate(buildEnv.beta),
+    excludeSources: [
+      'coverage/**',
+      'playwright-report/**',
+      'test-results/**',
+      'blob-report/**',
+    ],
   },
   hooks: {
     'build:before': () => {

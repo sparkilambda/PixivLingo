@@ -46,3 +46,7 @@ This record covers the write routes, the flag set and how it is stored, and the 
 ## Addendum (2026-12-22)
 
 Step 20 makes the Worker compute `no_translation` and `long_text` itself, using the 300-character limit from `src/lib/moderation.ts`. A region submit always stores `no_translation`. Either submit stores `long_text` when the trimmed text is longer than 300 characters. Those server flags are merged with the known flags the client sent. `duplicate` is still client-computed. GET routes still do not return flags.
+
+## Addendum (2026-12-26)
+
+Step 30 keeps the same region submit contract, and changes the drawing flow. **Add region** opens a draw layer that stays open after the first box. The box shows eight handles, and the original-text form appears next to it. Redrawing, moving, or resizing hides the form until the gesture ends. Submitting the original text still creates the region with `POST /v1/illusts/:illustId/regions`.

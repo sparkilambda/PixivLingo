@@ -17,6 +17,7 @@ async function fetchWorker(
 async function seed(): Promise<void> {
   await workerEnv.DB.batch([
     workerEnv.DB.prepare('DELETE FROM votes'),
+    workerEnv.DB.prepare('DELETE FROM reports'),
     workerEnv.DB.prepare('DELETE FROM candidates'),
     workerEnv.DB.prepare('DELETE FROM regions'),
     workerEnv.DB.prepare(

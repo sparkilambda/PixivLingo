@@ -190,6 +190,154 @@ export const PROFILE_ERROR_CODES = [
 
 export type ProfileErrorCode = (typeof PROFILE_ERROR_CODES)[number];
 
+export const REPORT_REASONS = [
+  'wrong',
+  'machine',
+  'offensive',
+  'spam',
+  'other',
+] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+export const REPORT_KINDS = ['translation', 'region_edit'] as const;
+export type ReportKind = (typeof REPORT_KINDS)[number];
+
+export const REPORT_ACTIONS = [
+  'resolve',
+  'dismiss',
+  'apply',
+  'delete_target',
+] as const;
+export type ReportAction = (typeof REPORT_ACTIONS)[number];
+
+export const REPORT_STATUSES = [
+  'open',
+  'resolved',
+  'dismissed',
+  'applied',
+] as const;
+export type ReportStatus = (typeof REPORT_STATUSES)[number];
+
+export const REPORT_PAGE_SIZE = 20;
+export const REPORT_RATE_LIMIT = 40;
+export const REPORT_NOTE_MAX = 500;
+export const MODERATION_LOG_PAGE_SIZE = 20;
+
+export type ReportPerson = {
+  id: string;
+  name: string;
+};
+
+export type TranslationReportDraft = {
+  kind: 'translation';
+  candidateId: string;
+  reason: ReportReason;
+  note?: string;
+};
+
+export type RegionEditReportDraft = {
+  kind: 'region_edit';
+  regionId: string;
+  original?: string;
+  box?: NormalizedBox;
+  note?: string;
+};
+
+export type ReportDraft = TranslationReportDraft | RegionEditReportDraft;
+
+export type ReportRegion = {
+  id: string;
+  illustId: string;
+  original: string;
+  box: NormalizedBox;
+  deleted: boolean;
+  author: ReportPerson | null;
+};
+
+export type ReportCandidate = {
+  id: string;
+  language: string;
+  text: string;
+  deleted: boolean;
+  author: ReportPerson;
+};
+
+export type Report = {
+  id: string;
+  kind: ReportKind;
+  reason: ReportReason | null;
+  note: string | null;
+  createdAt: string;
+  reporter: ReportPerson;
+  region: ReportRegion;
+  candidate: ReportCandidate | null;
+  suggestedText: string | null;
+  suggestedBox: NormalizedBox | null;
+};
+
+export type ReportPage = {
+  reports: Report[];
+  nextCursor: string | null;
+};
+
+export const MODERATION_ACTIONS = [
+  'delete_region',
+  'delete_candidate',
+  'timeout',
+  'ban',
+  'lift',
+  'edit_region',
+  'dismiss_report',
+  'resolve_report',
+  'apply_report',
+] as const;
+export type ModerationActionName = (typeof MODERATION_ACTIONS)[number];
+
+export const MODERATION_TARGETS = [
+  'region',
+  'candidate',
+  'user',
+  'report',
+] as const;
+export type ModerationTargetName = (typeof MODERATION_TARGETS)[number];
+
+export type ModerationLogEntry = {
+  id: string;
+  action: ModerationActionName;
+  targetType: ModerationTargetName;
+  targetId: string;
+  until: string | null;
+  createdAt: string;
+  actor: ReportPerson;
+  illustId: string | null;
+  reportKind: ReportKind | null;
+  targetName: string | null;
+};
+
+export type ModerationLogPage = {
+  entries: ModerationLogEntry[];
+  nextCursor: string | null;
+};
+
+export const REPORT_ERROR_CODES = [
+  'unauthorized',
+  'restricted',
+  'already_reported',
+  'rate_limited',
+  'not_found',
+  'invalid',
+  'report_closed',
+  'forbidden',
+  'unsupported',
+  'unavailable',
+] as const;
+
+export type ReportErrorCode = (typeof REPORT_ERROR_CODES)[number];
+
+export type ReportResult = {
+  id: string;
+};
+
 export type Result<T, E extends string = string> =
   { ok: true; value: T } | { ok: false; error: E };
 

@@ -14,6 +14,7 @@ import {
   liftRestriction,
   putRestriction,
 } from './moderation';
+import { createReport, listReports, resolveReport } from './reports';
 import { createRegion, createTranslation } from './submissions';
 import { clearVote, putVote } from './votes';
 
@@ -176,6 +177,31 @@ const ROUTES: Route[] = [
         return userId;
       }
       return getProfile(env, userId, signedIn(user));
+    },
+  },
+  {
+    method: 'POST',
+    pattern: /^\/v1\/reports$/,
+    auth: 'user',
+    handle: ({ request, env, user }) =>
+      createReport(request, env, signedIn(user)),
+  },
+  {
+    method: 'GET',
+    pattern: /^\/v1\/reports$/,
+    auth: 'moderator',
+    handle: ({ request, env }) => listReports(request, env),
+  },
+  {
+    method: 'POST',
+    pattern: /^\/v1\/reports\/([^/]+)\/resolution$/,
+    auth: 'moderator',
+    handle: ({ request, env, params, user }) => {
+      const reportId = requireParam(params[0]);
+      if (reportId instanceof Response) {
+        return reportId;
+      }
+      return resolveReport(request, env, reportId, signedIn(user));
     },
   },
   {

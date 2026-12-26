@@ -57,6 +57,20 @@ Use the `finish-step` skill:
 - Treat Pixiv's terms as a constraint on anything that copies, scrapes, or redistributes their content. Automated traffic to Pixiv is out of bounds.
 - Host access beyond `https://*.pixiv.net/*` and `https://i.pximg.net/*` needs an ADR.
 
+## 8. Deploy environments
+
+These triggers and channels are **proposed** in [ADR 0013](adr/0013-deploy-environments.md). They are not in force until that record is **Accepted**. Step 29 does not start before that acceptance.
+
+- Staging deploys on every push to `main`, after CI passes. A manual re-run is allowed from `main` only. Branches never deploy to staging.
+- Production deploys on a `v*` tag pushed on a commit that is on `main`. The tag must equal the `package.json` version. The deploy goes through a protected `production` GitHub environment that needs a reviewer.
+- Migrations always run before the Worker deploy.
+- Migrations stay backward compatible. Old extension versions keep calling the Worker, because store review and manual Firefox reinstalls lag behind. The previous Worker also runs briefly against the new schema. Destructive changes use expand, then contract.
+- D1 migrations only run forward. Recovery is a D1 Time Travel restore plus redeploying the previous Worker version. A Worker rollback does not change D1.
+- Dev builds (`pnpm dev`, `dev:mock`) talk to the local Worker or mock. They never talk to production. Pointing a dev build at staging by hand is allowed for a pre-release check.
+- Beta builds (`build:beta`, `zip:beta`) and public builds (`build`, `zip`, and the step 38 store launch) talk to the production Worker.
+- CI `vars.WXT_API_BASE_URL` stays the production origin.
+- Step 37 uploads store packages on the same `v*` tag, after the production Worker deploy succeeds.
+
 ## Status words
 
 | Status           | Meaning                                                         |

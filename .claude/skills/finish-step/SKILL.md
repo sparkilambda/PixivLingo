@@ -13,7 +13,7 @@ The agent never merges. After the validation guide, stop. Do not open the pull r
 
 ## Procedure
 
-1. Run, from step 01 onward: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm build:firefox`. If a script does not exist yet, say so. Do not skip a script that exists. Fix failures before continuing. `pnpm e2e` too when the step added or changed e2e coverage.
+1. Run, from step 01 onward: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm build:firefox`. If a script does not exist yet, say so. Do not skip a script that exists. Fix failures before continuing. `pnpm e2e` too when the step added or changed e2e coverage. Then check the branch diff for personal paths and personal data before writing the guide.
 2. Copy `docs/steps/TEMPLATE.md` to `docs/steps/NN-slug.md`. Fill every section. Chrome loads unpacked from `.output/chrome-mv3`. Firefox loads from `about:debugging` using `.output/firefox-mv2`, unless step 01 recorded a different Firefox output path. List real Pixiv URLs when the step touches the page. Write **Not applicable** only when that browser or URL genuinely cannot be exercised yet.
 3. Set this step's status in `docs/ROADMAP.md` to **Ready for review**. Do not mark it **Done**, and do not start the next step.
 4. Commit the guide and the roadmap update (`docs:`). Include the active harness's attribution trailer once, as required by `docs/WORKFLOW.md`.

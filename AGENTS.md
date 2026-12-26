@@ -81,6 +81,7 @@ A step is done only when all of these are true:
 - Merge, rebase onto `main`, or force-push.
 - Add host permissions beyond `https://*.pixiv.net/*`, `https://i.pximg.net/*`, and the Worker origin from `WXT_API_BASE_URL` without an ADR.
 - Commit secrets, `.env` files, or Pixiv session cookies.
+- Commit personal data or machine-specific paths. That includes real names, personal emails, tester emails, IP addresses, account or session ids, absolute paths such as `/home/<user>/`, `/Users/<user>/`, and `C:\Users\<user>\`, and SSH host aliases. The public GitHub handle in existing repository URLs and gecko ids is allowed.
 - Choose a database, cloud provider, or auth vendor without an explicit user decision (step 08).
 - Re-host or download Pixiv images into the repo. Overlays store normalized regions only.
 - Send CI or automated tests at live `pixiv.net`.

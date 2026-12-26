@@ -14,6 +14,7 @@ import {
   liftRestriction,
   putRestriction,
 } from './moderation';
+import { listModerationLog } from './moderation-log';
 import { createReport, listReports, resolveReport } from './reports';
 import { createRegion, createTranslation } from './submissions';
 import { clearVote, putVote } from './votes';
@@ -203,6 +204,12 @@ const ROUTES: Route[] = [
       }
       return resolveReport(request, env, reportId, signedIn(user));
     },
+  },
+  {
+    method: 'GET',
+    pattern: /^\/v1\/moderation\/actions$/,
+    auth: 'moderator',
+    handle: ({ request, env }) => listModerationLog(request, env),
   },
   {
     method: 'PUT',

@@ -1,7 +1,7 @@
 # Step 28: Deploy environments decision
 
 - Branch: `step/28-deploy-environments`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 
@@ -25,7 +25,7 @@
 3. Read [ADR 0012](../adr/0012-test-distribution.md). Confirm the Status block and the tester-Worker bullet both say the staging target is superseded by ADR 0013 (2026-12-26).
 4. Read [WORKFLOW.md](../WORKFLOW.md). Confirm section 8 lists the same triggers, channels, and migration rules, and that it no longer says they are proposed.
 5. Read [PRIVACY.md](../PRIVACY.md), [STORE.md](../STORE.md), [ARCHITECTURE.md](../ARCHITECTURE.md), and `.env.example`. Confirm they say tester builds talk to the production Worker.
-6. Read [ROADMAP.md](../ROADMAP.md). Confirm this step is **Ready for review**, links ADR 0013, records the 2026-12-26 acceptance, and that step 29 stays **Planned**. Confirm the staging-data follow-up is gone.
+6. Read [ROADMAP.md](../ROADMAP.md). Confirm this step is **Done**, links ADR 0013, records the 2026-12-26 acceptance, and that step 29 stays **Planned**. Confirm the staging-data follow-up is gone.
 7. Optional: `pnpm build`, load `.output/chrome-mv3` unpacked, and confirm the popup and artwork overlay still behave as in step 27. The manifest should still request only `storage` plus the Worker host when `WXT_API_BASE_URL` is set.
 
 ## Validate in Firefox
@@ -44,7 +44,7 @@ Not applicable. This step does not touch Pixiv.
 - ADR 0012 carries the supersede note.
 - WORKFLOW.md section 8 matches that choice.
 - Tester docs name the production Worker.
-- The roadmap row for step 28 is **Ready for review**. Step 29 stays **Planned**.
+- The roadmap row for step 28 is **Done**. Step 29 stays **Planned**.
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm build:firefox` exit 0.
 - The built extension is unchanged from step 27.
 - Staging is still deployed by hand. CI still does not deploy the Worker.

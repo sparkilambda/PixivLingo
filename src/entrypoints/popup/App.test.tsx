@@ -372,6 +372,67 @@ describe('App', () => {
     expect(create).toHaveBeenCalledWith({
       url: `${browser.runtime.getURL('')}profile.html?user=user-1`,
     });
+    expect(screen.queryByRole('button', { name: 'Moderation' })).toBeNull();
+  });
+
+  it('opens Moderation for a remote moderator', async () => {
+    await sessionItem.setValue({
+      token: 'session-token',
+      userId: 'user-mod',
+      username: 'mod',
+      email: 'mod@example.com',
+      expiresAt: '2027-01-19T00:00:00.000Z',
+      role: 'moderator',
+    });
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the popup awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation(() =>
+      Promise.resolve({
+        userId: 'user-mod',
+        username: 'mod',
+        email: 'mod@example.com',
+        expiresAt: '2027-01-19T00:00:00.000Z',
+        role: 'moderator',
+      }),
+    );
+    const create = vi.spyOn(browser.tabs, 'create');
+
+    render(<App source="remote" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Moderation' }));
+
+    expect(create).toHaveBeenCalledWith({
+      url: `${browser.runtime.getURL('')}moderation.html`,
+    });
+  });
+
+  it('hides Moderation from a mock moderator session', async () => {
+    await sessionItem.setValue({
+      token: 'session-token',
+      userId: 'user-mod',
+      username: 'mod',
+      email: 'mod@example.com',
+      expiresAt: '2027-01-19T00:00:00.000Z',
+      role: 'moderator',
+    });
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the popup awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation(() =>
+      Promise.resolve({
+        userId: 'user-mod',
+        username: 'mod',
+        email: 'mod@example.com',
+        expiresAt: '2027-01-19T00:00:00.000Z',
+        role: 'moderator',
+      }),
+    );
+
+    render(<App source="mock" />);
+    expect(
+      await screen.findByRole('button', { name: 'My profile' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Moderation' })).toBeNull();
   });
 
   it('creates an account from the sign-up form', async () => {

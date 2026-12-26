@@ -22,6 +22,8 @@ export function AccountSection({
   onSignUp,
   onSignOut,
   onOpenProfile,
+  onOpenModeration,
+  showModeration,
 }: {
   session: PublicSession | null;
   accountForm: AccountForm;
@@ -41,6 +43,8 @@ export function AccountSection({
   onSignUp: () => void;
   onSignOut: () => void;
   onOpenProfile: () => void;
+  onOpenModeration: () => void;
+  showModeration: boolean;
 }) {
   return (
     <fieldset className="mt-4">
@@ -55,6 +59,15 @@ export function AccountSection({
           >
             My profile
           </button>
+          {showModeration ? (
+            <button
+              type="button"
+              className="pl-button pl-button-secondary"
+              onClick={onOpenModeration}
+            >
+              Moderation
+            </button>
+          ) : null}
           <button
             type="button"
             className="pl-button pl-button-secondary"

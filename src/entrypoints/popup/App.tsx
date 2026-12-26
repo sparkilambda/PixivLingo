@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
+import { PROVIDER_SOURCE, type ProviderSource } from '../../lib/build-flags';
 import type { LanguageCode } from '../../lib/languages';
+import { canModerate } from '../../lib/permissions';
 import {
   getLanguages,
   getMode,
@@ -22,7 +24,11 @@ function PopupHeader() {
   );
 }
 
-export default function App() {
+export default function App({
+  source = PROVIDER_SOURCE,
+}: {
+  source?: ProviderSource;
+}) {
   const [mode, setMode] = useState<Mode | null>(null);
   const [languages, setLanguages] = useState<LanguageCode[] | null>(null);
   const account = useAccount();
@@ -99,6 +105,19 @@ export default function App() {
           }
           void browser.tabs.create({
             url: `${browser.runtime.getURL('')}profile.html?user=${encodeURIComponent(account.session.userId)}`,
+          });
+        }}
+        showModeration={
+          account.session !== null &&
+          canModerate({
+            userId: account.session.userId,
+            role: account.session.role,
+            source,
+          })
+        }
+        onOpenModeration={() => {
+          void browser.tabs.create({
+            url: `${browser.runtime.getURL('')}moderation.html`,
           });
         }}
       />

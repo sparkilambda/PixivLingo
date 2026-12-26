@@ -23,8 +23,15 @@ export function canModerate(viewer: Viewer): boolean {
   return viewer.role === 'moderator' && viewer.source === 'remote';
 }
 
-export function canEditRegion(viewer: Viewer): boolean {
-  return canModerate(viewer);
+export function canEditRegion(
+  region: Pick<TextRegion, 'authorId'>,
+  candidates: readonly TranslationCandidate[],
+  viewer: Viewer,
+): boolean {
+  if (canModerate(viewer)) {
+    return true;
+  }
+  return isOwnAuthor(region.authorId, viewer) && candidates.length === 0;
 }
 
 export function canDeleteCandidate(

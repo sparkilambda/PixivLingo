@@ -1,10 +1,21 @@
-import type { DrawnRegion } from './overlay/DrawLayer';
+import type { NormalizedBox } from '../lib/types';
+
+export type RegionEditorTarget =
+  { kind: 'new' } | { kind: 'edit'; regionId: string };
+
+export type RegionEditorDraft = {
+  pageIndex: number;
+  box: NormalizedBox;
+};
 
 export type OverlayInteraction =
   | { kind: 'idle' }
   | { kind: 'open'; regionId: string }
-  | { kind: 'drawing' }
-  | { kind: 'region-draft'; drawn: DrawnRegion }
+  | {
+      kind: 'region-editor';
+      target: RegionEditorTarget;
+      draft: RegionEditorDraft | null;
+    }
   | { kind: 'translation-draft'; regionId: string };
 
 export const IDLE_INTERACTION: OverlayInteraction = { kind: 'idle' };
@@ -17,20 +28,34 @@ export function openRegionId(interaction: OverlayInteraction): string | null {
 }
 
 export function isDrawing(interaction: OverlayInteraction): boolean {
-  return interaction.kind === 'drawing';
+  return interaction.kind === 'region-editor';
+}
+
+export function overlayEditor(interaction: OverlayInteraction): {
+  target: RegionEditorTarget;
+  draft: RegionEditorDraft | null;
+} | null {
+  if (interaction.kind !== 'region-editor') {
+    return null;
+  }
+  return { target: interaction.target, draft: interaction.draft };
 }
 
 export function overlayDraft(
   interaction: OverlayInteraction,
 ):
-  | { kind: 'region'; pageIndex: number; box: DrawnRegion['box'] }
+  | { kind: 'region'; pageIndex: number; box: NormalizedBox }
   | { kind: 'translation'; regionId: string }
   | null {
-  if (interaction.kind === 'region-draft') {
+  if (
+    interaction.kind === 'region-editor' &&
+    interaction.target.kind === 'new' &&
+    interaction.draft
+  ) {
     return {
       kind: 'region',
-      pageIndex: interaction.drawn.pageIndex,
-      box: interaction.drawn.box,
+      pageIndex: interaction.draft.pageIndex,
+      box: interaction.draft.box,
     };
   }
   if (interaction.kind === 'translation-draft') {

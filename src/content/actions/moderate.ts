@@ -1,3 +1,4 @@
+import type { RegionChanges } from '../../lib/types';
 import {
   sendDeleteCandidate,
   sendDeleteRegion,
@@ -66,7 +67,7 @@ export async function deleteRegion(
 export async function editRegion(
   store: StateStore,
   regionId: string,
-  original: string,
+  changes: RegionChanges,
 ): Promise<void> {
   const state = store.get();
   const illustId = state.currentIllustId;
@@ -74,8 +75,13 @@ export async function editRegion(
   if (!illustId) {
     return;
   }
-  store.set({ ...state, panelMessage: null });
-  const response = await sendEditRegion(illustId, regionId, original);
+  store.set({
+    ...state,
+    submitting: true,
+    submitError: null,
+    panelMessage: null,
+  });
+  const response = await sendEditRegion(illustId, regionId, changes);
   const current = store.get();
   if (!stillOnPage(current, illustId, page)) {
     return;
@@ -83,15 +89,24 @@ export async function editRegion(
   if (!response.ok) {
     store.set({
       ...current,
-      panelMessage: {
-        targetId: 'region',
-        tone: 'error',
-        text: moderationErrorMessage(response.error),
-      },
+      submitting: false,
+      submitError: moderationErrorMessage(response.error, 'edit'),
     });
     return;
   }
+  store.set({
+    ...current,
+    submitting: false,
+    submitError: null,
+  });
   await loadRegions(store, illustId);
+  if (!stillOnPage(store.get(), illustId, page)) {
+    return;
+  }
+  store.set({
+    ...store.get(),
+    interaction: { kind: 'open', regionId },
+  });
 }
 
 export async function deleteCandidate(

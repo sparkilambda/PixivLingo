@@ -34,6 +34,31 @@ export function parseNormalizedBox(value: unknown): NormalizedBox | null {
   };
 }
 
+/** A finite box with positive size that stays inside 0..1. */
+export function parseBoxInRange(value: unknown): NormalizedBox | null {
+  const box = parseNormalizedBox(value);
+  if (!box) {
+    return null;
+  }
+
+  const { x, y, width, height } = box;
+  if (
+    !Number.isFinite(x) ||
+    !Number.isFinite(y) ||
+    !Number.isFinite(width) ||
+    !Number.isFinite(height)
+  ) {
+    return null;
+  }
+  if (width <= 0 || height <= 0) {
+    return null;
+  }
+  if (x < 0 || y < 0 || x + width > 1 || y + height > 1) {
+    return null;
+  }
+  return box;
+}
+
 export function parseRole(value: unknown): Role {
   return oneOf(ROLES, value) ? value : 'user';
 }

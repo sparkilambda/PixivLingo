@@ -23,6 +23,20 @@ export type LaidOutRegion = {
 };
 
 export const BOX_TOLERANCE_PX = 0.5;
+export const MIN_DRAW_PX = 8;
+
+export const RESIZE_HANDLES = [
+  'n',
+  's',
+  'e',
+  'w',
+  'ne',
+  'nw',
+  'se',
+  'sw',
+] as const;
+
+export type ResizeHandle = (typeof RESIZE_HANDLES)[number];
 
 export function contentBox(rect: Rect, natural: Size, objectFit: string): Rect {
   if (
@@ -123,6 +137,142 @@ export function pixelsToRegion(rect: Rect, image: Rect): NormalizedBox {
   };
 }
 
+export function rectFromPoints(
+  startX: number,
+  startY: number,
+  endX: number,
+  endY: number,
+): Rect {
+  const x = Math.min(startX, endX);
+  const y = Math.min(startY, endY);
+  return {
+    x,
+    y,
+    width: Math.abs(endX - startX),
+    height: Math.abs(endY - startY),
+  };
+}
+
+export function clampRectToImage(rect: Rect, image: Rect): Rect {
+  const left = Math.max(rect.x, image.x);
+  const top = Math.max(rect.y, image.y);
+  const right = Math.min(rect.x + rect.width, image.x + image.width);
+  const bottom = Math.min(rect.y + rect.height, image.y + image.height);
+  return {
+    x: left,
+    y: top,
+    width: Math.max(0, right - left),
+    height: Math.max(0, bottom - top),
+  };
+}
+
+function clamp(value: number, min: number, max: number): number {
+  if (max < min) {
+    return min;
+  }
+  return Math.min(max, Math.max(min, value));
+}
+
+/** Move a box, keeping its size and staying inside the image. */
+export function moveRect(
+  rect: Rect,
+  dx: number,
+  dy: number,
+  image: Rect,
+): Rect {
+  const width = Math.min(rect.width, image.width);
+  const height = Math.min(rect.height, image.height);
+  return {
+    x: clamp(rect.x + dx, image.x, image.x + image.width - width),
+    y: clamp(rect.y + dy, image.y, image.y + image.height - height),
+    width,
+    height,
+  };
+}
+
+function handleMoves(
+  handle: ResizeHandle,
+  edge: 'n' | 's' | 'e' | 'w',
+): boolean {
+  return handle === edge || handle.includes(edge);
+}
+
+/** Resize a box from one handle, clamped to the image and a minimum size. */
+export function resizeRect(
+  rect: Rect,
+  handle: ResizeHandle,
+  dx: number,
+  dy: number,
+  image: Rect,
+  minPx = MIN_DRAW_PX,
+): Rect {
+  let left = rect.x;
+  let top = rect.y;
+  let right = rect.x + rect.width;
+  let bottom = rect.y + rect.height;
+
+  if (handleMoves(handle, 'w')) {
+    left += dx;
+  }
+  if (handleMoves(handle, 'e')) {
+    right += dx;
+  }
+  if (handleMoves(handle, 'n')) {
+    top += dy;
+  }
+  if (handleMoves(handle, 's')) {
+    bottom += dy;
+  }
+
+  left = clamp(left, image.x, image.x + image.width);
+  right = clamp(right, image.x, image.x + image.width);
+  top = clamp(top, image.y, image.y + image.height);
+  bottom = clamp(bottom, image.y, image.y + image.height);
+
+  if (right < left) {
+    [left, right] = [right, left];
+  }
+  if (bottom < top) {
+    [top, bottom] = [bottom, top];
+  }
+
+  if (right - left < minPx) {
+    if (handleMoves(handle, 'w')) {
+      left = right - minPx;
+    } else {
+      right = left + minPx;
+    }
+  }
+  if (bottom - top < minPx) {
+    if (handleMoves(handle, 'n')) {
+      top = bottom - minPx;
+    } else {
+      bottom = top + minPx;
+    }
+  }
+
+  left = clamp(left, image.x, image.x + image.width);
+  right = clamp(right, image.x, image.x + image.width);
+  top = clamp(top, image.y, image.y + image.height);
+  bottom = clamp(bottom, image.y, image.y + image.height);
+
+  return {
+    x: left,
+    y: top,
+    width: Math.max(0, right - left),
+    height: Math.max(0, bottom - top),
+  };
+}
+
+export function pointInRect(rect: Rect, x: number, y: number): boolean {
+  return (
+    x >= rect.x &&
+    x <= rect.x + rect.width &&
+    y >= rect.y &&
+    y <= rect.y + rect.height
+  );
+}
+
 /** The tracked page whose content box contains the point, if any. */
 export function pageAtPoint(
   tracked: readonly PageBox[],
@@ -139,13 +289,6 @@ export function pageAtPoint(
 }
 
 export const PANEL_VIEWPORT_PAD_PX = 8;
-
-function clamp(value: number, min: number, max: number): number {
-  if (max < min) {
-    return min;
-  }
-  return Math.min(max, Math.max(min, value));
-}
 
 /** Place a panel next to a region so it stays inside the viewport. */
 export function panelPosition(

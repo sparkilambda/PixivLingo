@@ -7,6 +7,7 @@ import type {
   DisplayNameErrorCode,
   ModerationErrorCode,
   ProfileErrorCode,
+  RegionChanges,
   RestrictionKind,
   SubmitResult,
   TextRegion,
@@ -375,13 +376,13 @@ export class RemoteProvider implements TranslationProvider {
   async editRegion(
     illustId: string,
     regionId: string,
-    original: string,
+    changes: RegionChanges,
   ): Promise<ModerationResponse> {
     void illustId;
     return this.moderate(
-      `/v1/regions/${encodeURIComponent(regionId)}/original`,
-      'PUT',
-      { original },
+      `/v1/regions/${encodeURIComponent(regionId)}`,
+      'PATCH',
+      changes,
     );
   }
 
@@ -497,7 +498,7 @@ export class RemoteProvider implements TranslationProvider {
 
   private async moderate(
     path: string,
-    method: 'PUT' | 'DELETE',
+    method: 'PUT' | 'PATCH' | 'DELETE',
     body?: unknown,
   ): Promise<ModerationResponse> {
     const token = await this.getToken();

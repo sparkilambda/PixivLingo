@@ -13,6 +13,7 @@ import {
   type ModerationErrorCode,
   type ProfileErrorCode,
   type RateErrorCode,
+  type RegionChanges,
   type RestrictionKind,
   type SubmitErrorCode,
   type TextRegion,
@@ -243,14 +244,14 @@ export async function sendDeleteRegion(
 export async function sendEditRegion(
   illustId: string,
   regionId: string,
-  original: string,
+  changes: RegionChanges,
 ): Promise<ModerationResponse> {
   try {
     const response: unknown = await browser.runtime.sendMessage({
       type: 'editRegion',
       illustId,
       regionId,
-      original,
+      changes,
     } satisfies EditRegionRequest);
     return parseModerationResponse(response);
   } catch {

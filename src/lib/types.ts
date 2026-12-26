@@ -91,6 +91,12 @@ export type CandidateDraft = {
 
 export type TranslationDraft = RegionDraft | CandidateDraft;
 
+/** Fields a region edit may change. At least one is required. */
+export type RegionChanges = {
+  original?: string;
+  box?: NormalizedBox;
+};
+
 export type SubmitResult = {
   regionId: string;
   candidateId?: string;

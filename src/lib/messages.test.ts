@@ -112,13 +112,21 @@ describe('isRateRequest', () => {
 });
 
 describe('isEditRegionRequest', () => {
-  it('accepts an editRegion message with ids and original text', () => {
+  it('accepts an editRegion message with ids and changes', () => {
     expect(
       isEditRegionRequest({
         type: 'editRegion',
         illustId: '111',
         regionId: '111-r1',
-        original: 'こんにちは',
+        changes: { original: 'こんにちは' },
+      }),
+    ).toBe(true);
+    expect(
+      isEditRegionRequest({
+        type: 'editRegion',
+        illustId: '111',
+        regionId: '111-r1',
+        changes: { box: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 } },
       }),
     ).toBe(true);
   });
@@ -130,6 +138,22 @@ describe('isEditRegionRequest', () => {
         type: 'editRegion',
         illustId: '111',
         regionId: '111-r1',
+      }),
+    ).toBe(false);
+    expect(
+      isEditRegionRequest({
+        type: 'editRegion',
+        illustId: '111',
+        regionId: '111-r1',
+        changes: {},
+      }),
+    ).toBe(false);
+    expect(
+      isEditRegionRequest({
+        type: 'editRegion',
+        illustId: '111',
+        regionId: '111-r1',
+        changes: { box: { x: 0.9, y: 0.1, width: 0.2, height: 0.1 } },
       }),
     ).toBe(false);
   });

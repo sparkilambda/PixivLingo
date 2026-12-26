@@ -1,8 +1,14 @@
-import { isRecord, oneOf, parseNormalizedBox } from '../guards';
+import {
+  isRecord,
+  oneOf,
+  parseBoxInRange,
+  parseNormalizedBox,
+} from '../guards';
 import {
   MODERATION_FLAGS,
   RESTRICTION_KINDS,
   type ModerationFlag,
+  type RegionChanges,
   type RestrictionKind,
   type TranslationDraft,
 } from '../types';
@@ -169,6 +175,25 @@ export function isDeleteRegionRequest(
   );
 }
 
+function isRegionChanges(value: unknown): value is RegionChanges {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  const hasOriginal = 'original' in value;
+  const hasBox = 'box' in value;
+  if (!hasOriginal && !hasBox) {
+    return false;
+  }
+  if (hasOriginal && typeof value.original !== 'string') {
+    return false;
+  }
+  if (hasBox && parseBoxInRange(value.box) === null) {
+    return false;
+  }
+  return true;
+}
+
 export function isEditRegionRequest(
   message: unknown,
 ): message is EditRegionRequest {
@@ -180,7 +205,7 @@ export function isEditRegionRequest(
     message.type === 'editRegion' &&
     typeof message.illustId === 'string' &&
     typeof message.regionId === 'string' &&
-    typeof message.original === 'string'
+    isRegionChanges(message.changes)
   );
 }
 

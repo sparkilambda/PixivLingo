@@ -7,14 +7,17 @@ import {
 } from '../../lib/storage';
 import { pickCandidate, pickPreview } from '../../lib/translation';
 import type { Viewer } from '../../lib/permissions';
-import type {
-  NormalizedBox,
-  TranslationCandidate,
-  TranslationPreview,
-} from '../../lib/types';
-import { regionToPixels, type PageBox, type Rect } from '../geometry';
+import type { TranslationCandidate, TranslationPreview } from '../../lib/types';
+import {
+  boxesDiffer,
+  regionToPixels,
+  type PageBox,
+  type Rect,
+} from '../geometry';
+import type { RegionEditorDraft, RegionEditorTarget } from '../interaction';
 import { AddRegionButton } from './AddRegionButton';
 import { DrawLayer, type DrawnRegion } from './DrawLayer';
+import { RegionEditorForm } from './RegionEditorForm';
 import { RegionHotspot } from './RegionHotspot';
 import { StudyPanel } from './StudyPanel';
 import { SubmitForm, type SubmitFormValues } from './SubmitForm';
@@ -31,16 +34,15 @@ export type OverlayRegion = {
   previews?: TranslationPreview[];
 };
 
-export type OverlayDraft =
-  | {
-      kind: 'region';
-      pageIndex: number;
-      box: NormalizedBox;
-    }
-  | {
-      kind: 'translation';
-      regionId: string;
-    };
+export type OverlayDraft = {
+  kind: 'translation';
+  regionId: string;
+};
+
+export type OverlayEditor = {
+  target: RegionEditorTarget;
+  draft: RegionEditorDraft | null;
+};
 
 export type OverlayProps = {
   regions: OverlayRegion[];
@@ -53,6 +55,7 @@ export type OverlayProps = {
   openRegionId?: string | null;
   pages?: readonly PageBox[];
   drawing?: boolean;
+  editor?: OverlayEditor | null;
   draft?: OverlayDraft | null;
   submitError?: string | null;
   submitting?: boolean;
@@ -62,13 +65,14 @@ export type OverlayProps = {
   onClose?: () => void;
   onVote?: (candidateId: string, value: VoteValue | null) => void;
   onStartDraw?: () => void;
-  onDrawn?: (drawn: DrawnRegion) => void;
+  onEditorChange?: (drawn: DrawnRegion) => void;
   onCancelDraw?: () => void;
   onAddTranslation?: (regionId: string) => void;
   onCancelSubmit?: () => void;
   onSubmit?: (values: SubmitFormValues) => void;
+  onSaveEdit?: (original: string) => void;
   onDeleteRegion?: (regionId: string) => void;
-  onEditRegion?: (regionId: string, original: string) => void;
+  onEditRegion?: (regionId: string) => void;
   onDeleteCandidate?: (candidateId: string) => void;
   onOpenProfile?: (userId: string) => void;
 };
@@ -84,6 +88,7 @@ export function Overlay({
   openRegionId = null,
   pages = [],
   drawing = false,
+  editor = null,
   draft = null,
   submitError = null,
   submitting = false,
@@ -93,18 +98,21 @@ export function Overlay({
   onClose,
   onVote,
   onStartDraw,
-  onDrawn,
+  onEditorChange,
   onCancelDraw,
   onAddTranslation,
   onCancelSubmit,
   onSubmit,
+  onSaveEdit,
   onDeleteRegion,
   onEditRegion,
   onDeleteCandidate,
   onOpenProfile,
 }: OverlayProps) {
   const layerRef = useRef<HTMLDivElement>(null);
+  const [layerNode, setLayerNode] = useState<HTMLDivElement | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [gestureActive, setGestureActive] = useState(false);
   const previousOpenId = useRef<string | null>(openRegionId);
   const translationUi = ui === 'translation';
   const studyUi = ui === 'study';
@@ -113,6 +121,7 @@ export function Overlay({
   const onCloseRef = useRef(onClose);
   const onCancelDrawRef = useRef(onCancelDraw);
   const onCancelSubmitRef = useRef(onCancelSubmit);
+  const editorOpen = drawing || editor !== null;
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -134,18 +143,22 @@ export function Overlay({
     ? translations[openRegionId]
     : undefined;
   const addingTranslation = draft?.kind === 'translation';
-  const addingRegion = draft?.kind === 'region';
-  const pendingPage =
-    draft?.kind === 'region'
-      ? pages.find((page) => page.pageIndex === draft.pageIndex)
-      : undefined;
-  const pendingBox =
-    draft?.kind === 'region' && pendingPage
-      ? regionToPixels(draft.box, pendingPage.box)
+  const editorPage =
+    editor?.draft === null || editor?.draft === undefined
+      ? undefined
+      : pages.find((page) => page.pageIndex === editor.draft?.pageIndex);
+  const editorBox =
+    editor?.draft && editorPage
+      ? regionToPixels(editor.draft.box, editorPage.box)
       : null;
+  const editTarget = editor?.target.kind === 'edit' ? editor.target : null;
+  const editedRegion = editTarget
+    ? regions.find((region) => region.id === editTarget.regionId)
+    : undefined;
+  const hiddenRegionId = editTarget?.regionId ?? null;
 
   useEffect(() => {
-    if (!openRegionId && !draft && !drawing) {
+    if (!openRegionId && !draft && !editorOpen) {
       return;
     }
 
@@ -153,7 +166,7 @@ export function Overlay({
       if (event.key !== 'Escape') {
         return;
       }
-      if (drawing) {
+      if (editorOpen) {
         onCancelDrawRef.current?.();
         return;
       }
@@ -165,7 +178,7 @@ export function Overlay({
     };
 
     const onPointerDown = (event: PointerEvent) => {
-      if (drawing) {
+      if (editorOpen) {
         return;
       }
       const path = event.composedPath();
@@ -188,12 +201,12 @@ export function Overlay({
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [openRegionId, draft, drawing]);
+  }, [openRegionId, draft, editorOpen]);
 
   useEffect(() => {
     const lastOpenId = previousOpenId.current;
     previousOpenId.current = openRegionId;
-    if (openRegionId || draft || drawing || !lastOpenId) {
+    if (openRegionId || draft || editorOpen || !lastOpenId) {
       return;
     }
     const region = layerRef.current?.querySelector(
@@ -202,17 +215,17 @@ export function Overlay({
     if (region instanceof HTMLElement) {
       region.focus();
     }
-  }, [openRegionId, draft, drawing]);
+  }, [openRegionId, draft, editorOpen]);
 
   const hoverRegion = useCallback(
     (regionId: string | null) => {
-      if (!translationUi || drawing) {
+      if (!translationUi || editorOpen) {
         return;
       }
       setHoveredId(regionId);
       onHover?.(regionId);
     },
-    [translationUi, drawing, onHover],
+    [translationUi, editorOpen, onHover],
   );
 
   const openRegion = useCallback(
@@ -224,26 +237,31 @@ export function Overlay({
 
   return (
     <div
-      ref={layerRef}
+      ref={(node) => {
+        layerRef.current = node;
+        setLayerNode((current) => (current === node ? current : node));
+      }}
       className="pixiv-lingo-layer"
-      data-drawing={drawing ? 'true' : 'false'}
+      data-drawing={editorOpen ? 'true' : 'false'}
     >
-      {regions.map((region) => (
-        <RegionHotspot
-          key={region.id}
-          region={region}
-          interactive={interactive}
-          drawing={drawing}
-          outlined={interactive}
-          onHover={hoverRegion}
-          onOpen={openRegion}
-        />
-      ))}
+      {regions.map((region) =>
+        region.id === hiddenRegionId ? null : (
+          <RegionHotspot
+            key={region.id}
+            region={region}
+            interactive={interactive}
+            drawing={editorOpen}
+            outlined={interactive}
+            onHover={hoverRegion}
+            onOpen={openRegion}
+          />
+        ),
+      )}
       {translationUi &&
       hovered &&
       hoveredText !== undefined &&
       openRegionId !== hovered.id &&
-      !drawing &&
+      !editorOpen &&
       !draft ? (
         <Tooltip
           box={hovered.box}
@@ -286,8 +304,8 @@ export function Overlay({
           }
           onEditRegion={
             onEditRegion
-              ? (original) => {
-                  onEditRegion(opened.id, original);
+              ? () => {
+                  onEditRegion(opened.id);
                 }
               : undefined
           }
@@ -316,30 +334,6 @@ export function Overlay({
           }
         />
       ) : null}
-      {pendingBox ? (
-        <div
-          className="pixiv-lingo-region is-pending pixiv-lingo-pending-region"
-          data-pending-region="true"
-          style={{
-            left: pendingBox.x,
-            top: pendingBox.y,
-            width: pendingBox.width,
-            height: pendingBox.height,
-          }}
-        />
-      ) : null}
-      {addingRegion && pendingBox && onSubmit && onCancelSubmit ? (
-        <SubmitForm
-          kind="region"
-          box={pendingBox}
-          defaultLanguage={defaultLanguage}
-          preferredLanguages={languages}
-          error={submitError}
-          submitting={submitting}
-          onSubmit={onSubmit}
-          onCancel={onCancelSubmit}
-        />
-      ) : null}
       {addingTranslation && opened && onSubmit && onCancelSubmit ? (
         <SubmitForm
           kind="translation"
@@ -354,13 +348,49 @@ export function Overlay({
       ) : null}
       {interactive && pages.length > 0 && onStartDraw && onCancelDraw ? (
         <AddRegionButton
-          drawing={drawing}
+          drawing={editorOpen}
           onStart={onStartDraw}
           onCancel={onCancelDraw}
         />
       ) : null}
-      {drawing && onDrawn ? (
-        <DrawLayer pages={pages} onDrawn={onDrawn} />
+      {editorOpen && onEditorChange ? (
+        <DrawLayer
+          pages={pages}
+          lockedPageIndex={
+            editor?.target.kind === 'edit' ? editor.draft?.pageIndex : undefined
+          }
+          box={editor?.draft ?? null}
+          onChange={onEditorChange}
+          onGestureChange={setGestureActive}
+          handleRoot={layerNode}
+        />
+      ) : null}
+      {editor?.draft && editorBox && onCancelDraw ? (
+        <RegionEditorForm
+          box={editorBox}
+          mode={editor.target.kind === 'edit' ? 'edit' : 'new'}
+          initialOriginal={editedRegion?.original ?? ''}
+          changed={
+            editor.target.kind === 'edit' && editedRegion
+              ? boxesDiffer(editorBox, editedRegion.box)
+              : true
+          }
+          hidden={gestureActive}
+          error={submitError}
+          submitting={submitting}
+          onSubmit={(original) => {
+            if (editor.target.kind === 'edit') {
+              onSaveEdit?.(original);
+              return;
+            }
+            onSubmit?.({
+              original,
+              language: defaultLanguage,
+              text: '',
+            });
+          }}
+          onCancel={onCancelDraw}
+        />
       ) : null}
     </div>
   );

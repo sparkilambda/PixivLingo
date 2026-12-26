@@ -10,6 +10,7 @@ import {
   type Mode,
 } from '../lib/storage';
 import { sendOpenProfile } from '../lib/messages/client';
+import type { RegionChanges } from '../lib/types';
 import { deleteCandidate, deleteRegion, editRegion } from './actions/moderate';
 import { loadRegions, loadTranslations, type StateStore } from './actions/load';
 import { submitDraft } from './actions/submit';
@@ -96,21 +97,36 @@ export async function startController(
     onStartDraw: () => {
       store.set({
         ...state,
-        interaction: { kind: 'drawing' },
+        interaction: {
+          kind: 'region-editor',
+          target: { kind: 'new' },
+          draft: null,
+        },
         submitError: null,
       });
     },
-    onDrawn: (next) => {
+    onEditorChange: (next) => {
+      if (state.interaction.kind !== 'region-editor') {
+        return;
+      }
       store.set({
         ...state,
-        interaction: { kind: 'region-draft', drawn: next },
+        interaction: {
+          ...state.interaction,
+          draft: { pageIndex: next.pageIndex, box: next.box },
+        },
         submitError: null,
       });
     },
     onCancelDraw: () => {
+      const interaction = state.interaction;
       store.set({
         ...state,
-        interaction: { kind: 'idle' },
+        interaction:
+          interaction.kind === 'region-editor' &&
+          interaction.target.kind === 'edit'
+            ? { kind: 'open', regionId: interaction.target.regionId }
+            : { kind: 'idle' },
         submitError: null,
       });
     },
@@ -135,11 +151,59 @@ export async function startController(
     onSubmit: (values) => {
       void submitDraft(store, values);
     },
+    onSaveEdit: (original) => {
+      const interaction = state.interaction;
+      if (interaction.kind !== 'region-editor' || !interaction.draft) {
+        return;
+      }
+      const target = interaction.target;
+      if (target.kind !== 'edit') {
+        return;
+      }
+      const region = state.regions.find(
+        (entry) => entry.id === target.regionId,
+      );
+      if (!region) {
+        return;
+      }
+      const changes: RegionChanges = {};
+      if (original !== region.original) {
+        changes.original = original;
+      }
+      if (
+        interaction.draft.box.x !== region.box.x ||
+        interaction.draft.box.y !== region.box.y ||
+        interaction.draft.box.width !== region.box.width ||
+        interaction.draft.box.height !== region.box.height
+      ) {
+        changes.box = interaction.draft.box;
+      }
+      if (changes.original === undefined && changes.box === undefined) {
+        return;
+      }
+      void editRegion(store, target.regionId, changes);
+    },
     onDeleteRegion: (regionId) => {
       void deleteRegion(store, regionId);
     },
-    onEditRegion: (regionId, original) => {
-      void editRegion(store, regionId, original);
+    onEditRegion: (regionId) => {
+      const region = state.regions.find((entry) => entry.id === regionId);
+      if (!region) {
+        return;
+      }
+      store.set({
+        ...state,
+        interaction: {
+          kind: 'region-editor',
+          target: { kind: 'edit', regionId },
+          draft: { pageIndex: region.pageIndex, box: region.box },
+        },
+        submitError: null,
+        panelMessage: null,
+      });
+      if (state.currentIllustId && state.translations[regionId] === undefined) {
+        void loadTranslations(store, state.currentIllustId, regionId);
+      }
     },
     onDeleteCandidate: (candidateId) => {
       void deleteCandidate(store, candidateId);

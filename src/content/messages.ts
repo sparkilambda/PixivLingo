@@ -30,7 +30,10 @@ export function submitErrorMessage(
   return 'Could not submit. Try again.';
 }
 
-export function moderationErrorMessage(code: ModerationErrorCode): string {
+export function moderationErrorMessage(
+  code: ModerationErrorCode,
+  action: 'delete' | 'edit' = 'delete',
+): string {
   if (code === 'unauthorized') {
     return 'Sign in from the PixivLingo popup to do that.';
   }
@@ -38,10 +41,14 @@ export function moderationErrorMessage(code: ModerationErrorCode): string {
     return 'You cannot do that.';
   }
   if (code === 'has_translations') {
-    return 'Delete the translations on this region first.';
+    return action === 'edit'
+      ? 'This region has a translation now, so only a moderator can change it.'
+      : 'Delete the translations on this region first.';
   }
   if (code === 'invalid') {
-    return 'The original text is invalid.';
+    return action === 'edit'
+      ? 'The region change is invalid.'
+      : 'The original text is invalid.';
   }
   return 'Could not complete that action. Try again.';
 }

@@ -112,13 +112,15 @@ test('translation panel widens for a long original', async ({
   await drawOnArtwork(pixiv);
   const form = pixiv.getByRole('form', { name: 'Add region' });
   await expect(form).toBeVisible();
-  await form
-    .getByLabel('Original text')
-    .fill('これはとても長い原文でパネルが広がることを確認するための文章です');
+  await form.getByLabel('Original text').fill('短い原文');
   await form.getByRole('button', { name: 'Submit' }).click();
 
   const region = pixiv.locator('[data-region-id^="mock-r-"]');
   await expect(region).toHaveCount(1);
+  const firstRegionId = await region.getAttribute('data-region-id');
+  if (!firstRegionId) {
+    throw new Error('missing first region id');
+  }
   await region.click();
   const details = pixiv.getByRole('dialog', { name: 'Translation details' });
   await expect(details).toBeVisible();
@@ -132,7 +134,6 @@ test('translation panel widens for a long original', async ({
   if (!panelBox || !originalBox || !closeBox) {
     throw new Error('missing panel geometry');
   }
-  expect(panelBox.width).toBeGreaterThan(280);
   expect(panelBox.width).toBeLessThanOrEqual(420);
   expect(Math.abs(closeBox.y - originalBox.y)).toBeLessThan(8);
 
@@ -145,9 +146,12 @@ test('translation panel widens for a long original', async ({
     .fill(
       'これはとても長い原文でパネルが広がることを確認するための文章ですこれはとても長い原文でパネルが広がることを確認するための文章ですこれはとても長い原文です',
     );
+  await expect(longForm.getByRole('button', { name: 'Submit' })).toBeVisible();
   await longForm.getByRole('button', { name: 'Submit' }).click();
-  const longRegion = pixiv.locator('[data-region-id^="mock-r-"]').nth(1);
   await expect(pixiv.locator('[data-region-id^="mock-r-"]')).toHaveCount(2);
+  const longRegion = pixiv.locator(
+    `[data-region-id^="mock-r-"]:not([data-region-id="${firstRegionId}"])`,
+  );
   await longRegion.click();
   const longDetails = pixiv.getByRole('dialog', {
     name: 'Translation details',
@@ -160,6 +164,7 @@ test('translation panel widens for a long original', async ({
   if (!longPanelBox || !longOriginalBox) {
     throw new Error('missing long panel geometry');
   }
+  expect(longPanelBox.width).toBeGreaterThan(280);
   expect(longPanelBox.width).toBeLessThanOrEqual(420);
   expect(longOriginalBox.height).toBeGreaterThan(originalBox.height);
 });
@@ -275,6 +280,129 @@ test('adds a translation to an existing region in Study mode', async ({
   await expect(
     pixiv.getByRole('dialog', { name: 'Translation details' }),
   ).toContainText('Howdy');
+});
+
+test('redraws and resizes a new region before submit', async ({
+  context,
+  extensionId,
+}) => {
+  await routePixivFixtures(context, {
+    '/en/artworks/111': singleHtml,
+  });
+  await setMode(context, extensionId, 'Translation');
+
+  const pixiv = await context.newPage();
+  await pixiv.goto('https://www.pixiv.net/en/artworks/111');
+  await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
+
+  await drawOnArtwork(pixiv);
+  const form = pixiv.getByRole('form', { name: 'Add region' });
+  await expect(form).toBeVisible();
+  await expect(pixiv.getByTestId('handle-se')).toBeVisible();
+  await form.getByLabel('Original text').fill('あい');
+
+  const image = pixiv.locator('img[alt="Artwork page 0"]');
+  const box = await image.boundingBox();
+  if (!box) {
+    throw new Error('missing artwork image');
+  }
+
+  await pixiv.mouse.move(box.x + 50, box.y + 230);
+  await pixiv.mouse.down();
+  await expect(form).toBeHidden();
+  await pixiv.mouse.move(box.x + 190, box.y + 300);
+  await pixiv.mouse.up();
+  await expect(form).toBeVisible();
+  await expect(form.getByLabel('Original text')).toHaveValue('あい');
+
+  const handle = pixiv.getByTestId('handle-se');
+  const handleBox = await handle.boundingBox();
+  if (!handleBox) {
+    throw new Error('missing resize handle');
+  }
+  await pixiv.mouse.move(
+    handleBox.x + handleBox.width / 2,
+    handleBox.y + handleBox.height / 2,
+  );
+  await pixiv.mouse.down();
+  await expect(form).toBeHidden();
+  await pixiv.mouse.move(
+    handleBox.x + handleBox.width / 2 + 20,
+    handleBox.y + handleBox.height / 2 + 16,
+  );
+  await pixiv.mouse.up();
+  await expect(form).toBeVisible();
+
+  const editorBox = await pixiv.getByTestId('editor-box').boundingBox();
+  await form.getByRole('button', { name: 'Submit' }).click();
+  await expect(pixiv.getByTestId('handle-se')).toHaveCount(0);
+  const region = pixiv.locator('[data-region-id^="mock-r-"]');
+  await expect(region).toHaveCount(1);
+  const regionBox = await region.boundingBox();
+  if (!editorBox || !regionBox) {
+    throw new Error('missing region geometry');
+  }
+  expect(Math.abs(regionBox.x - editorBox.x)).toBeLessThan(3);
+  expect(Math.abs(regionBox.width - editorBox.width)).toBeLessThan(3);
+});
+
+test('edits an own mock region and restores it on Escape', async ({
+  context,
+  extensionId,
+}) => {
+  await routePixivFixtures(context, {
+    '/en/artworks/111': singleHtml,
+  });
+  await setMode(context, extensionId, 'Translation');
+
+  const pixiv = await context.newPage();
+  await pixiv.goto('https://www.pixiv.net/en/artworks/111');
+  await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
+
+  await drawOnArtwork(pixiv);
+  const createForm = pixiv.getByRole('form', { name: 'Add region' });
+  await createForm.getByLabel('Original text').fill('自分');
+  await createForm.getByRole('button', { name: 'Submit' }).click();
+
+  const region = pixiv.locator('[data-region-id^="mock-r-"]');
+  await expect(region).toHaveCount(1);
+  const before = await region.boundingBox();
+  await region.click();
+  const details = pixiv.getByRole('dialog', { name: 'Translation details' });
+  await details.getByRole('button', { name: 'Edit' }).click();
+
+  const editForm = pixiv.getByRole('form', { name: 'Edit region' });
+  await expect(editForm).toBeVisible();
+  await expect(editForm.getByLabel('Original text')).toHaveValue('自分');
+  const editorBox = pixiv.getByTestId('editor-box');
+  const start = await editorBox.boundingBox();
+  if (!start) {
+    throw new Error('missing editor box');
+  }
+  await pixiv.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await pixiv.mouse.down();
+  await pixiv.mouse.move(
+    start.x + start.width / 2 + 18,
+    start.y + start.height / 2 + 12,
+  );
+  await pixiv.mouse.up();
+  await editForm.getByLabel('Original text').fill('直した');
+  await editForm.getByRole('button', { name: 'Save' }).click();
+
+  await expect(details).toBeVisible();
+  await expect(details.locator('.pixiv-lingo-original')).toHaveText('直した');
+  const after = await region.boundingBox();
+  if (!before || !after) {
+    throw new Error('missing region geometry');
+  }
+  expect(after.x).toBeGreaterThan(before.x + 8);
+
+  await details.getByRole('button', { name: 'Edit' }).click();
+  const cancelForm = pixiv.getByRole('form', { name: 'Edit region' });
+  await cancelForm.getByLabel('Original text').fill('やめる');
+  await pixiv.keyboard.press('Escape');
+  await expect(details).toBeVisible();
+  await expect(details.locator('.pixiv-lingo-original')).toHaveText('直した');
 });
 
 test('Study Show answer keeps line breaks in a submitted translation', async ({

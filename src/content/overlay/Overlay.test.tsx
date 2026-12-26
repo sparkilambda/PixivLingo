@@ -480,7 +480,7 @@ describe('Overlay', () => {
         pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
         onStartDraw={() => undefined}
         onCancelDraw={() => undefined}
-        onDrawn={() => undefined}
+        onEditorChange={() => undefined}
       />,
     );
 
@@ -496,13 +496,17 @@ describe('Overlay', () => {
         ui="translation"
         languages={['en']}
         pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
-        draft={{
-          kind: 'region',
-          pageIndex: 0,
-          box: { x: 0.05, y: 0.05, width: 0.2, height: 0.1 },
+        drawing
+        editor={{
+          target: { kind: 'new' },
+          draft: {
+            pageIndex: 0,
+            box: { x: 0.05, y: 0.05, width: 0.2, height: 0.1 },
+          },
         }}
         onSubmit={onSubmit}
-        onCancelSubmit={() => undefined}
+        onEditorChange={() => undefined}
+        onCancelDraw={() => undefined}
       />,
     );
 
@@ -531,13 +535,17 @@ describe('Overlay', () => {
         ui="translation"
         languages={['en']}
         pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
-        draft={{
-          kind: 'region',
-          pageIndex: 0,
-          box: { x: 0.05, y: 0.05, width: 0.2, height: 0.1 },
+        drawing
+        editor={{
+          target: { kind: 'new' },
+          draft: {
+            pageIndex: 0,
+            box: { x: 0.05, y: 0.05, width: 0.2, height: 0.1 },
+          },
         }}
         onSubmit={onSubmit}
-        onCancelSubmit={() => undefined}
+        onEditorChange={() => undefined}
+        onCancelDraw={() => undefined}
       />,
     );
 
@@ -585,13 +593,17 @@ describe('Overlay', () => {
         ui="translation"
         languages={['en']}
         pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
-        draft={{
-          kind: 'region',
-          pageIndex: 0,
-          box: { x: 0.05, y: 0.05, width: 0.2, height: 0.1 },
+        drawing
+        editor={{
+          target: { kind: 'new' },
+          draft: {
+            pageIndex: 0,
+            box: { x: 0.05, y: 0.05, width: 0.2, height: 0.1 },
+          },
         }}
         onSubmit={() => undefined}
-        onCancelSubmit={() => undefined}
+        onEditorChange={() => undefined}
+        onCancelDraw={() => undefined}
       />,
     );
 
@@ -615,13 +627,17 @@ describe('Overlay', () => {
         pages={[
           { pageIndex: 0, box: { x: 0, y: 100, width: 400, height: 400 } },
         ]}
-        draft={{
-          kind: 'region',
-          pageIndex: 0,
-          box: { x: 0.1, y: 0.2, width: 0.2, height: 0.1 },
+        drawing
+        editor={{
+          target: { kind: 'new' },
+          draft: {
+            pageIndex: 0,
+            box: { x: 0.1, y: 0.2, width: 0.2, height: 0.1 },
+          },
         }}
         onSubmit={() => undefined}
-        onCancelSubmit={() => undefined}
+        onEditorChange={() => undefined}
+        onCancelDraw={() => undefined}
       />,
     );
 
@@ -636,13 +652,17 @@ describe('Overlay', () => {
         pages={[
           { pageIndex: 0, box: { x: 0, y: 40, width: 400, height: 400 } },
         ]}
-        draft={{
-          kind: 'region',
-          pageIndex: 0,
-          box: { x: 0.1, y: 0.2, width: 0.2, height: 0.1 },
+        drawing
+        editor={{
+          target: { kind: 'new' },
+          draft: {
+            pageIndex: 0,
+            box: { x: 0.1, y: 0.2, width: 0.2, height: 0.1 },
+          },
         }}
         onSubmit={() => undefined}
-        onCancelSubmit={() => undefined}
+        onEditorChange={() => undefined}
+        onCancelDraw={() => undefined}
       />,
     );
 
@@ -815,7 +835,7 @@ describe('Overlay', () => {
     expect(screen.queryByText('author-a')).toBeNull();
   });
 
-  it('lets a moderator edit the original text', () => {
+  it('lets a moderator open the region editor', () => {
     const onEditRegion = vi.fn();
     render(
       <Overlay
@@ -838,22 +858,50 @@ describe('Overlay', () => {
         .querySelector('.pixiv-lingo-panel-header')
         ?.querySelector('[aria-label="Close"]'),
     ).toBeTruthy();
-    expect(
-      screen
-        .getByRole('dialog', { name: 'Translation details' })
-        .querySelector('.pixiv-lingo-panel-header')?.textContent,
-    ).toContain('Edit');
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    const field = screen.getByLabelText('Original text');
-    fireEvent.change(field, { target: { value: 'やあ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(onEditRegion).toHaveBeenCalledWith('111-r1', 'やあ');
+    expect(onEditRegion).toHaveBeenCalledWith('111-r1');
   });
 
-  it('hides Edit from a signed-in user and restores the original on Cancel', () => {
-    const { rerender } = render(
+  it('lets an author edit a region that has no translations', () => {
+    render(
       <Overlay
-        regions={regions}
+        regions={[{ ...regions[0]!, authorId: 'user-1' }]}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': [] }}
+        openRegionId="111-r1"
+        viewer={{ userId: 'user-1', role: 'user', source: 'remote' }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+        onEditRegion={() => undefined}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
+  });
+
+  it('hides Edit from a signed-in user who is not the author', () => {
+    render(
+      <Overlay
+        regions={[{ ...regions[0]!, authorId: 'user-1' }]}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': [candidates[0]!] }}
+        openRegionId="111-r1"
+        viewer={{ userId: 'user-2', role: 'user', source: 'remote' }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+        onEditRegion={() => undefined}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+
+  it('hides Edit from the author after a translation exists', () => {
+    render(
+      <Overlay
+        regions={[{ ...regions[0]!, authorId: 'user-1' }]}
         ui="translation"
         languages={['en']}
         translations={{ '111-r1': [candidates[0]!] }}
@@ -866,28 +914,6 @@ describe('Overlay', () => {
     );
 
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
-
-    rerender(
-      <Overlay
-        regions={regions}
-        ui="translation"
-        languages={['en']}
-        translations={{ '111-r1': [candidates[0]!] }}
-        openRegionId="111-r1"
-        viewer={{ userId: 'mod-1', role: 'moderator', source: 'remote' }}
-        onClose={() => undefined}
-        onVote={() => undefined}
-        onEditRegion={() => undefined}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    fireEvent.change(screen.getByLabelText('Original text'), {
-      target: { value: 'やあ' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.getByText('こんにちは')).toBeTruthy();
-    expect(screen.queryByLabelText('Original text')).toBeNull();
   });
 
   it('lets a moderator open a candidate author profile', () => {
@@ -1050,7 +1076,7 @@ describe('Overlay', () => {
   });
 
   it('cancels an in-progress draw on pointercancel', () => {
-    const onDrawn = vi.fn();
+    const onEditorChange = vi.fn();
     render(
       <Overlay
         regions={regions}
@@ -1059,7 +1085,7 @@ describe('Overlay', () => {
         pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
         onStartDraw={() => undefined}
         onCancelDraw={() => undefined}
-        onDrawn={onDrawn}
+        onEditorChange={onEditorChange}
       />,
     );
 
@@ -1081,6 +1107,219 @@ describe('Overlay', () => {
       clientY: 120,
     });
 
-    expect(onDrawn).not.toHaveBeenCalled();
+    expect(onEditorChange).not.toHaveBeenCalled();
+  });
+
+  it('hides the editor form during a redraw and keeps typed text', () => {
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        drawing
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        editor={{
+          target: { kind: 'new' },
+          draft: {
+            pageIndex: 0,
+            box: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+          },
+        }}
+        onSubmit={() => undefined}
+        onEditorChange={() => undefined}
+        onCancelDraw={() => undefined}
+      />,
+    );
+
+    const field = screen.getByLabelText('Original text');
+    fireEvent.change(field, { target: { value: 'こんにちは' } });
+    const layer = screen.getByTestId('draw-layer');
+    fireEvent.pointerDown(layer, {
+      pointerId: 1,
+      clientX: 300,
+      clientY: 300,
+    });
+    expect(
+      screen.getByRole('form', { name: 'Add region', hidden: true }),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole('form', { name: 'Add region', hidden: true })
+        .closest('[hidden]'),
+    ).toBeTruthy();
+    fireEvent.pointerUp(layer, {
+      pointerId: 1,
+      clientX: 360,
+      clientY: 360,
+    });
+    const restored = screen.getByLabelText('Original text');
+    expect(restored).toBeInstanceOf(HTMLTextAreaElement);
+    if (!(restored instanceof HTMLTextAreaElement)) {
+      throw new Error('missing original text');
+    }
+    expect(restored.value).toBe('こんにちは');
+  });
+
+  it('hides the editor form during a handle resize and a move', () => {
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        drawing
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        editor={{
+          target: { kind: 'new' },
+          draft: {
+            pageIndex: 0,
+            box: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+          },
+        }}
+        onSubmit={() => undefined}
+        onEditorChange={() => undefined}
+        onCancelDraw={() => undefined}
+      />,
+    );
+
+    const layer = screen.getByTestId('draw-layer');
+    const handle = screen.getByTestId('handle-se');
+    fireEvent.pointerDown(handle, {
+      pointerId: 1,
+      clientX: 120,
+      clientY: 120,
+    });
+    expect(
+      screen
+        .getByRole('form', { name: 'Add region', hidden: true })
+        .closest('[hidden]'),
+    ).toBeTruthy();
+    fireEvent.pointerUp(layer, {
+      pointerId: 1,
+      clientX: 140,
+      clientY: 140,
+    });
+    expect(screen.getByRole('form', { name: 'Add region' })).toBeTruthy();
+
+    fireEvent.pointerDown(layer, {
+      pointerId: 1,
+      clientX: 80,
+      clientY: 80,
+    });
+    expect(
+      screen
+        .getByRole('form', { name: 'Add region', hidden: true })
+        .closest('[hidden]'),
+    ).toBeTruthy();
+    fireEvent.pointerUp(layer, {
+      pointerId: 1,
+      clientX: 90,
+      clientY: 90,
+    });
+    expect(screen.getByRole('form', { name: 'Add region' })).toBeTruthy();
+  });
+
+  it('keeps the previous box when a redraw is smaller than 8 px', () => {
+    const onEditorChange = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        drawing
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        editor={{
+          target: { kind: 'new' },
+          draft: {
+            pageIndex: 0,
+            box: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+          },
+        }}
+        onEditorChange={onEditorChange}
+        onCancelDraw={() => undefined}
+      />,
+    );
+
+    const layer = screen.getByTestId('draw-layer');
+    fireEvent.pointerDown(layer, {
+      pointerId: 1,
+      clientX: 300,
+      clientY: 300,
+    });
+    fireEvent.pointerUp(layer, {
+      pointerId: 1,
+      clientX: 304,
+      clientY: 304,
+    });
+    expect(onEditorChange).not.toHaveBeenCalled();
+  });
+
+  it('ignores a redraw on another page while editing', () => {
+    const onEditorChange = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        drawing
+        pages={[
+          { pageIndex: 0, box: { x: 0, y: 0, width: 200, height: 200 } },
+          { pageIndex: 1, box: { x: 0, y: 220, width: 200, height: 200 } },
+        ]}
+        editor={{
+          target: { kind: 'edit', regionId: '111-r1' },
+          draft: {
+            pageIndex: 0,
+            box: { x: 0.1, y: 0.1, width: 0.3, height: 0.3 },
+          },
+        }}
+        onEditorChange={onEditorChange}
+        onCancelDraw={() => undefined}
+        onSaveEdit={() => undefined}
+      />,
+    );
+
+    const layer = screen.getByTestId('draw-layer');
+    fireEvent.pointerDown(layer, {
+      pointerId: 1,
+      clientX: 40,
+      clientY: 260,
+    });
+    fireEvent.pointerUp(layer, {
+      pointerId: 1,
+      clientX: 120,
+      clientY: 340,
+    });
+    expect(onEditorChange).not.toHaveBeenCalled();
+  });
+
+  it('disables Save until the edit changes the text or box', () => {
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        drawing
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        editor={{
+          target: { kind: 'edit', regionId: '111-r1' },
+          draft: {
+            pageIndex: 0,
+            box: { x: 0.025, y: 0.05, width: 0.2, height: 0.1 },
+          },
+        }}
+        onSaveEdit={() => undefined}
+        onEditorChange={() => undefined}
+        onCancelDraw={() => undefined}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    fireEvent.change(screen.getByLabelText('Original text'), {
+      target: { value: 'やあ' },
+    });
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty(
+      'disabled',
+      false,
+    );
   });
 });

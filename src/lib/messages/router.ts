@@ -133,7 +133,7 @@ export async function handleMessage(
     return provider.editRegion(
       message.illustId,
       message.regionId,
-      message.original,
+      message.changes,
     );
   }
 

@@ -52,7 +52,7 @@ The content script asks the background worker for data. Only the worker talks to
 
 Production builds and ordinary `pnpm dev` require `WXT_API_BASE_URL`. The manifest gains a host permission for that host. The match pattern omits the port, because Firefox ignores a pattern that includes one. A localhost URL also grants `127.0.0.1`, and the reverse. A mock build (`WXT_USE_MOCK=true`) may omit the URL; without it, the manifest still requests only `storage`. The Worker answers CORS preflight for those extension requests.
 
-`WXT_RELEASE_CHANNEL=beta` builds a tester package: the name is `PixivLingo BETA`, the description includes `THIS EXTENSION IS FOR BETA TESTING`, and output goes to `.output/chrome-mv3-beta` or `.output/firefox-mv2-beta`. Tester builds still require `WXT_API_BASE_URL` and talk to the staging Worker. The Firefox manifest sets a gecko add-on id (`pixiv-lingo@sparkilambda` for release, `pixiv-lingo-beta@sparkilambda` for beta), `strict_min_version` 140.0, and the data-collection categories the Worker receives. See [ADR 0012](adr/0012-test-distribution.md).
+`WXT_RELEASE_CHANNEL=beta` builds a tester package: the name is `PixivLingo BETA`, the description includes `THIS EXTENSION IS FOR BETA TESTING`, and output goes to `.output/chrome-mv3-beta` or `.output/firefox-mv2-beta`. Tester builds still require `WXT_API_BASE_URL` and talk to the production Worker. The Firefox manifest sets a gecko add-on id (`pixiv-lingo@sparkilambda` for release, `pixiv-lingo-beta@sparkilambda` for beta), `strict_min_version` 140.0, and the data-collection categories the Worker receives. See [ADR 0012](adr/0012-test-distribution.md) and [ADR 0013](adr/0013-deploy-environments.md).
 
 ## Page detection
 

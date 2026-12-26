@@ -28,11 +28,11 @@ Show translations on Pixiv artwork and use those translations for Japanese study
 
 ## Permission justifications
 
-| Permission                                     | Why it is needed                                                                                                 |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `storage`                                      | Saves the mode, language list, and signed-in session on this device.                                             |
-| Content-script match `https://www.pixiv.net/*` | The content script runs on Pixiv pages and draws the overlay on artwork.                                         |
-| Worker origin from `WXT_API_BASE_URL`          | The background worker reads and writes translations on the PixivLingo API. Tester builds use the staging Worker. |
+| Permission                                     | Why it is needed                                                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `storage`                                      | Saves the mode, language list, and signed-in session on this device.                                                |
+| Content-script match `https://www.pixiv.net/*` | The content script runs on Pixiv pages and draws the overlay on artwork.                                            |
+| Worker origin from `WXT_API_BASE_URL`          | The background worker reads and writes translations on the PixivLingo API. Tester builds use the production Worker. |
 
 The production and tester manifests request `storage` and the Worker host that was compiled in. They do not request `<all_urls>`. Pixiv page access comes from the content-script match, not from a separate host permission.
 

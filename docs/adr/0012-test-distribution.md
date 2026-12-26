@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-12-22
+- Tester Worker superseded by [ADR 0013](0013-deploy-environments.md) (2026-12-26).
 
 ## Context
 
@@ -14,7 +15,7 @@ This record covers the Chrome private listing, Firefox unlisted signing, the bet
 ## Decision
 
 - Tester packages use `WXT_RELEASE_CHANNEL=beta`. The manifest name is `PixivLingo BETA`, and the description includes `THIS EXTENSION IS FOR BETA TESTING`, so a later public listing is not treated as repetitive content. Output goes to `.output/chrome-mv3-beta` and `.output/firefox-mv2-beta`. The version comes from `package.json`.
-- Tester builds require `WXT_API_BASE_URL` and talk to the staging Worker `pixiv-lingo-api-staging`. They do not use mock fixtures.
+- Tester builds require `WXT_API_BASE_URL` and talk to the staging Worker `pixiv-lingo-api-staging`. They do not use mock fixtures. The staging target is superseded by [ADR 0013](0013-deploy-environments.md) (2026-12-26): tester builds talk to the production Worker.
 - Chrome testers install from a **Private** Chrome Web Store listing. Trusted tester emails are Google Accounts listed on the publisher account. Unlisted visibility is not used: anyone with that store URL could install.
 - Firefox testers receive a signed unlisted `.xpi`. Mozilla signs the package through AMO self-distribution. The file is shared directly. There is no `update_url`. Each new tester build needs a higher version, and testers reinstall.
 - Firefox manifests set `browser_specific_settings.gecko.id` to `pixiv-lingo@sparkilambda` for the future public listing and `pixiv-lingo-beta@sparkilambda` for the tester listing, so both can be installed together. `strict_min_version` is `140.0`, the first desktop Firefox with built-in data-collection consent. Required `data_collection_permissions` are `authenticationInfo`, `personallyIdentifyingInfo`, `browsingActivity`, and `websiteContent`.
@@ -37,11 +38,11 @@ This record covers the Chrome private listing, Firefox unlisted signing, the bet
 - A Chrome tester install needs a developer account, a private listing, a privacy policy URL, and a completed store review. The same policy checks apply as for a public listing.
 - A Firefox tester install needs an AMO account, unlisted signing, and a signed `.xpi`. Release Firefox will not load an unsigned package.
 - The public listing in step 27 uses the release gecko id, the production Worker, and a public Chrome visibility. The beta listing can stay private beside it.
-- Staging must be deployed and migrated before testers can sign in or load regions.
+- Staging must be deployed and migrated before testers can sign in or load regions. After [ADR 0013](0013-deploy-environments.md), testers use the production Worker, and staging is an operator-only pre-release check.
 - Store screenshots, automated store upload, and a Firefox update manifest stay follow-ups.
 
 ## Alternatives rejected
 
 - Chrome Unlisted was rejected because a forwarded store URL would let anyone install the tester build.
 - A self-hosted Firefox update manifest was rejected because a few testers can reinstall a signed `.xpi`, and hosting updates is extra work this step does not need.
-- Testing against the production Worker was rejected so tester traffic and submissions stay on staging.
+- Testing against the production Worker was rejected so tester traffic and submissions stay on staging. [ADR 0013](0013-deploy-environments.md) later chose production for tester builds (2026-12-26).

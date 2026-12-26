@@ -1,10 +1,10 @@
 # PixivLingo privacy policy
 
-Last updated: 2026-12-22
+Last updated: 2026-12-26
 
 PixivLingo is a browser extension that shows translations on Pixiv artwork pages and uses those translations for Japanese study. This policy describes what the extension stores on the device and what it sends to the PixivLingo API.
 
-Tester builds talk to the staging Worker. A later public build will talk to the production Worker. Both Workers run on Cloudflare and store data in Cloudflare D1.
+Tester builds and the later public build talk to the production Worker. The Worker runs on Cloudflare and stores data in Cloudflare D1.
 
 ## What stays on the device
 

@@ -426,6 +426,8 @@ A `README.md` and a `LICENSE` so the public repository can be cloned, built, and
 
 An ADR only, like steps 08 and 13. No application code, no SDK, no account. It records which branch, tag, or manual trigger deploys the Worker and runs migrations for staging and for production, and which Worker each build channel (dev, beta, public) talks to. It also decides whether beta testers use production from the start. That choice decides whether staging data must later be copied to production. The comparison is [ADR 0013](adr/0013-deploy-environments.md).
 
+On 2026-12-26, in the step 28 review, the user accepted the recommendation. [ADR 0013](adr/0013-deploy-environments.md) is **Accepted**: staging deploys on every push to `main` after CI, production deploys on a `v*` tag that matches `package.json` through a protected GitHub environment, and beta and public builds talk to the production Worker. Testers use production from the start, so staging data is not copied later. Step 29 implements that choice.
+
 **Acceptance**
 
 - `docs/adr/` compares the deploy triggers for staging and production, and the Worker each build channel talks to.
@@ -613,7 +615,6 @@ Not scheduled. Do not open a branch for these.
 - A badge on the toolbar icon for development builds.
 - Store screenshots. The landing page may pick them up.
 - A self-hosted Firefox update manifest for tester builds.
-- Migrate staging data to production so beta testers' work is kept. This depends on step 28. If that ADR points beta builds at production from the start, this item can be dropped.
 - Better Study mode for text split across several speech bubbles.
 - An option to show furigana on kanji.
 - Support for more than one original-text language.
@@ -631,3 +632,4 @@ Not scheduled. Do not open a branch for these.
 - The GitHub remote is `origin`. `.github/workflows/ci.yml` runs after the branch is pushed. Local checks still run.
 - [ADR 0004](adr/0004-backend-and-sign-in.md) is **Accepted**: Cloudflare Workers with D1, signed-out reads, and an Asia-Pacific D1 location hint. Step 09 implements that choice. The email one-time code in that record is superseded by [ADR 0009](adr/0009-mail-provider.md).
 - There is no owned domain today. No domain is needed for sign-in. The landing page stays on `github.io` and the API stays on `workers.dev` until a domain exists. Mail and email sign-in are future work; [ADR 0009](adr/0009-mail-provider.md) keeps the comparison.
+- [ADR 0013](adr/0013-deploy-environments.md) is **Accepted**: staging deploys on every push to `main` after CI, production deploys on a matching `v*` tag through a protected GitHub environment, and beta and public builds talk to the production Worker. Step 29 implements that choice.

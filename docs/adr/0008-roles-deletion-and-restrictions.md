@@ -60,3 +60,15 @@ Time out, ban, and lift move from the Translation panel to the profile. The prof
 ## Addendum (2026-12-26)
 
 Step 30 lets a region author edit that region's original text, placement, and size until the region has a non-deleted translation from anyone. After that, only a moderator can edit. `PATCH /v1/regions/:id` replaces `PUT /v1/regions/:id/original`. The body is `{ original?, box? }`, and at least one field is required. The author rule uses the same conditional `UPDATE ... AND NOT EXISTS` pattern as author delete. A blocked author edit returns `409 region_has_translations`. Anyone who is neither the author nor a moderator gets `403 forbidden`. Each successful edit writes one `edit_region` row to `moderation_actions`, including author edits. No new migration is required, because `edit_region` already covers a text or box change.
+
+## Addendum (2026-12-26, reports)
+
+Step 31 lets a signed-in user flag a translation or suggest a region edit. A translation report needs a reason (`wrong`, `machine`, `offensive`, `spam`, or `other`). The note is optional, up to 500 characters, and required for `other`. A region-edit suggestion can change the original text, the box, or both, using the same validation as `PATCH /v1/regions/:id`. An unchanged suggestion returns `400 invalid`. A user cannot report their own candidate. Moderators and anyone who can edit the region directly cannot suggest an edit.
+
+`POST /v1/reports` requires a signed-in user. A second open report on the same target returns `409 already_reported`. Restricted users get `403 restricted`. The limit is 40 reports per user per rolling hour, counted from the `reports` table. Over the limit returns `429 rate_limited`. A missing or deleted target returns 404.
+
+Migration `0009_reports.sql` creates `reports` and rebuilds `moderation_actions` so the CHECK constraint accepts `dismiss_report`, `resolve_report`, and `apply_report`, plus target type `report`. Moderators list open reports with `GET /v1/reports` and the audit log with `GET /v1/moderation/actions`. Both are cursor-paginated, 20 rows a page. Anyone who is not a moderator gets `403`.
+
+`POST /v1/reports/:id/resolution` takes `{ action: 'resolve' | 'dismiss' | 'apply' | 'delete_target' }`. Dismiss and resolve close any open report. Apply writes the suggested text, box, or both through the same moderator edit path as `PATCH /v1/regions/:id`. Delete target soft-deletes the candidate and resolves every open report on it. Each action is one `DB.batch` and writes the matching `moderation_actions` rows. A report that is already closed returns `409 report_closed`.
+
+The unlisted `moderation.html` page has **Reports** and **Log** tabs. The popup shows **Moderation** next to **My profile** only when `canModerate` is true. `listReports`, `resolveReport`, and `listModerationLog` are accepted only from extension pages. `createReport` stays allowed from the content script, like `deleteCandidate`. Mock stores created reports in `local:mockReports` so the panel form can be reviewed. Mock `listReports`, `resolveReport`, and `listModerationLog` return `unsupported`. Time out, ban, and lift stay on the profile page.

@@ -42,7 +42,7 @@ Certify limited use. The extension collects:
 
 - Personally identifiable information: email address, username, and display name.
 - Authentication information: password at sign-in or sign-up, and the session token.
-- Website content: original Japanese text and translations submitted from an artwork.
+- Website content: original Japanese text and translations submitted from an artwork, plus report reasons, notes, and suggested region edits.
 - Web history: the artwork id of the Pixiv page the user is viewing, sent so the Worker can return that post's regions.
 
 The extension does not collect health, financial, location, or personal communications data. It does not sell user data. It does not use data for advertising or credit decisions.
@@ -54,7 +54,7 @@ The Firefox manifest already declares these required categories:
 - `authenticationInfo`: username, password, and session token.
 - `personallyIdentifyingInfo`: email address and display name.
 - `browsingActivity`: the Pixiv artwork id of the page being viewed.
-- `websiteContent`: original Japanese text and submitted translations.
+- `websiteContent`: original Japanese text, submitted translations, report notes, and suggested region edits.
 
 `technicalAndInteraction` is not declared. The extension does not send crash reports or usage metrics.
 

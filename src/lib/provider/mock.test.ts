@@ -381,7 +381,7 @@ describe('MockProvider', () => {
     ).toBe(false);
   });
 
-  it('edits a stored or fixture region original', async () => {
+  it('edits a stored region until it has a translation', async () => {
     const mock = new MockProvider();
     const submitted = valueOf(
       await mock.submit({
@@ -395,27 +395,58 @@ describe('MockProvider', () => {
     );
 
     await expect(
-      mock.editRegion('111', submitted.regionId, '  直した  '),
+      mock.editRegion('111', submitted.regionId, {
+        original: '  直した  ',
+        box: { x: 0.4, y: 0.4, width: 0.2, height: 0.2 },
+      }),
     ).resolves.toEqual({ ok: true });
     expect(
       valueOf(await mock.getRegions('111', [])).find(
         (region) => region.id === submitted.regionId,
-      )?.original,
-    ).toBe('直した');
+      ),
+    ).toEqual(
+      expect.objectContaining({
+        original: '直した',
+        box: { x: 0.4, y: 0.4, width: 0.2, height: 0.2 },
+      }),
+    );
 
-    await expect(mock.editRegion('111', '111-r1', 'やあ')).resolves.toEqual({
-      ok: true,
+    const translation = valueOf(
+      await mock.submit({
+        kind: 'translation',
+        illustId: '111',
+        regionId: submitted.regionId,
+        language: 'en',
+        text: 'Mine',
+        flags: [],
+      }),
+    );
+    await expect(
+      mock.editRegion('111', submitted.regionId, { original: 'やあ' }),
+    ).resolves.toEqual({
+      ok: false,
+      error: 'has_translations',
     });
-    expect(
-      valueOf(await mock.getRegions('111', [])).find(
-        (region) => region.id === '111-r1',
-      )?.original,
-    ).toBe('やあ');
-    await expect(mock.editRegion('111', '111-r1', '   ')).resolves.toEqual({
+    await mock.deleteCandidate(translation.candidateId ?? '');
+    await expect(
+      mock.editRegion('111', submitted.regionId, { original: 'やあ' }),
+    ).resolves.toEqual({ ok: true });
+
+    await expect(
+      mock.editRegion('111', '111-r1', { original: 'やあ' }),
+    ).resolves.toEqual({
+      ok: false,
+      error: 'forbidden',
+    });
+    await expect(
+      mock.editRegion('111', submitted.regionId, { original: '   ' }),
+    ).resolves.toEqual({
       ok: false,
       error: 'invalid',
     });
-    await expect(mock.editRegion('111', 'missing', 'やあ')).resolves.toEqual({
+    await expect(
+      mock.editRegion('111', 'missing', { original: 'やあ' }),
+    ).resolves.toEqual({
       ok: false,
       error: 'not_found',
     });

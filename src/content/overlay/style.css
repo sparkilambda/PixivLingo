@@ -319,9 +319,13 @@
 .pixiv-lingo-draw-layer {
   position: fixed;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   pointer-events: auto;
   cursor: crosshair;
+}
+
+.pixiv-lingo-editor-form .pixiv-lingo-panel {
+  z-index: 3;
 }
 
 .pixiv-lingo-draw-preview {
@@ -330,6 +334,42 @@
   border: 2px solid var(--pl-region-draw);
   background: var(--pl-region-pending);
   pointer-events: none;
+}
+
+.pixiv-lingo-handle {
+  position: absolute;
+  z-index: 4;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 1px solid var(--pl-color-surface);
+  background: var(--pl-region-draw);
+  pointer-events: auto;
+}
+
+.pixiv-lingo-handle.is-n,
+.pixiv-lingo-handle.is-s {
+  cursor: ns-resize;
+}
+
+.pixiv-lingo-handle.is-e,
+.pixiv-lingo-handle.is-w {
+  cursor: ew-resize;
+}
+
+.pixiv-lingo-handle.is-ne,
+.pixiv-lingo-handle.is-sw {
+  cursor: nesw-resize;
+}
+
+.pixiv-lingo-handle.is-nw,
+.pixiv-lingo-handle.is-se {
+  cursor: nwse-resize;
+}
+
+.pixiv-lingo-editor-form[hidden] {
+  display: none;
 }
 
 .pixiv-lingo-layer[data-drawing='true'] .pixiv-lingo-region {
@@ -378,18 +418,4 @@
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
-}
-
-.pixiv-lingo-edit-original {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  gap: var(--pl-space-1);
-}
-
-.pixiv-lingo-edit-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--pl-space-1);
 }

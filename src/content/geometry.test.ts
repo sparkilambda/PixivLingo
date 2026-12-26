@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest';
 import type { TextRegion } from '../lib/types';
 import {
   boxesDiffer,
+  clampRectToImage,
   contentBox,
   layoutRegions,
+  MIN_DRAW_PX,
+  moveRect,
   pageAtPoint,
   panelPosition,
   pixelsToRegion,
+  rectFromPoints,
   regionToPixels,
+  resizeRect,
   type Rect,
 } from './geometry';
 
@@ -239,6 +244,52 @@ describe('panelPosition', () => {
       left: 10,
       top: 12,
       width: 280,
+    });
+  });
+});
+
+describe('editor geometry', () => {
+  const image = { x: 0, y: 0, width: 100, height: 100 };
+
+  it('builds a rectangle from two drag points', () => {
+    expect(rectFromPoints(40, 80, 10, 20)).toEqual({
+      x: 10,
+      y: 20,
+      width: 30,
+      height: 60,
+    });
+  });
+
+  it('clamps a drawn rectangle to the image', () => {
+    expect(
+      clampRectToImage({ x: -10, y: 10, width: 50, height: 40 }, image),
+    ).toEqual({ x: 0, y: 10, width: 40, height: 40 });
+  });
+
+  it('moves a box and keeps it inside the image', () => {
+    expect(
+      moveRect({ x: 10, y: 10, width: 20, height: 20 }, 90, -20, image),
+    ).toEqual({ x: 80, y: 0, width: 20, height: 20 });
+  });
+
+  it('resizes from a corner and stops at the minimum size', () => {
+    expect(
+      resizeRect({ x: 10, y: 10, width: 40, height: 40 }, 'se', 10, 10, image),
+    ).toEqual({ x: 10, y: 10, width: 50, height: 50 });
+    expect(
+      resizeRect(
+        { x: 10, y: 10, width: 40, height: 40 },
+        'nw',
+        35,
+        35,
+        image,
+        MIN_DRAW_PX,
+      ),
+    ).toEqual({
+      x: 42,
+      y: 42,
+      width: MIN_DRAW_PX,
+      height: MIN_DRAW_PX,
     });
   });
 });

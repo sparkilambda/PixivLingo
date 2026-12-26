@@ -1,6 +1,6 @@
 # Style guide
 
-PixivLingo uses one visual language on every extension surface: the popup, the profile page, the hover tooltip, the Translation, Study, and submit panels, the **Add region** button, region outlines, the drawing preview, and the extension icon.
+PixivLingo uses one visual language on every extension surface: the popup, the profile page, the hover tooltip, the Translation, Study, and submit panels, the region editor, the **Add region** button, region outlines, the drawing preview, and the extension icon.
 
 Tokens live in [`src/styles/theme.css`](../src/styles/theme.css). Shared component classes live in [`src/styles/components.css`](../src/styles/components.css). The popup CSS, the profile CSS, and the overlay CSS all import those files. A surface must not hard-code a hex color.
 
@@ -65,7 +65,7 @@ Disabled controls use reduced opacity and `cursor: default`. Every interactive e
 - **Study.** "Your sentence" is a dashed drop zone with a placeholder. Placed tiles use the accent border. "Word bank" tiles are raised chips with a stronger bottom border. **Check** is primary. **Clear** and **Show answer** are secondary. **Add translation** sits in a separated footer.
 - **Add region.** Fixed button using the surface, border, and panel shadow.
 - **Regions.** In Translation and Study, every region has a visible outline that strengthens on hover or focus. Region ids are not shown. Disabled draws nothing.
-- **Drawing.** The preview and pending box use `--pl-region-draw` and `--pl-region-pending`.
+- **Drawing.** The preview and pending box use `--pl-region-draw` and `--pl-region-pending`. The region editor keeps that preview, adds eight `--pl-region-draw` handles, and hides the original-text form while a redraw, move, or resize is in progress.
 
 ## Icon
 

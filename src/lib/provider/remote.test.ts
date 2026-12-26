@@ -464,17 +464,27 @@ describe('RemoteProvider', () => {
       () => Promise.resolve(jsonResponse({ error: 'invalid' }, 400)),
     );
 
-    await expect(edited.editRegion('111', '111-r1', 'やあ')).resolves.toEqual({
+    await expect(
+      edited.editRegion('111', '111-r1', {
+        original: 'やあ',
+        box: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+      }),
+    ).resolves.toEqual({
       ok: true,
     });
     expect(fetchImpl).toHaveBeenCalledWith(
-      'http://localhost:8787/v1/regions/111-r1/original',
+      'http://localhost:8787/v1/regions/111-r1',
       expect.objectContaining({
-        method: 'PUT',
-        body: JSON.stringify({ original: 'やあ' }),
+        method: 'PATCH',
+        body: JSON.stringify({
+          original: 'やあ',
+          box: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+        }),
       }),
     );
-    await expect(invalid.editRegion('111', '111-r1', '')).resolves.toEqual({
+    await expect(
+      invalid.editRegion('111', '111-r1', { original: '' }),
+    ).resolves.toEqual({
       ok: false,
       error: 'invalid',
     });

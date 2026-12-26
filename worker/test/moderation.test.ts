@@ -48,6 +48,24 @@ async function putJson(
   });
 }
 
+async function patchJson(
+  path: string,
+  body: unknown,
+  token: string | null,
+): Promise<Response> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return fetchWorker(path, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify(body),
+  });
+}
+
 async function postJson(
   path: string,
   body: unknown,
@@ -223,9 +241,103 @@ describe('moderation API', () => {
     expect(seeded.status).toBe(403);
   });
 
-  it('lets a moderator edit a region original and writes an audit row', async () => {
-    const edited = await putJson(
-      '/v1/regions/333-r-own/original',
+  it('lets an author edit an empty region and writes one audit row', async () => {
+    const edited = await patchJson(
+      '/v1/regions/333-r-empty',
+      {
+        original: '  直した  ',
+        box: { x: 0.2, y: 0.2, width: 0.25, height: 0.15 },
+      },
+      AUTHOR_TOKEN,
+    );
+    expect(edited.status).toBe(204);
+
+    const regions = await fetchWorker('/v1/illusts/333/regions');
+    const body = readRecordList(await readJson(regions));
+    expect(body.find((region) => region.id === '333-r-empty')).toEqual(
+      expect.objectContaining({
+        original: '直した',
+        box: { x: 0.2, y: 0.2, width: 0.25, height: 0.15 },
+      }),
+    );
+    expect(await actionRows()).toEqual([
+      {
+        action: 'edit_region',
+        target_type: 'region',
+        target_id: '333-r-empty',
+        actor_id: 'user-author',
+      },
+    ]);
+  });
+
+  it('lets an author edit only the original text', async () => {
+    const edited = await patchJson(
+      '/v1/regions/333-r-empty',
+      { original: 'こんばんは' },
+      AUTHOR_TOKEN,
+    );
+    expect(edited.status).toBe(204);
+
+    const regions = await fetchWorker('/v1/illusts/333/regions');
+    const body = readRecordList(await readJson(regions));
+    expect(body.find((region) => region.id === '333-r-empty')).toEqual(
+      expect.objectContaining({
+        original: 'こんばんは',
+        box: { x: 0.5, y: 0.08, width: 0.3, height: 0.1 },
+      }),
+    );
+  });
+
+  it('lets an author edit only the box', async () => {
+    const edited = await patchJson(
+      '/v1/regions/333-r-empty',
+      { box: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 } },
+      AUTHOR_TOKEN,
+    );
+    expect(edited.status).toBe(204);
+
+    const regions = await fetchWorker('/v1/illusts/333/regions');
+    const body = readRecordList(await readJson(regions));
+    expect(body.find((region) => region.id === '333-r-empty')).toEqual(
+      expect.objectContaining({
+        original: '空',
+        box: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 },
+      }),
+    );
+  });
+
+  it('blocks an author from editing a region that has a translation', async () => {
+    const edited = await patchJson(
+      '/v1/regions/333-r-own',
+      { original: 'こんばんは' },
+      AUTHOR_TOKEN,
+    );
+    expect(edited.status).toBe(409);
+    expect(await readJson(edited)).toEqual({
+      error: 'region_has_translations',
+    });
+    expect(await actionRows()).toEqual([]);
+  });
+
+  it('lets an author edit again after the translations are deleted', async () => {
+    expect(
+      (await deletePath('/v1/candidates/333-c-own', AUTHOR_TOKEN)).status,
+    ).toBe(204);
+    expect(
+      (await deletePath('/v1/candidates/333-c-other', MOD_TOKEN)).status,
+    ).toBe(204);
+
+    const edited = await patchJson(
+      '/v1/regions/333-r-own',
+      { original: 'こんばんは' },
+      AUTHOR_TOKEN,
+    );
+    expect(edited.status).toBe(204);
+  });
+
+  it('lets a moderator edit a region that has translations', async () => {
+    const edited = await patchJson(
+      '/v1/regions/333-r-own',
       { original: '  こんばんは  ' },
       MOD_TOKEN,
     );
@@ -246,11 +358,11 @@ describe('moderation API', () => {
     ]);
   });
 
-  it('blocks a non-moderator from editing a region original', async () => {
-    const edited = await putJson(
-      '/v1/regions/333-r-own/original',
+  it("blocks a user from editing someone else's region", async () => {
+    const edited = await patchJson(
+      '/v1/regions/333-r-empty',
       { original: 'こんばんは' },
-      AUTHOR_TOKEN,
+      OTHER_TOKEN,
     );
     expect(edited.status).toBe(403);
     expect(await readJson(edited)).toEqual({ error: 'forbidden' });
@@ -260,8 +372,8 @@ describe('moderation API', () => {
     const deleted = await deletePath('/v1/regions/333-r-own', MOD_TOKEN);
     expect(deleted.status).toBe(204);
 
-    const edited = await putJson(
-      '/v1/regions/333-r-own/original',
+    const edited = await patchJson(
+      '/v1/regions/333-r-own',
       { original: 'こんばんは' },
       MOD_TOKEN,
     );
@@ -269,14 +381,52 @@ describe('moderation API', () => {
     expect(await readJson(edited)).toEqual({ error: 'not_found' });
   });
 
-  it('rejects an empty region original', async () => {
-    const edited = await putJson(
-      '/v1/regions/333-r-own/original',
-      { original: '   ' },
+  it('returns 404 when editing a missing region', async () => {
+    const edited = await patchJson(
+      '/v1/regions/missing',
+      { original: 'こんばんは' },
       MOD_TOKEN,
     );
-    expect(edited.status).toBe(400);
-    expect(await readJson(edited)).toEqual({ error: 'invalid' });
+    expect(edited.status).toBe(404);
+    expect(await readJson(edited)).toEqual({ error: 'not_found' });
+  });
+
+  it('rejects an empty body, empty text, over-long text, and a bad box', async () => {
+    const emptyBody = await patchJson(
+      '/v1/regions/333-r-empty',
+      {},
+      AUTHOR_TOKEN,
+    );
+    const emptyText = await patchJson(
+      '/v1/regions/333-r-empty',
+      { original: '   ' },
+      AUTHOR_TOKEN,
+    );
+    const longText = await patchJson(
+      '/v1/regions/333-r-empty',
+      { original: 'あ'.repeat(2001) },
+      AUTHOR_TOKEN,
+    );
+    const badBox = await patchJson(
+      '/v1/regions/333-r-empty',
+      { box: { x: 0.9, y: 0.1, width: 0.2, height: 0.1 } },
+      AUTHOR_TOKEN,
+    );
+
+    expect(emptyBody.status).toBe(400);
+    expect(emptyText.status).toBe(400);
+    expect(longText.status).toBe(400);
+    expect(badBox.status).toBe(400);
+    expect(await readJson(emptyBody)).toEqual({ error: 'invalid' });
+  });
+
+  it('no longer serves the old original-text route', async () => {
+    const edited = await putJson(
+      '/v1/regions/333-r-own/original',
+      { original: 'こんばんは' },
+      MOD_TOKEN,
+    );
+    expect(edited.status).toBe(404);
   });
 
   it('lets a moderator delete any region and hides its candidates', async () => {

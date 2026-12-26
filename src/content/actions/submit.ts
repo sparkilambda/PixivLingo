@@ -26,14 +26,18 @@ export async function submitDraft(
 
   let payload: TranslationDraft;
   if (draft.kind === 'region') {
-    if (state.interaction.kind !== 'region-draft') {
+    if (
+      state.interaction.kind !== 'region-editor' ||
+      state.interaction.target.kind !== 'new' ||
+      !state.interaction.draft
+    ) {
       return;
     }
     payload = {
       kind: 'region',
       illustId,
-      pageIndex: state.interaction.drawn.pageIndex,
-      box: state.interaction.drawn.box,
+      pageIndex: state.interaction.draft.pageIndex,
+      box: state.interaction.draft.box,
       original: values.original,
       flags: [],
     };

@@ -76,8 +76,26 @@ describe('permissions', () => {
     expect(canModerate(moderator)).toBe(true);
     expect(canModerate(signedIn)).toBe(false);
     expect(canModerate({ ...moderator, source: 'mock' })).toBe(false);
-    expect(canEditRegion(moderator)).toBe(true);
-    expect(canEditRegion(signedIn)).toBe(false);
-    expect(canEditRegion({ ...moderator, source: 'mock' })).toBe(false);
+  });
+
+  it('lets an author edit a region only when it has no candidates', () => {
+    expect(canEditRegion({ authorId: 'user-1' }, [], signedIn)).toBe(true);
+    expect(canEditRegion({ authorId: 'user-1' }, [candidate], signedIn)).toBe(
+      false,
+    );
+    expect(canEditRegion({ authorId: 'you' }, [], mockViewer)).toBe(true);
+    expect(canEditRegion({ authorId: 'user-1' }, [], other)).toBe(false);
+  });
+
+  it('lets a remote moderator edit any region', () => {
+    expect(canEditRegion({ authorId: null }, [candidate], moderator)).toBe(
+      true,
+    );
+    expect(
+      canEditRegion({ authorId: null }, [candidate], {
+        ...moderator,
+        source: 'mock',
+      }),
+    ).toBe(false);
   });
 });

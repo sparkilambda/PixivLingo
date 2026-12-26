@@ -1,6 +1,11 @@
 import type { LanguageCode, VoteValue } from '../lib/storage';
 import { layoutRegions } from './geometry';
-import { isDrawing, openRegionId, overlayDraft } from './interaction';
+import {
+  isDrawing,
+  openRegionId,
+  overlayDraft,
+  overlayEditor,
+} from './interaction';
 import type { DrawnRegion } from './overlay/DrawLayer';
 import type { OverlayProps } from './overlay/Overlay';
 import type { SubmitFormValues } from './overlay/SubmitForm';
@@ -13,13 +18,14 @@ export type OverlayHandlers = {
   onClose: () => void;
   onVote: (candidateId: string, value: VoteValue | null) => void;
   onStartDraw: () => void;
-  onDrawn: (next: DrawnRegion) => void;
+  onEditorChange: (next: DrawnRegion) => void;
   onCancelDraw: () => void;
   onAddTranslation: (regionId: string) => void;
   onCancelSubmit: () => void;
   onSubmit: (values: SubmitFormValues) => void;
+  onSaveEdit: (original: string) => void;
   onDeleteRegion: (regionId: string) => void;
-  onEditRegion: (regionId: string, original: string) => void;
+  onEditRegion: (regionId: string) => void;
   onDeleteCandidate: (candidateId: string) => void;
   onOpenProfile: (userId: string) => void;
 };
@@ -28,6 +34,7 @@ export function toOverlayProps(
   state: ContentState,
   handlers: OverlayHandlers,
 ): OverlayProps {
+  const draft = overlayDraft(state.interaction);
   return {
     regions: layoutRegions(state.regions, state.tracked).map((entry) => ({
       id: entry.region.id,
@@ -54,7 +61,8 @@ export function toOverlayProps(
       box: image.box,
     })),
     drawing: isDrawing(state.interaction),
-    draft: overlayDraft(state.interaction),
+    editor: overlayEditor(state.interaction),
+    draft: draft?.kind === 'translation' ? draft : null,
     submitError: state.submitError,
     submitting: state.submitting,
     ...handlers,

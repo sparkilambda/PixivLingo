@@ -143,9 +143,9 @@ const ROUTES: Route[] = [
     },
   },
   {
-    method: 'PUT',
-    pattern: /^\/v1\/regions\/([^/]+)\/original$/,
-    auth: 'moderator',
+    method: 'PATCH',
+    pattern: /^\/v1\/regions\/([^/]+)$/,
+    auth: 'user',
     handle: ({ request, env, params, user }) => {
       const regionId = requireParam(params[0]);
       if (regionId instanceof Response) {

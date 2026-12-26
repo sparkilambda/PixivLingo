@@ -1,12 +1,9 @@
-import { isRecord, parseNormalizedBox } from '../../src/lib/guards';
+import { isRecord } from '../../src/lib/guards';
 import { isLanguageCode } from '../../src/lib/languages';
 import { LONG_TEXT_LIMIT } from '../../src/lib/moderation';
-import {
-  MODERATION_FLAGS,
-  type ModerationFlag,
-  type NormalizedBox,
-} from '../../src/lib/types';
+import { MODERATION_FLAGS, type ModerationFlag } from '../../src/lib/types';
 import type { SessionUser } from './auth';
+import { parseBox } from './box';
 import { randomId } from './crypto';
 import type { Env } from './env';
 import { error, json, nowIso, readJsonBody } from './http';
@@ -83,32 +80,6 @@ function parsePageIndex(value: unknown): number | null {
     return null;
   }
   return value;
-}
-
-function parseBox(value: unknown): NormalizedBox | null {
-  const box = parseNormalizedBox(value);
-  if (!box) {
-    return null;
-  }
-
-  const { x, y, width, height } = box;
-  if (
-    !Number.isFinite(x) ||
-    !Number.isFinite(y) ||
-    !Number.isFinite(width) ||
-    !Number.isFinite(height)
-  ) {
-    return null;
-  }
-
-  if (width <= 0 || height <= 0) {
-    return null;
-  }
-  if (x < 0 || y < 0 || x + width > 1 || y + height > 1) {
-    return null;
-  }
-
-  return box;
 }
 
 export async function createRegion(

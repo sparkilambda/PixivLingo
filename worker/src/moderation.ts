@@ -1,6 +1,11 @@
 import { isRecord } from '../../src/lib/guards';
-import { RESTRICTION_KINDS, type RestrictionKind } from '../../src/lib/types';
+import {
+  RESTRICTION_KINDS,
+  type NormalizedBox,
+  type RestrictionKind,
+} from '../../src/lib/types';
 import type { SessionUser } from './auth';
+import { parseBox } from './box';
 import { randomId } from './crypto';
 import type { Env } from './env';
 import { empty, error, json, nowIso, readJsonBody } from './http';
@@ -225,16 +230,48 @@ export async function deleteRegion(
   return empty();
 }
 
+type RegionEdit = {
+  original?: string;
+  box?: NormalizedBox;
+};
+
+function parseRegionEdit(body: unknown): RegionEdit | null {
+  if (!isRecord(body)) {
+    return null;
+  }
+
+  const edit: RegionEdit = {};
+  if ('original' in body) {
+    const original = parseOriginal(body.original);
+    if (!original) {
+      return null;
+    }
+    edit.original = original;
+  }
+  if ('box' in body) {
+    const box = parseBox(body.box);
+    if (!box) {
+      return null;
+    }
+    edit.box = box;
+  }
+  if (edit.original === undefined && edit.box === undefined) {
+    return null;
+  }
+  return edit;
+}
+
+const AUTHOR_NO_TRANSLATIONS = `NOT EXISTS (
+  SELECT 1 FROM candidates
+  WHERE region_id = ? AND deleted_at IS NULL
+)`;
+
 export async function editRegion(
   request: Request,
   env: Env,
   regionId: string,
   user: SessionUser,
 ): Promise<Response> {
-  if (user.role !== 'moderator') {
-    return error('forbidden', 403);
-  }
-
   const region = await env.DB.prepare(
     `SELECT id, author_id FROM regions
      WHERE id = ? AND deleted_at IS NULL`,
@@ -246,19 +283,44 @@ export async function editRegion(
     return error('not_found', 404);
   }
 
-  const body = await readJsonBody(request);
-  const original = isRecord(body) ? parseOriginal(body.original) : null;
-  if (!original) {
+  const isModerator = user.role === 'moderator';
+  const isAuthor = region.author_id === user.id;
+  if (!isModerator && !isAuthor) {
+    return error('forbidden', 403);
+  }
+
+  const edit = parseRegionEdit(await readJsonBody(request));
+  if (!edit) {
     return error('invalid', 400);
   }
 
+  const assignments: string[] = [];
+  const values: unknown[] = [];
+  const matches: string[] = ['id = ?', 'deleted_at IS NULL'];
+  const matchBinds: unknown[] = [regionId];
+
+  if (edit.original !== undefined) {
+    assignments.push('original = ?');
+    values.push(edit.original);
+    matches.push('original = ?');
+    matchBinds.push(edit.original);
+  }
+  if (edit.box) {
+    assignments.push('x = ?', 'y = ?', 'width = ?', 'height = ?');
+    values.push(edit.box.x, edit.box.y, edit.box.width, edit.box.height);
+    matches.push('x = ?', 'y = ?', 'width = ?', 'height = ?');
+    matchBinds.push(edit.box.x, edit.box.y, edit.box.width, edit.box.height);
+  }
+
+  const authorGuard = isModerator ? '' : ` AND ${AUTHOR_NO_TRANSLATIONS}`;
+  const authorBinds = isModerator ? [] : [regionId];
   const stamped = nowIso();
-  await writeWithAudit(
+  const changes = await writeWithAudit(
     env,
     env.DB.prepare(
-      `UPDATE regions SET original = ?
-       WHERE id = ? AND deleted_at IS NULL`,
-    ).bind(original, regionId),
+      `UPDATE regions SET ${assignments.join(', ')}
+       WHERE id = ? AND deleted_at IS NULL${authorGuard}`,
+    ).bind(...values, regionId, ...authorBinds),
     auditStatement(
       env,
       user.id,
@@ -267,10 +329,26 @@ export async function editRegion(
       regionId,
       stamped,
       `SELECT 1 FROM regions
-       WHERE id = ? AND original = ? AND deleted_at IS NULL`,
-      [regionId, original],
+       WHERE ${matches.join(' AND ')}${authorGuard}`,
+      [...matchBinds, ...authorBinds],
     ),
   );
+
+  if (changes === 0) {
+    if (!isModerator) {
+      const remaining = await env.DB.prepare(
+        `SELECT id FROM candidates
+         WHERE region_id = ? AND deleted_at IS NULL
+         LIMIT 1`,
+      )
+        .bind(regionId)
+        .first<{ id: string }>();
+      if (remaining) {
+        return error('region_has_translations', 409);
+      }
+    }
+    return error('not_found', 404);
+  }
 
   return empty();
 }

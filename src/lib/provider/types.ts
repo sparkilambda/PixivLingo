@@ -10,6 +10,7 @@ import type {
   Result,
   SubmitErrorCode,
   SubmitResult,
+  RegionChanges,
   TextRegion,
   TranslationCandidate,
   TranslationDraft,
@@ -53,7 +54,7 @@ export interface TranslationProvider {
   editRegion(
     illustId: string,
     regionId: string,
-    original: string,
+    changes: RegionChanges,
   ): Promise<ModerationResponse>;
   deleteCandidate(candidateId: string): Promise<ModerationResponse>;
   restrictUser(

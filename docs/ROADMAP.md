@@ -38,7 +38,7 @@ The beta release for a group of testers happens after step 37 is merged. Step 38
 | [27 README and license](#27-readme-and-license)                                 | `step/27-readme-license`          | Done    |
 | [28 Deploy environments decision](#28-deploy-environments-decision)             | `step/28-deploy-environments`     | Done    |
 | [29 CI deploys Worker and migrations](#29-ci-deploys-worker-and-migrations)     | `step/29-ci-deploy`               | Done    |
-| [30 Region owner edits](#30-region-owner-edits)                                 | `step/30-region-owner-edits`      | Planned |
+| [30 Region owner edits](#30-region-owner-edits)                                 | `step/30-region-owner-edits`      | Done    |
 | [31 Reports and moderation page](#31-reports-and-moderation-page)               | `step/31-reports-moderation-page` | Planned |
 | [32 Translation requests](#32-translation-requests)                             | `step/32-translation-requests`    | Planned |
 | [33 Browse page](#33-browse-page)                                               | `step/33-browse-page`             | Planned |
@@ -450,17 +450,19 @@ Implements the decision from step 28. GitHub Actions applies D1 migrations and d
 
 ## 30 Region owner edits
 
-Moving and resizing a region box after it is submitted. The author of a region can edit its placement, size, and original text until it has a translation. Moderators can always edit. This step replaces the follow-up "Resizing or moving a drawn box after it is submitted."
+Adding and editing a region use one editor: a persistent draw layer, eight handles, and the original-text form. The author of a region can edit its placement, size, and original text until it has a translation. Moderators can always edit. This step replaces the follow-up "Resizing or moving a drawn box after it is submitted."
 
 **Acceptance**
 
-- Handles on the existing draw layer move and resize a region. The box is clamped to its image and stored as 0..1 coordinates for that page. A rectangle smaller than 8 px on a side is ignored.
+- **Add region** opens the draw layer. After the first draw, the layer stays open, the box shows eight handles, and the original-text form appears. Redrawing, moving, or resizing hides the form until the gesture ends. Submitting the text closes the editor.
+- **Edit** on a region opens the same editor with the current box and original text. Save sends the changed text, box, or both. Escape or Cancel restores the previous region.
+- Handles move and resize a region. The box is clamped to its image and stored as 0..1 coordinates for that page. A rectangle smaller than 8 px on a side is ignored.
 - The author of a region can edit its placement, size, and original text until the region has a non-deleted translation. After that, the author cannot edit.
 - A moderator can always edit a region's placement, size, and original text.
-- The Worker enforces the author rule with a conditional `UPDATE ... AND NOT EXISTS`, the same pattern as author delete. A missing or deleted region gets `404`. Anyone else gets `403 forbidden`. Empty or over-long original text gets `400`.
-- The Worker writes an `edit_region` row to `moderation_actions`. If the action CHECK constraint needs a new value for a box change, a migration rebuilds that table.
-- `TranslationProvider`, Mock, Remote, and the content-script messages gain the box-edit method. Mock updates the in-memory region.
-- Unit tests cover the Worker route, Mock and Remote, the message guard, and the author and moderator UI. Playwright covers moving or resizing a region on a fixture.
+- `PATCH /v1/regions/:id` accepts `{ original?, box? }` and replaces `PUT /v1/regions/:id/original`. The Worker enforces the author rule with a conditional `UPDATE ... AND NOT EXISTS`, the same pattern as author delete. A missing or deleted region gets `404`. Anyone else gets `403 forbidden`. Empty or over-long original text, or an invalid box, gets `400`.
+- The Worker writes an `edit_region` row to `moderation_actions`. No migration is required, because that action already exists.
+- `TranslationProvider`, Mock, Remote, and the content-script messages send the region changes. Mock updates the in-memory region.
+- Unit tests cover the Worker route, Mock and Remote, the message guard, and the author and moderator UI. Playwright covers redrawing, resizing, and editing a region on a fixture.
 - Disabled mode still does nothing.
 
 ## 31 Reports and moderation page
@@ -588,6 +590,8 @@ Not scheduled. Do not open a branch for these.
 - Changing username, email, or password from the popup.
 - OAuth sign-in, if a later step adds it. ADR 0004 leaves that option open and does not add the `identity` permission.
 - Edit history or a diff view for region text.
+- Keyboard nudging and resizing in the region editor.
+- Moving a region to another page.
 - Server-side duplicate detection, beyond the client `duplicate` flag.
 - Show the automatic client flags (`long_text`, `no_translation`, `duplicate`) on the step 31 moderation page.
 - Submission rate limiting on the Worker.

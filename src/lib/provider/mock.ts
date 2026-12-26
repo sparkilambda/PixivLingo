@@ -12,9 +12,11 @@ import {
   type MockSubmissions,
   type Votes,
 } from '../storage';
+import { parseBoxInRange } from '../guards';
 import { MOCK_AUTHOR_ID } from '../permissions';
 import type {
   ProfileActivity,
+  RegionChanges,
   RestrictionKind,
   TextRegion,
   TranslationCandidate,
@@ -446,10 +448,19 @@ export class MockProvider implements TranslationProvider {
   async editRegion(
     illustId: string,
     regionId: string,
-    original: string,
+    changes: RegionChanges,
   ): Promise<ModerationResponse> {
-    const text = original.trim();
-    if (!text) {
+    const original =
+      changes.original === undefined ? undefined : changes.original.trim();
+    if (original !== undefined && !original) {
+      return { ok: false, error: 'invalid' };
+    }
+    const box =
+      changes.box === undefined ? undefined : parseBoxInRange(changes.box);
+    if (changes.box !== undefined && !box) {
+      return { ok: false, error: 'invalid' };
+    }
+    if (original === undefined && !box) {
       return { ok: false, error: 'invalid' };
     }
 
@@ -458,7 +469,19 @@ export class MockProvider implements TranslationProvider {
       (region) => region.id === regionId && region.illustId === illustId,
     );
     if (storedRegion) {
-      storedRegion.original = text;
+      if (storedRegion.authorId !== MOCK_AUTHOR_ID) {
+        return { ok: false, error: 'forbidden' };
+      }
+      const remaining = await this.getTranslations(illustId, regionId);
+      if (remaining.ok && remaining.value.length > 0) {
+        return { ok: false, error: 'has_translations' };
+      }
+      if (original !== undefined) {
+        storedRegion.original = original;
+      }
+      if (box) {
+        storedRegion.box = { ...box };
+      }
       await this.store.save(stored);
       return { ok: true };
     }
@@ -469,8 +492,7 @@ export class MockProvider implements TranslationProvider {
     if (!fixture) {
       return { ok: false, error: 'not_found' };
     }
-    fixture.original = text;
-    return { ok: true };
+    return { ok: false, error: 'forbidden' };
   }
 
   async deleteCandidate(candidateId: string): Promise<ModerationResponse> {

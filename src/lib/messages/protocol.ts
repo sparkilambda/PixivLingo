@@ -8,6 +8,7 @@ import type {
 } from '../provider/types';
 import type { PublicSession, VoteValue } from '../storage';
 import type {
+  RegionChanges,
   RestrictionKind,
   TextRegion,
   TranslationCandidate,
@@ -47,7 +48,7 @@ export type EditRegionRequest = {
   type: 'editRegion';
   illustId: string;
   regionId: string;
-  original: string;
+  changes: RegionChanges;
 };
 
 export type DeleteCandidateRequest = {

@@ -38,7 +38,7 @@ The beta release for a group of testers happens after step 37 is merged. Step 38
 | [27 README and license](#27-readme-and-license)                                 | `step/27-readme-license`          | Done             |
 | [28 Deploy environments decision](#28-deploy-environments-decision)             | `step/28-deploy-environments`     | Done             |
 | [29 CI deploys Worker and migrations](#29-ci-deploys-worker-and-migrations)     | `step/29-ci-deploy`               | Done             |
-| [30 Region owner edits](#30-region-owner-edits)                                 | `step/30-region-owner-edits`      | Ready for review |
+| [30 Region owner edits](#30-region-owner-edits)                                 | `step/30-region-owner-edits`      | Done             |
 | [31 Reports and moderation page](#31-reports-and-moderation-page)               | `step/31-reports-moderation-page` | Planned          |
 | [32 Translation requests](#32-translation-requests)                             | `step/32-translation-requests`    | Planned          |
 | [33 Browse page](#33-browse-page)                                               | `step/33-browse-page`             | Planned          |

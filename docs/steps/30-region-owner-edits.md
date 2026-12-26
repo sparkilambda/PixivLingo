@@ -1,7 +1,7 @@
 # Step 30: Region owner edits
 
 - Branch: `step/30-region-owner-edits`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

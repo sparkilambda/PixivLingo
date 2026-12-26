@@ -467,17 +467,23 @@ Adding and editing a region use one editor: a persistent draw layer, eight handl
 
 ## 31 Reports and moderation page
 
-A signed-in user can flag a translation or request a change to a region's original text. Moderators review those reports on `moderation.html`.
+A signed-in user can flag a translation or suggest a region edit from the Translation panel. Moderators review those reports on `moderation.html`.
 
 **Acceptance**
 
-- A signed-in user can flag a translation, with a reason, or request a change to a region's original text, with suggested text.
-- A new unlisted extension page, `moderation.html`, lists open reports. The popup links to it only for moderators. The Worker returns `403` to anyone else.
-- A moderator can resolve or dismiss a report, or apply a suggested edit.
-- Each report row links to the artwork and to the author's profile.
-- Each action writes a row to `moderation_actions`.
+- In Translation, a signed-in user can flag a translation candidate with a reason: `wrong`, `machine`, `offensive`, `spam`, or `other`. The note is optional, up to 500 characters, and required for `other`.
+- A signed-in user can suggest an edit to a region, with an optional note. A suggestion covers everything the step 30 editor can change: the original text, the box position, and the box size. **Suggest edit** opens the same editor, with the draw layer, eight handles, and the original-text form, prefilled with the current region. **Send** submits only the fields that changed and is disabled when nothing changed. Escape or **Cancel** restores the region. Validation matches `PATCH /v1/regions/:id`: text is 1 to 2000 characters, and the box is a valid 0..1 box clamped to its image, at least 8 px on each side.
+- **Report** is not shown on the user's own candidates. **Suggest edit** is shown only when the user cannot edit the region directly. Moderators see neither, because they can act directly.
+- Study gets no report UI and still never reveals other translations.
+- A user can have one open report per target. A second one gets `409 already_reported`. Restricted users get `403 restricted`. The limit is 40 reports per user per rolling hour. Over the limit gets `429 rate_limited`. This counts rows in the `reports` table, so no new event table is needed. A deleted or missing target gets `404`. A signed-out user is told to sign in from the popup.
+- A new unlisted extension page, `moderation.html`, has two tabs: **Reports** and **Log**. The popup shows a **Moderation** link next to **My profile** only when `canModerate` is true. The Worker returns `403` to anyone who is not a moderator. Mock builds show a "remote only" message.
+- The Reports tab lists open reports, oldest first, paginated on the Worker with a cursor. The page size is 20. Each row shows the kind, reason, note, reporter, and time. For a translation report, the row also shows the candidate's text, language, and author. For a region-edit report, the row shows the current original next to the suggested text when the text changed. When the box changed, it also shows a small page-shaped diagram: the current box drawn dashed, the suggested box drawn solid, and the coordinates as percentages. The diagram draws only the 0..1 boxes, never the Pixiv image. Each row links to the artwork (`https://www.pixiv.net/artworks/:id`), the author's profile, and the reporter's profile. A target that was deleted elsewhere is labeled as deleted.
+- **Dismiss** and **Resolve** work on any report. **Delete translation** soft-deletes the candidate and resolves every open report on it. **Apply edit** writes the suggested text, box, or both through the same code as the moderator region edit, and marks the report applied. If the region changed after the suggestion, the suggestion still replaces only the fields it contains.
+- Each action is one `DB.batch` and writes `moderation_actions` rows: `dismiss_report`, `resolve_report`, or `apply_report` on target type `report`, plus `delete_candidate` or `edit_region` on the target when the action changes it.
+- The Log tab lists `moderation_actions` newest first, paginated, with the actor, action, target, `until`, and time. Region and candidate targets link to their artwork, user targets link to the profile, and report targets show the report kind.
 - Time out, ban, and lift stay on the profile page.
-- Unit tests cover the Worker report routes, the moderator-only queue, and applying a suggested edit.
+- [ADR 0008](adr/0008-roles-deletion-and-restrictions.md) gets a reports addendum. [docs/PRIVACY.md](PRIVACY.md) mentions the stored reports.
+- Worker tests cover creating a report, a duplicate, a restricted user, the rate limit, a non-moderator blocked from the queue and the log, each resolution action with its audit rows, applying a suggested edit with text only, box only, and both, an empty suggestion rejected, and the log pagination. Unit tests cover the message guards, Remote, the panel buttons, the editor in suggest mode, the box diagram, and the page. Playwright covers the report form and a suggested edit that resizes the box and changes the text, both on the mock build.
 
 ## 32 Translation requests
 
@@ -528,8 +534,10 @@ Profiles become visible to everyone, within the user's privacy settings. Step 21
 - Author names in panels link to the profile for every user.
 - The profile lists the user's translated works and offers shareable profile links.
 - Moderators still see everything.
+- For moderators, the profile lists the user's deleted regions and translations: the text, the artwork link, who deleted it (the author or a moderator), and when. This lets moderators spot repeat problems.
+- For moderators, the profile shows that user's restriction history: each time out, ban, and lift, with the moderator, the end time, and the date. The data comes from `moderation_actions`.
 - [ADR 0008](adr/0008-roles-deletion-and-restrictions.md) gets an addendum.
-- Unit tests cover a hidden profile, a hidden works list, and a moderator still seeing a hidden profile.
+- Unit tests cover a hidden profile, a hidden works list, a moderator still seeing a hidden profile, and both moderator lists being moderator-only.
 
 ## 36 User badges and following
 
@@ -589,7 +597,7 @@ Not scheduled. Do not open a branch for these.
 - IP rate limiting on sign-up.
 - Changing username, email, or password from the popup.
 - OAuth sign-in, if a later step adds it. ADR 0004 leaves that option open and does not add the `identity` permission.
-- Edit history or a diff view for region text.
+- History of changes to a region's original text, with an edit history or diff view.
 - Keyboard nudging and resizing in the region editor.
 - Moving a region to another page.
 - Server-side duplicate detection, beyond the client `duplicate` flag.
@@ -604,7 +612,8 @@ Not scheduled. Do not open a branch for these.
 - Vote fuzzing.
 - Moderators voiding votes.
 - Restoring (undeleting) soft-deleted items.
-- A viewer for the `moderation_actions` log, on the step 31 moderation page.
+- Reporting a region or its original text, beyond suggesting an edit.
+- Reporting a user.
 - Refreshing the session role without reopening the popup.
 - Region tags (`speech`, `thought`, `narration`, `onomatopoeia`, `sound_effect`, `sign`, `other`).
   - Changing a region tag after the region is created.

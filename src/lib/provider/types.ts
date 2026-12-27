@@ -35,6 +35,7 @@ import type {
   BrowseRequestedPage,
   BrowseRecentPage,
   BrowseUntranslatedPage,
+  TranslatedIllust,
 } from '../types';
 
 export type ReadResult<T> = Result<T, 'unavailable'>;
@@ -73,6 +74,7 @@ export type BrowseTranslatedResponse = ReadResult<BrowseTranslatedPage>;
 export type BrowseRequestedResponse = ReadResult<BrowseRequestedPage>;
 export type BrowseRecentResponse = ReadResult<BrowseRecentPage>;
 export type BrowseUntranslatedResponse = ReadResult<BrowseUntranslatedPage>;
+export type TranslatedIllustsResponse = ReadResult<TranslatedIllust[]>;
 
 /**
  * Source of regions, translations, ratings, and knowledge.
@@ -125,5 +127,8 @@ export interface TranslationProvider {
   browseUntranslated(
     query?: BrowseUntranslatedQuery,
   ): Promise<BrowseUntranslatedResponse>;
+  getTranslatedIllusts(
+    illustIds: readonly string[],
+  ): Promise<TranslatedIllustsResponse>;
   getKnowledge(): Promise<UserKnowledge>;
 }

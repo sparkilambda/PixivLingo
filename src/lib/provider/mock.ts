@@ -47,6 +47,7 @@ import type {
   TranslationCandidate,
   TranslationDraft,
   TranslationPreview,
+  TranslatedIllust,
   TranslationRequests,
   UserKnowledge,
 } from '../types';
@@ -72,6 +73,7 @@ import type {
   BrowseUntranslatedResponse,
   RequestResponse,
   RequestsResponse,
+  TranslatedIllustsResponse,
   ResolveReportResponse,
   SubmitResponse,
   TranslationProvider,
@@ -1052,6 +1054,43 @@ export class MockProvider implements TranslationProvider {
       (entry) => `${entry.createdAt}|${entry.regionId}`,
     );
     return { ok: true, value };
+  }
+
+  async getTranslatedIllusts(
+    illustIds: readonly string[],
+  ): Promise<TranslatedIllustsResponse> {
+    const snapshot = await this.browseSnapshot();
+    const wanted = new Set(illustIds);
+    const languages = new Map<string, LanguageCode[]>();
+    for (const candidate of snapshot.candidates) {
+      const region = snapshot.regionById.get(candidate.regionId);
+      if (!region || !wanted.has(region.illustId)) {
+        continue;
+      }
+      if (!isLanguageCode(candidate.language)) {
+        continue;
+      }
+      const list = languages.get(region.illustId) ?? [];
+      if (!list.includes(candidate.language)) {
+        list.push(candidate.language);
+      }
+      languages.set(region.illustId, list);
+    }
+    const illusts: TranslatedIllust[] = [];
+    const seen = new Set<string>();
+    for (const illustId of illustIds) {
+      if (seen.has(illustId)) {
+        continue;
+      }
+      seen.add(illustId);
+      const list = languages.get(illustId);
+      if (!list || list.length === 0) {
+        continue;
+      }
+      list.sort();
+      illusts.push({ illustId, languages: list });
+    }
+    return { ok: true, value: illusts };
   }
 
   getKnowledge(): Promise<UserKnowledge> {

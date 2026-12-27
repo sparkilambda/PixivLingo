@@ -863,6 +863,39 @@ describe('RemoteProvider', () => {
     );
   });
 
+  it('reads translated illusts and drops unknown language codes', async () => {
+    const fetchImpl = vi.fn((input: RequestInfo | URL) => {
+      void input;
+      return Promise.resolve(
+        jsonResponse({
+          illusts: [
+            { illustId: '111', languages: ['en', 'ja', 'es'] },
+            { illustId: '333', languages: ['pt'] },
+          ],
+        }),
+      );
+    });
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve(null),
+      fetchImpl,
+    );
+
+    await expect(
+      provider.getTranslatedIllusts(['111', '333']),
+    ).resolves.toEqual({
+      ok: true,
+      value: [
+        { illustId: '111', languages: ['en', 'es'] },
+        { illustId: '333', languages: ['pt'] },
+      ],
+    });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8787/v1/illusts/translated?ids=111,333',
+      expect.anything(),
+    );
+  });
+
   it('maps request write status codes', async () => {
     const signedOut = new RemoteProvider(
       'http://localhost:8787',

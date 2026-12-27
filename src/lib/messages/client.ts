@@ -39,6 +39,7 @@ import {
   type TranslationPreview,
 } from '../types';
 import { parseUserProfile } from '../profile';
+import { parseTranslatedIllusts } from '../listing';
 import { parseTranslationRequests } from '../requests';
 import { parseModerationLogPage, parseReportPage } from '../reports';
 import type {
@@ -55,6 +56,7 @@ import type {
   GetProfileRequest,
   GetRegionsRequest,
   GetRequestsRequest,
+  GetTranslatedIllustsRequest,
   GetTranslationsRequest,
   ListModerationLogRequest,
   ListReportsRequest,
@@ -69,6 +71,7 @@ import type {
   BrowseUntranslatedResponse,
   RequestResponse,
   RequestsResponse,
+  TranslatedIllustsResponse,
   ResolveReportRequest,
   ResolveReportResponse,
   SetDisplayNameRequest,
@@ -687,6 +690,20 @@ export async function requestRequests(
       illustId,
     } satisfies GetRequestsRequest);
     return parseRequestsResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function requestTranslatedIllusts(
+  illustIds: string[],
+): Promise<TranslatedIllustsResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'getTranslatedIllusts',
+      illustIds,
+    } satisfies GetTranslatedIllustsRequest);
+    return parseBrowseResponse(response, parseTranslatedIllusts);
   } catch {
     return { ok: false, error: 'unavailable' };
   }

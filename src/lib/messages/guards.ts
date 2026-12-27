@@ -16,6 +16,7 @@ import {
   type RestrictionKind,
   type TranslationDraft,
 } from '../types';
+import { LISTING_BATCH_MAX } from '../listing';
 import { parseReportDraft } from '../reports';
 import type {
   AuthGetSessionRequest,
@@ -29,6 +30,7 @@ import type {
   GetProfileRequest,
   GetRegionsRequest,
   GetRequestsRequest,
+  GetTranslatedIllustsRequest,
   GetTranslationsRequest,
   ListModerationLogRequest,
   ListReportsRequest,
@@ -334,6 +336,24 @@ export function isGetRequestsRequest(
     return false;
   }
   return message.type === 'getRequests' && typeof message.illustId === 'string';
+}
+
+export function isGetTranslatedIllustsRequest(
+  message: unknown,
+): message is GetTranslatedIllustsRequest {
+  if (!isRecord(message) || message.type !== 'getTranslatedIllusts') {
+    return false;
+  }
+  if (!Array.isArray(message.illustIds)) {
+    return false;
+  }
+  if (
+    message.illustIds.length === 0 ||
+    message.illustIds.length > LISTING_BATCH_MAX
+  ) {
+    return false;
+  }
+  return message.illustIds.every((id) => typeof id === 'string');
 }
 
 export function isSetRequestRequest(

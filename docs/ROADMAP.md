@@ -529,18 +529,23 @@ On Pixiv pages that show artwork thumbnails, the content script marks each thumb
 
 ## 35 Public profiles and privacy
 
-Profiles become visible to everyone, within the user's privacy settings. Step 21 kept them visible only to that user and to moderators.
+Profiles become visible to everyone, within the user's privacy settings. Step 21 kept them visible only to that user and to moderators. Shareable profile links are out of scope.
 
 **Acceptance**
 
-- Profiles are visible to everyone, within the user's privacy settings (for example, hide the profile, or hide the activity and works list).
-- Author names in panels link to the profile for every user.
-- The profile lists the user's translated works and offers shareable profile links.
-- Moderators still see everything.
+- Profiles are private by default, including existing users. The owner can make the profile public, or hide the recent activity and the translated-works list. A private profile returns `403 profile_private` to anyone who is not that user or a moderator. A public profile with activity hidden still shows the name, join date, counts, bio, and links.
+- Signed-out visitors can open a public profile. `GET /v1/users/:id/profile` is optional-auth.
+- The owner can set a plain-text bio, up to 300 characters and 5 lines. The bio is never turned into links, and text that contains a URL is rejected.
+- The owner can add up to 20 links as one ordered list. There is no platform picker. A URL on a known platform (Pixiv, X, Bluesky, Misskey.io, YouTube, Instagram, Twitch, GitHub, pixivFANBOX, BOOTH, Skeb, Ko-fi, Patreon, Fantia, Melonbooks, FANZA) is rebuilt from a fixed `https` template. Any other host is a custom website and must be `https`, with no credentials, IP host, punycode, shortener, or lookalike brand host. The same platform may appear more than once. An exact duplicate after normalization is rejected.
+- Author names in Translation panels link to the profile for every user, including signed-out viewers. Study still has no profile links.
+- The profile lists the user's translated works, paginated, reusing the Browse post card and the R-18 placeholder rule.
+- Moderators still see everything, including a private profile and hidden activity.
 - For moderators, the profile lists the user's deleted regions and translations: the text, the artwork link, who deleted it (the author or a moderator), and when. This lets moderators spot repeat problems.
-- For moderators, the profile shows that user's restriction history: each time out, ban, and lift, with the moderator, the end time, and the date. The data comes from `moderation_actions`.
-- [ADR 0008](adr/0008-roles-deletion-and-restrictions.md) gets an addendum.
-- Unit tests cover a hidden profile, a hidden works list, a moderator still seeing a hidden profile, and both moderator lists being moderator-only.
+- For moderators, the profile shows that user's restriction history: each time out, ban, lift, and `clear_profile`, with the moderator, the end time, and the date. The data comes from `moderation_actions`.
+- A moderator can clear another user's bio and links. The action writes a `clear_profile` row. A moderator cannot clear their own profile or another moderator's.
+- A migration adds the profile columns, the links table, and the profile-change rate-limit table, and rebuilds `moderation_actions` so the CHECK constraint accepts `clear_profile`.
+- [ADR 0008](adr/0008-roles-deletion-and-restrictions.md) gets an addendum. [docs/PRIVACY.md](PRIVACY.md) mentions the stored bio, links, and privacy settings.
+- Unit tests cover a hidden profile, a hidden works list, a moderator still seeing a hidden profile, both moderator lists being moderator-only, link normalization for every known platform, and the custom-website checks.
 
 ## 36 User badges and following
 
@@ -665,6 +670,8 @@ Not scheduled. Do not open a branch for these.
 - Requiring that staging deployed the same commit before a production tag deploys.
 - Filtering a Pixiv listing to works that already have a translation.
 - Showing translation-request counts on Pixiv listing thumbnails.
+- Mastodon profile links. Instance hosts vary, so a Mastodon URL is accepted only as a custom website and is shown by its hostname.
+- Reporting a user's bio or profile links.
 
 ## Open items
 

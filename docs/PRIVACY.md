@@ -15,7 +15,7 @@ The extension stores these values in browser extension storage:
 - The signed-in session: session token, user id, username, email, expiry, and role.
 - A short-lived account form draft: which form was open, the username, and the email. The password is not stored.
 - The time of the last session check.
-- In mock builds only: local votes, mock submissions, a mock display name, mock reports, mock translation requests, and mock post metadata.
+- In mock builds only: local votes, mock submissions, a mock display name, a mock profile (bio, links, and privacy settings), mock reports, mock translation requests, and mock post metadata.
 
 Mock builds are for local review and automated tests. Store and tester packages are remote builds and do not include mock fixtures.
 
@@ -37,7 +37,8 @@ When the mode is Translation or Study, the background worker calls the PixivLing
 - Username, email, and password, when the user creates an account or signs in.
 - The session token, on later authenticated requests.
 - A display name, when the signed-in user sets one.
-- A user id, when that user or a moderator opens a profile.
+- A bio, profile links, and privacy settings, when the signed-in user edits their profile.
+- A user id, when anyone opens a profile. Signed-out visitors can open a public profile.
 - A report reason, optional note, and, for a suggested region edit, the suggested original text or box, when a signed-in user reports a translation or suggests an edit.
 - The artwork id and the requested language, when a signed-in user asks for an artwork to be translated.
 - The artwork title, artist name, artist id, and R-18 status read from the artwork page, when a signed-in user adds a region or requests a translation.
@@ -48,7 +49,7 @@ Signed-out users can read regions and translations. Writes need a signed-in acco
 
 Cloudflare D1 stores:
 
-- Username, unverified email address, role, join date, and optional display name.
+- Username, unverified email address, role, join date, optional display name, optional bio, profile links, profile visibility, and whether activity is hidden.
 - A PBKDF2-SHA256 password hash with a per-user salt. The password itself is not stored.
 - Session rows. The session token is stored as a SHA-256 hash.
 - Failed sign-in counts and lockout times for a username.
@@ -56,6 +57,7 @@ Cloudflare D1 stores:
 - Translation candidates: language, text, author, moderation flags, and soft-delete fields.
 - Votes and vote-write timestamps.
 - Display-name change timestamps.
+- Profile-change timestamps, used for the hourly bio and link limit.
 - Moderation actions: who timed out, banned, lifted, deleted, edited, or resolved a report, and when.
 - Reports: the reporter, the target region or translation, the reason, the optional note, any suggested text or box, the status, and who resolved it.
 - Translation requests: the user, the artwork id, and the requested language.
@@ -75,8 +77,8 @@ The Worker does not store Pixiv images. Cloudflare may keep ordinary request log
 ## Who can see the data
 
 - Regions, translations, vote counts, translation-request counts, Browse lists, saved post metadata, and public display names (or the username when no display name is set) are returned to anyone using the extension.
-- A profile page is visible only to that user and to moderators. The profile response does not include the email address.
-- Moderators can see restriction state, can remove regions or translations, and can review reports and the moderation log.
+- A private profile is visible only to that user and to moderators. A public profile is visible to anyone using the extension, including signed-out visitors. If the owner hides activity, a public viewer does not see recent activity or translated works. The profile response does not include the email address.
+- Moderators can see every profile in full, including deleted contributions and restriction history. They can see restriction state, remove regions or translations, clear a user's bio and links, and review reports and the moderation log.
 
 ## Retention and deletion
 

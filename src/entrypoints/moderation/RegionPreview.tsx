@@ -1,22 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
-  fetchArtworkPages,
+  loadArtworkPages,
   type ArtworkPagePreview,
 } from '../../lib/artwork-preview';
 import type { NormalizedBox } from '../../lib/types';
 import { BoxDiff } from './BoxDiff';
-
-const pageCache = new Map<string, Promise<ArtworkPagePreview[] | null>>();
-
-function loadPages(illustId: string): Promise<ArtworkPagePreview[] | null> {
-  const cached = pageCache.get(illustId);
-  if (cached) {
-    return cached;
-  }
-  const pending = fetchArtworkPages(illustId);
-  pageCache.set(illustId, pending);
-  return pending;
-}
 
 export function RegionPreview({
   illustId,
@@ -33,7 +21,7 @@ export function RegionPreview({
 
   useEffect(() => {
     let cancelled = false;
-    void loadPages(illustId).then((pages) => {
+    void loadArtworkPages(illustId).then((pages) => {
       if (cancelled) {
         return;
       }

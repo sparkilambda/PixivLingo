@@ -343,6 +343,15 @@ describe('App', () => {
     ).toBeTruthy();
   });
 
+  it('opens Browse from the popup', async () => {
+    const create = vi.spyOn(browser.tabs, 'create');
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Browse' }));
+    expect(create).toHaveBeenCalledWith({
+      url: `${browser.runtime.getURL('')}browse.html`,
+    });
+  });
+
   it('opens My profile for the signed-in user', async () => {
     await sessionItem.setValue({
       token: 'session-token',

@@ -1,5 +1,9 @@
 export {
   requestAuthSession,
+  requestBrowseRecent,
+  requestBrowseRequested,
+  requestBrowseTranslated,
+  requestBrowseUntranslated,
   requestModerationLog,
   requestProfile,
   requestRegions,
@@ -43,6 +47,10 @@ export {
   isSetDisplayNameRequest,
   isSetRequestRequest,
   isSubmitRequest,
+  isBrowseRecentRequest,
+  isBrowseRequestedRequest,
+  isBrowseTranslatedRequest,
+  isBrowseUntranslatedRequest,
 } from './messages/guards';
 export type {
   CreateReportRequest,

@@ -1,6 +1,10 @@
 import { wilsonLowerBound } from '../lib/ranking.ts';
 import type { LanguageCode } from '../lib/languages.ts';
-import type { TextRegion, TranslationCandidate } from '../lib/types.ts';
+import type {
+  PostMeta,
+  TextRegion,
+  TranslationCandidate,
+} from '../lib/types.ts';
 
 /** Present in mock bundles so a production scan can prove fixtures were dropped. */
 export const FIXTURE_MARKER = 'pixiv-lingo-fixture-marker';
@@ -14,6 +18,7 @@ export type FixturePost = {
   candidates: TranslationCandidate[];
   /** Base request counts per language, before the local mock user. */
   requestCounts?: Partial<Record<LanguageCode, number>>;
+  post: PostMeta;
 };
 
 function candidate(
@@ -45,6 +50,12 @@ const post111: FixturePost = {
   pageCount: 1,
   marker: FIXTURE_MARKER,
   requestCounts: { en: 3, es: 1 },
+  post: {
+    title: 'Fixture morning',
+    artistName: 'Fixture artist A',
+    artistId: '99',
+    r18: false,
+  },
   regions: [
     {
       id: '111-r1',
@@ -89,6 +100,12 @@ const post333: FixturePost = {
   illustId: '333',
   pageCount: 3,
   marker: FIXTURE_MARKER,
+  post: {
+    title: 'Fixture three pages',
+    artistName: 'Fixture artist B',
+    artistId: '12',
+    r18: false,
+  },
   regions: [
     {
       id: '333-r1',
@@ -184,6 +201,12 @@ const post127177883: FixturePost = {
   illustId: '127177883',
   pageCount: 2,
   marker: FIXTURE_MARKER,
+  post: {
+    title: 'Fixture placeholder',
+    artistName: 'Fixture artist C',
+    artistId: '42',
+    r18: true,
+  },
   regions: [
     {
       id: '127177883-r1',
@@ -240,4 +263,49 @@ const post127177883: FixturePost = {
   ],
 };
 
-export const fixturePosts: FixturePost[] = [post111, post333, post127177883];
+function extraBrowsePost(index: number): FixturePost {
+  const illustId = String(1000 + index);
+  const regionId = `${illustId}-r1`;
+  return {
+    illustId,
+    pageCount: 1,
+    marker: FIXTURE_MARKER,
+    post: {
+      title: `Fixture browse ${index + 1}`,
+      artistName: 'Fixture artist D',
+      artistId: '77',
+      r18: false,
+    },
+    regions: [
+      {
+        id: regionId,
+        illustId,
+        pageIndex: 0,
+        box: { x: 0.1, y: 0.1, width: 0.2, height: 0.1 },
+        original: 'テスト',
+      },
+    ],
+    candidates: [
+      candidate({
+        id: `${illustId}-c-en`,
+        regionId,
+        language: 'en',
+        text: `Browse ${index + 1}`,
+        upvotes: 1,
+        authorId: 'author-a',
+        authorName: 'author-a',
+      }),
+    ],
+  };
+}
+
+const extraBrowsePosts = Array.from({ length: 18 }, (_, index) =>
+  extraBrowsePost(index),
+);
+
+export const fixturePosts: FixturePost[] = [
+  post111,
+  post333,
+  post127177883,
+  ...extraBrowsePosts,
+];

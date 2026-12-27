@@ -1,6 +1,7 @@
 import { storage } from 'wxt/utils/storage';
 import { isRecord, oneOf, parseNormalizedBox, parseRole } from './guards';
 import { isLanguageCode, type LanguageCode } from './languages';
+import { parsePostMeta, type PostMeta } from './posts';
 import { wilsonLowerBound } from './ranking';
 import { type Role, type TextRegion, type TranslationCandidate } from './types';
 
@@ -38,6 +39,8 @@ export type MockSubmissions = {
 
 export type MockRequests = Record<string, LanguageCode>;
 
+export type MockPosts = Record<string, PostMeta>;
+
 export type MockReport = {
   id: string;
   kind: 'translation' | 'region_edit';
@@ -63,6 +66,7 @@ export const KEYS = {
   mockDisplayName: 'local:mockDisplayName',
   mockReports: 'local:mockReports',
   mockRequests: 'local:mockRequests',
+  mockPosts: 'local:mockPosts',
 } as const;
 
 export const DEFAULT_MODE: Mode = 'translation';
@@ -79,6 +83,7 @@ export const DEFAULT_MOCK_SUBMISSIONS: MockSubmissions = {
 export const DEFAULT_MOCK_DISPLAY_NAME: string | null = null;
 export const DEFAULT_MOCK_REPORTS: MockReport[] = [];
 export const DEFAULT_MOCK_REQUESTS: MockRequests = {};
+export const DEFAULT_MOCK_POSTS: MockPosts = {};
 
 export function parseMode(value: unknown): Mode {
   return oneOfMode(value) ? value : DEFAULT_MODE;
@@ -343,6 +348,10 @@ export const mockRequestsItem = storage.defineItem<MockRequests>(
   },
 );
 
+export const mockPostsItem = storage.defineItem<MockPosts>(KEYS.mockPosts, {
+  fallback: DEFAULT_MOCK_POSTS,
+});
+
 export async function getMode(): Promise<Mode> {
   return parseMode(await modeItem.getValue());
 }
@@ -482,4 +491,27 @@ export async function getMockRequests(): Promise<MockRequests> {
 
 export async function setMockRequests(value: MockRequests): Promise<void> {
   await mockRequestsItem.setValue(parseMockRequests(value));
+}
+
+export function parseMockPosts(value: unknown): MockPosts {
+  if (!isRecord(value)) {
+    return {};
+  }
+  const posts: MockPosts = {};
+  for (const [illustId, meta] of Object.entries(value)) {
+    const parsed = parsePostMeta(meta);
+    if (illustId.length === 0 || !parsed) {
+      continue;
+    }
+    posts[illustId] = parsed;
+  }
+  return posts;
+}
+
+export async function getMockPosts(): Promise<MockPosts> {
+  return parseMockPosts(await mockPostsItem.getValue());
+}
+
+export async function setMockPosts(value: MockPosts): Promise<void> {
+  await mockPostsItem.setValue(parseMockPosts(value));
 }

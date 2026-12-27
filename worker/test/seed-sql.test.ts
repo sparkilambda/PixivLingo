@@ -8,6 +8,8 @@ describe('seedSql', () => {
 
     expect(sql.startsWith('DELETE FROM display_name_changes;')).toBe(true);
     expect(sql).toContain('DELETE FROM candidates;');
+    expect(sql).toContain('DELETE FROM posts;');
+    expect(sql).toContain('Fixture morning');
     expect(sql).toContain('seed-voter-up-1');
     expect(sql).toContain('seed_voter_up_1');
     expect(sql).toContain('password_hash');

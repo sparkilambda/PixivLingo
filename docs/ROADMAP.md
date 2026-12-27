@@ -41,7 +41,7 @@ The beta release for a group of testers happens after step 38 is merged. Step 37
 | [30 Region owner edits](#30-region-owner-edits)                                 | `step/30-region-owner-edits`      | Done    |
 | [31 Reports and moderation page](#31-reports-and-moderation-page)               | `step/31-reports-moderation-page` | Done    |
 | [32 Translation requests](#32-translation-requests)                             | `step/32-translation-requests`    | Done    |
-| [33 Browse page](#33-browse-page)                                               | `step/33-browse-page`             | Planned |
+| [33 Browse page](#33-browse-page)                                               | `step/33-browse-page`             | Done    |
 | [34 Translated tag on Pixiv listings](#34-translated-tag-on-pixiv-listings)     | `step/34-listing-tags`            | Planned |
 | [35 Public profiles and privacy](#35-public-profiles-and-privacy)               | `step/35-public-profiles`         | Planned |
 | [36 User badges and following](#36-badges-and-following)                        | `step/36-badges-following`        | Planned |
@@ -501,16 +501,18 @@ A signed-in user can ask for an artwork to be translated into a chosen language.
 
 ## 33 Browse page
 
-A new unlisted extension page lists posts that have translations, posts sorted by request count, recent translations, and untranslated regions. Entries are text only.
+A new unlisted extension page lists posts that have translations, requested posts sorted by request count, recent translations, and untranslated regions. Entries show a thumbnail resolved at view time from Pixiv.
 
 **Acceptance**
 
 - A new unlisted extension page, like `profile.html`, opens from the popup.
-- The page searches and filters posts that have translations, filtered by language. It sorts posts by request count. It shows a list of recent translations and a list of untranslated regions, which works as a queue for translators.
+- The page searches and filters posts that have translations, filtered by language. A **Requested** tab lists artworks with open requests in the selected language, most requests first. Each requested entry shows the count and whether that language already has translations. It shows a list of recent translations and a list of untranslated regions, which works as a queue for translators.
 - Lists are paginated on the Worker.
-- Entries are text only: the title, the artist name, an R-18 label when it applies, and a link to the artwork. There are no thumbnails, and nothing is re-hosted.
-- The content script saves the title, artist name, and R-18 status from the artwork page DOM when a region is added or a request is made. It makes no extra requests to Pixiv. A migration adds a `posts` table for that data. Posts created before this step show their id until someone opens them again.
-- [docs/PRIVACY.md](PRIVACY.md) and [docs/STORE.md](STORE.md) mention the saved post metadata.
+- Each entry shows the title, the artist name, an R-18 label when it applies, a link to the artwork, and a thumbnail. The thumbnail is resolved at view time from Pixiv's pages list with cookies omitted, using the existing Referer rule. The Worker stores no image URL and no image bytes, and nothing is re-hosted.
+- R-18 artworks never load a thumbnail. The entry still shows the R-18 label and a placeholder.
+- The thumbnail opens the artwork page. The artist name opens the artist page when the artist id was saved.
+- The content script saves the title, artist name, artist id, and R-18 status from the artwork page DOM when a region is added or a request is made. It makes no extra requests to Pixiv. A migration adds a `posts` table for that data. Posts created before this step show their id until someone opens them again.
+- [docs/PRIVACY.md](PRIVACY.md) and [docs/STORE.md](STORE.md) mention the saved post metadata. [ADR 0014](adr/0014-moderation-image-preview.md) gets a Browse-thumbnails addendum.
 - Unit tests cover the Worker list routes and the saved post fields. Playwright covers the Browse page on the mock build.
 
 ## 34 Translated tag on Pixiv listings
@@ -656,7 +658,6 @@ Not scheduled. Do not open a branch for these.
 - Tools for artists: an artist can request a translation, and an artist can opt their work out of the system.
 - Localizing the extension's own UI.
 - Notifications about translated works, such as requested artworks or new work from followed translators. Delivery and permissions get decided then.
-- Thumbnails on the Browse page. These need an ADR covering a `declarativeNetRequest` rule so `i.pximg.net` accepts the request, a saved thumbnail URL, R-18 thumbnails hidden by default, and Pixiv's terms.
 - A license for user-submitted translations, for example CC BY-SA. That needs a privacy-policy and terms update.
 - A Source code link in the popup or on the Worker, so people who use a hosted copy can get the corresponding source under AGPL section 13.
 - An automated scan in CI for personal data and machine-specific paths, if the written rules prove insufficient.

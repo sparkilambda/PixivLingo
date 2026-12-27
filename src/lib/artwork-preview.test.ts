@@ -28,6 +28,7 @@ describe('artwork preview', () => {
     ).toEqual([
       {
         imageUrl: page.urls.regular,
+        thumbnailUrl: page.urls.regular,
         width: 1178,
         height: 1984,
       },
@@ -60,6 +61,7 @@ describe('artwork preview', () => {
     await expect(fetchArtworkPages('127177883')).resolves.toEqual([
       {
         imageUrl: page.urls.regular,
+        thumbnailUrl: page.urls.regular,
         width: 1178,
         height: 1984,
       },
@@ -69,5 +71,26 @@ describe('artwork preview', () => {
       { credentials: 'omit' },
     );
     vi.unstubAllGlobals();
+  });
+
+  it('keeps a Pixiv small URL as the thumbnail', () => {
+    const small =
+      'https://i.pximg.net/c/540x540_70/img-master/img/2025/02/13/00/53/08/127177883_p0_master1200.jpg';
+    expect(
+      parseArtworkPages(
+        {
+          error: false,
+          body: [{ ...page, urls: { ...page.urls, small } }],
+        },
+        '127177883',
+      ),
+    ).toEqual([
+      {
+        imageUrl: page.urls.regular,
+        thumbnailUrl: small,
+        width: 1178,
+        height: 1984,
+      },
+    ]);
   });
 });

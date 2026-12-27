@@ -3,6 +3,7 @@ import { parseArtworkImageUrl } from '../content/pixiv';
 
 export type ArtworkPagePreview = {
   imageUrl: string;
+  thumbnailUrl: string;
   width: number;
   height: number;
 };
@@ -14,6 +15,21 @@ export function artworkPagesUrl(illustId: string): string | null {
     return null;
   }
   return `https://www.pixiv.net/ajax/illust/${illustId}/pages?lang=en`;
+}
+
+function pximgUrl(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol !== 'https:' || parsed.hostname !== 'i.pximg.net') {
+      return null;
+    }
+    return value;
+  } catch {
+    return null;
+  }
 }
 
 function parsePage(
@@ -30,6 +46,7 @@ function parsePage(
   if (!parsed || parsed.illustId !== illustId) {
     return null;
   }
+  const thumbnailUrl = pximgUrl(value.urls.small) ?? value.urls.regular;
   if (
     typeof value.width !== 'number' ||
     typeof value.height !== 'number' ||
@@ -42,9 +59,24 @@ function parsePage(
   }
   return {
     imageUrl: value.urls.regular,
+    thumbnailUrl,
     width: value.width,
     height: value.height,
   };
+}
+
+const pageCache = new Map<string, Promise<ArtworkPagePreview[] | null>>();
+
+export function loadArtworkPages(
+  illustId: string,
+): Promise<ArtworkPagePreview[] | null> {
+  const cached = pageCache.get(illustId);
+  if (cached) {
+    return cached;
+  }
+  const pending = fetchArtworkPages(illustId);
+  pageCache.set(illustId, pending);
+  return pending;
 }
 
 export function parseArtworkPages(

@@ -2,6 +2,7 @@ import { computeFlags } from '../../lib/moderation';
 import { sendSubmit } from '../../lib/messages/client';
 import type { TranslationDraft } from '../../lib/types';
 import { overlayDraft } from '../interaction';
+import { readPostMeta } from '../post-meta';
 import { submitErrorMessage } from '../messages';
 import type { SubmitFormValues } from '../overlay/SubmitForm';
 import { omitKey, withoutValue } from '../state';
@@ -45,6 +46,10 @@ export async function submitDraft(
       regions: state.regions,
       candidates: [],
     });
+    const post = readPostMeta();
+    if (post) {
+      payload.post = post;
+    }
   } else {
     const candidates = state.translations[draft.regionId] ?? [];
     payload = {

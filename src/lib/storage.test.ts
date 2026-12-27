@@ -15,6 +15,7 @@ import {
   languagesItem,
   modeItem,
   mockRequestsItem,
+  mockPostsItem,
   mockSubmissionsItem,
   sessionItem,
   votesItem,
@@ -34,6 +35,7 @@ describe('settings storage', () => {
     expect(authSessionCheckedAtItem.key).toBe(KEYS.authSessionCheckedAt);
     expect(mockSubmissionsItem.key).toBe(KEYS.mockSubmissions);
     expect(mockRequestsItem.key).toBe(KEYS.mockRequests);
+    expect(mockPostsItem.key).toBe(KEYS.mockPosts);
   });
 
   it('defaults to Translation and English', async () => {

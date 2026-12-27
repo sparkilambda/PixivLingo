@@ -34,6 +34,7 @@ async function putRequest(
   illustId: string,
   language: unknown,
   token: string | null = TOKEN,
+  post?: unknown,
 ): Promise<Response> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -41,10 +42,14 @@ async function putRequest(
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
+  const body: Record<string, unknown> = { language };
+  if (post !== undefined) {
+    body.post = post;
+  }
   return fetchWorker(`/v1/illusts/${illustId}/request`, {
     method: 'PUT',
     headers,
-    body: JSON.stringify({ language }),
+    body: JSON.stringify(body),
   });
 }
 
@@ -76,6 +81,7 @@ async function seed(): Promise<void> {
     workerEnv.DB.prepare('DELETE FROM reports'),
     workerEnv.DB.prepare('DELETE FROM candidates'),
     workerEnv.DB.prepare('DELETE FROM regions'),
+    workerEnv.DB.prepare('DELETE FROM posts'),
     workerEnv.DB.prepare('DELETE FROM sessions'),
     workerEnv.DB.prepare('DELETE FROM users'),
     workerEnv.DB.prepare(
@@ -203,5 +209,59 @@ describe('translation requests API', () => {
     expect(readRecord(await readJson(response))).toEqual({
       error: 'invalid_illust_id',
     });
+  });
+
+  it('saves post metadata with a request', async () => {
+    const created = await putRequest('111', 'en', TOKEN, {
+      title: 'Hello',
+      artistName: 'Artist',
+      artistId: '99',
+      r18: false,
+    });
+    expect(created.status).toBe(200);
+
+    const row = await workerEnv.DB.prepare(
+      `SELECT title, artist_name, artist_id, r18 FROM posts WHERE illust_id = ?`,
+    )
+      .bind('111')
+      .first<{
+        title: string;
+        artist_name: string;
+        artist_id: string | null;
+        r18: number;
+      }>();
+    expect(row).toEqual({
+      title: 'Hello',
+      artist_name: 'Artist',
+      artist_id: '99',
+      r18: 0,
+    });
+  });
+
+  it('does not save post metadata when a request is cleared', async () => {
+    await putRequest('111', 'en', TOKEN, {
+      title: 'Hello',
+      artistName: 'Artist',
+      r18: false,
+    });
+    const cleared = await deleteRequest('111');
+    expect(cleared.status).toBe(200);
+
+    const row = await workerEnv.DB.prepare(
+      `SELECT title FROM posts WHERE illust_id = ?`,
+    )
+      .bind('111')
+      .first<{ title: string }>();
+    expect(row).toEqual({ title: 'Hello' });
+  });
+
+  it('rejects invalid post metadata on a request', async () => {
+    const response = await putRequest('111', 'en', TOKEN, {
+      title: 'Hello',
+      artistName: '',
+      r18: false,
+    });
+    expect(response.status).toBe(400);
+    expect(await readJson(response)).toEqual({ error: 'invalid_post' });
   });
 });

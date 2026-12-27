@@ -1,4 +1,11 @@
+import type {
+  BrowseRecentQuery,
+  BrowseRequestedQuery,
+  BrowseTranslatedQuery,
+  BrowseUntranslatedQuery,
+} from '../browse';
 import type { LanguageCode } from '../languages';
+import type { PostMeta } from '../posts';
 import type {
   DisplayNameErrorCode,
   DisplayNameResult,
@@ -24,6 +31,10 @@ import type {
   UserKnowledge,
   UserProfile,
   ModerationLogPage,
+  BrowseTranslatedPage,
+  BrowseRequestedPage,
+  BrowseRecentPage,
+  BrowseUntranslatedPage,
 } from '../types';
 
 export type ReadResult<T> = Result<T, 'unavailable'>;
@@ -57,6 +68,11 @@ export type ModerationLogResponse = Result<ModerationLogPage, ReportErrorCode>;
 export type RequestsResponse = ReadResult<TranslationRequests>;
 
 export type RequestResponse = Result<TranslationRequests, RequestErrorCode>;
+
+export type BrowseTranslatedResponse = ReadResult<BrowseTranslatedPage>;
+export type BrowseRequestedResponse = ReadResult<BrowseRequestedPage>;
+export type BrowseRecentResponse = ReadResult<BrowseRecentPage>;
+export type BrowseUntranslatedResponse = ReadResult<BrowseUntranslatedPage>;
 
 /**
  * Source of regions, translations, ratings, and knowledge.
@@ -97,6 +113,17 @@ export interface TranslationProvider {
   setRequest(
     illustId: string,
     language: LanguageCode | null,
+    post?: PostMeta,
   ): Promise<RequestResponse>;
+  browseTranslated(
+    query?: BrowseTranslatedQuery,
+  ): Promise<BrowseTranslatedResponse>;
+  browseRequested(
+    query: BrowseRequestedQuery,
+  ): Promise<BrowseRequestedResponse>;
+  browseRecent(query?: BrowseRecentQuery): Promise<BrowseRecentResponse>;
+  browseUntranslated(
+    query?: BrowseUntranslatedQuery,
+  ): Promise<BrowseUntranslatedResponse>;
   getKnowledge(): Promise<UserKnowledge>;
 }

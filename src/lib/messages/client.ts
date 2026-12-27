@@ -1,7 +1,18 @@
 import { browser } from 'wxt/browser';
 import { AUTH_ERROR_CODES, type AuthErrorCode, type AuthResult } from '../auth';
 import { isRecord, oneOf, parseRole } from '../guards';
+import {
+  parseBrowseRecentPage,
+  parseBrowseRequestedPage,
+  parseBrowseTranslatedPage,
+  parseBrowseUntranslatedPage,
+  type BrowseRecentQuery,
+  type BrowseRequestedQuery,
+  type BrowseTranslatedQuery,
+  type BrowseUntranslatedQuery,
+} from '../browse';
 import type { LanguageCode } from '../languages';
+import type { PostMeta } from '../posts';
 import type { PublicSession, VoteValue } from '../storage';
 import {
   DISPLAY_NAME_ERROR_CODES,
@@ -52,12 +63,20 @@ import type {
   OpenProfileRequest,
   ProfileResponse,
   ReportPageResponse,
+  BrowseRecentResponse,
+  BrowseRequestedResponse,
+  BrowseTranslatedResponse,
+  BrowseUntranslatedResponse,
   RequestResponse,
   RequestsResponse,
   ResolveReportRequest,
   ResolveReportResponse,
   SetDisplayNameRequest,
   SetRequestRequest,
+  BrowseRecentRequest,
+  BrowseRequestedRequest,
+  BrowseTranslatedRequest,
+  BrowseUntranslatedRequest,
   RateRequest,
   RateResponse,
   RegionsResponse,
@@ -676,14 +695,86 @@ export async function requestRequests(
 export async function sendSetRequest(
   illustId: string,
   language: LanguageCode | null,
+  post?: PostMeta,
 ): Promise<RequestResponse> {
   try {
     const response: unknown = await browser.runtime.sendMessage({
       type: 'setRequest',
       illustId,
       language,
+      ...(post ? { post } : {}),
     } satisfies SetRequestRequest);
     return parseRequestResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+function parseBrowseResponse<T>(
+  value: unknown,
+  parse: (page: unknown) => T | null,
+): { ok: true; value: T } | { ok: false; error: 'unavailable' } {
+  if (!isRecord(value) || typeof value.ok !== 'boolean' || !value.ok) {
+    return { ok: false, error: 'unavailable' };
+  }
+  const parsed = parse(value.value);
+  if (!parsed) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: parsed };
+}
+
+export async function requestBrowseTranslated(
+  query: BrowseTranslatedQuery = {},
+): Promise<BrowseTranslatedResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'browseTranslated',
+      ...query,
+    } satisfies BrowseTranslatedRequest);
+    return parseBrowseResponse(response, parseBrowseTranslatedPage);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function requestBrowseRequested(
+  query: BrowseRequestedQuery,
+): Promise<BrowseRequestedResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'browseRequested',
+      ...query,
+    } satisfies BrowseRequestedRequest);
+    return parseBrowseResponse(response, parseBrowseRequestedPage);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function requestBrowseRecent(
+  query: BrowseRecentQuery = {},
+): Promise<BrowseRecentResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'browseRecent',
+      ...query,
+    } satisfies BrowseRecentRequest);
+    return parseBrowseResponse(response, parseBrowseRecentPage);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function requestBrowseUntranslated(
+  query: BrowseUntranslatedQuery = {},
+): Promise<BrowseUntranslatedResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'browseUntranslated',
+      ...query,
+    } satisfies BrowseUntranslatedRequest);
+    return parseBrowseResponse(response, parseBrowseUntranslatedPage);
   } catch {
     return { ok: false, error: 'unavailable' };
   }

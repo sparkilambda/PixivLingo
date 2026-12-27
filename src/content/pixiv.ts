@@ -324,3 +324,93 @@ export function collectArtworkImages(
 
   return [...byPage.values()].sort((a, b) => a.pageIndex - b.pageIndex);
 }
+
+const USER_PATH = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?users\/(\d+)\/?$/i;
+const R18_TAG_PATH = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?tags\/R-18G?(?:\/|$)/i;
+
+function linkPath(href: string, base: string): string | null {
+  try {
+    return new URL(href, base).pathname;
+  } catch {
+    return null;
+  }
+}
+
+/** Guess: Pixiv puts the artwork title in the first `h1` on the artwork page. */
+export function readArtworkTitle(doc: Document): string | null {
+  const heading = doc.querySelector('h1');
+  const text = heading?.textContent?.trim() ?? '';
+  return text.length > 0 ? text : null;
+}
+
+export type ArtworkArtist = {
+  id: string;
+  name: string;
+};
+
+function artistNameFromLink(link: Element): string {
+  const clone = link.cloneNode(true);
+  if (!(clone instanceof Element)) {
+    return '';
+  }
+  for (const nested of clone.querySelectorAll('a')) {
+    nested.remove();
+  }
+  return clone.textContent?.trim() ?? '';
+}
+
+/**
+ * Guess: the logged-in user's name is a `/users/:id` link before the artwork
+ * `h1`. The artist is the first `/users/:id` link after that heading that has
+ * visible text. Nested request links are dropped so they do not join the name.
+ * Avatar-only links are skipped.
+ */
+export function readArtworkArtist(doc: Document): ArtworkArtist | null {
+  const heading = doc.querySelector('h1');
+  if (!heading) {
+    return null;
+  }
+  const base = doc.baseURI || 'https://www.pixiv.net/';
+  for (const link of doc.querySelectorAll('a[href*="/users/"]')) {
+    if (
+      heading.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_PRECEDING
+    ) {
+      continue;
+    }
+    const href = link.getAttribute('href');
+    if (!href) {
+      continue;
+    }
+    const path = linkPath(href, base);
+    const match = path ? USER_PATH.exec(path) : null;
+    if (!match?.[1]) {
+      continue;
+    }
+    const name = artistNameFromLink(link);
+    if (name.length > 0) {
+      return { id: match[1], name };
+    }
+  }
+  return null;
+}
+
+/** Guess: the artist name is the name from `readArtworkArtist`. */
+export function readArtworkArtistName(doc: Document): string | null {
+  return readArtworkArtist(doc)?.name ?? null;
+}
+
+/** Guess: R-18 and R-18G appear as tag links whose path includes those names. */
+export function readArtworkR18(doc: Document): boolean {
+  const base = doc.baseURI || 'https://www.pixiv.net/';
+  for (const link of doc.querySelectorAll('a[href*="/tags/"]')) {
+    const href = link.getAttribute('href');
+    if (!href) {
+      continue;
+    }
+    const path = linkPath(href, base);
+    if (path && R18_TAG_PATH.test(path)) {
+      return true;
+    }
+  }
+  return false;
+}

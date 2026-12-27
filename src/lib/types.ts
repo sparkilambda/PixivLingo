@@ -1,4 +1,7 @@
 import type { LanguageCode } from './languages';
+import type { PostMeta } from './posts';
+
+export type { PostMeta };
 
 /** A box whose coordinates are fractions of the artwork image, each in 0..1. */
 export type NormalizedBox = {
@@ -79,6 +82,7 @@ export type RegionDraft = {
   box: NormalizedBox;
   original: string;
   flags: ModerationFlag[];
+  post?: PostMeta;
 };
 
 /** A translation added to an existing region. */
@@ -333,6 +337,60 @@ export type ReportErrorCode = (typeof REPORT_ERROR_CODES)[number];
 
 export type ReportResult = {
   id: string;
+};
+
+export const BROWSE_PAGE_SIZE = 20;
+export const BROWSE_QUERY_MAX = 200;
+
+export type BrowsePostFields = {
+  illustId: string;
+  post: PostMeta | null;
+};
+
+export type BrowseTranslatedEntry = BrowsePostFields & {
+  languages: LanguageCode[];
+  lastTranslatedAt: string;
+};
+
+export type BrowseRequestedEntry = BrowsePostFields & {
+  count: number;
+  hasTranslations: boolean;
+};
+
+export type BrowseTranslationEntry = BrowsePostFields & {
+  candidateId: string;
+  language: LanguageCode;
+  text: string;
+  original: string;
+  authorName: string;
+  createdAt: string;
+};
+
+export type BrowseRegionEntry = BrowsePostFields & {
+  regionId: string;
+  original: string;
+  pageIndex: number;
+  createdAt: string;
+};
+
+export type BrowseTranslatedPage = {
+  entries: BrowseTranslatedEntry[];
+  nextCursor: string | null;
+};
+
+export type BrowseRequestedPage = {
+  entries: BrowseRequestedEntry[];
+  nextCursor: string | null;
+};
+
+export type BrowseRecentPage = {
+  entries: BrowseTranslationEntry[];
+  nextCursor: string | null;
+};
+
+export type BrowseUntranslatedPage = {
+  entries: BrowseRegionEntry[];
+  nextCursor: string | null;
 };
 
 export const REQUEST_RATE_LIMIT = 60;

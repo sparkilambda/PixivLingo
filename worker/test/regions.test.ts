@@ -20,6 +20,7 @@ async function seed(): Promise<void> {
     workerEnv.DB.prepare('DELETE FROM reports'),
     workerEnv.DB.prepare('DELETE FROM candidates'),
     workerEnv.DB.prepare('DELETE FROM regions'),
+    workerEnv.DB.prepare('DELETE FROM posts'),
     workerEnv.DB.prepare(
       `INSERT INTO regions
         (id, illust_id, page_index, x, y, width, height, original, created_at)

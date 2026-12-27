@@ -7,8 +7,10 @@ import {
   clearArtworkLikeCache,
   collectArtworkImages,
   findArtworkLikeButton,
+  findArtworkThumbnails,
   parseArtworkImageUrl,
   parseArtworkUrl,
+  thumbnailTagSlot,
 } from './pixiv';
 
 const MASTER_P0 =
@@ -974,6 +976,49 @@ describe('artworkLikeSlot', () => {
     }
 
     expect(artworkLikeSlot(like)).toEqual({ bar, anchor: wrap, reverse: true });
+  });
+});
+
+describe('findArtworkThumbnails', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('reads localized artwork links that wrap a Pixiv thumbnail', () => {
+    window.happyDOM.setURL('https://www.pixiv.net/en/');
+    document.body.innerHTML = `
+      <a href="/en/artworks/111">
+        <img src="https://i.pximg.net/c/250x250_80_a2/img-master/img/2024/01/15/12/34/56/111_p0_square1200.jpg" />
+      </a>
+      <a href="https://www.pixiv.net/zh-tw/artworks/333">
+        <img src="https://i.pximg.net/c/250x250_80_a2/img-master/img/2024/01/15/12/34/56/333_p0_square1200.jpg" />
+      </a>
+    `;
+
+    expect(
+      findArtworkThumbnails(document, null).map((thumb) => thumb.illustId),
+    ).toEqual(['111', '333']);
+  });
+
+  it('skips title-only links, the open artwork, and a repeated anchor', () => {
+    window.happyDOM.setURL('https://www.pixiv.net/en/artworks/111');
+    document.body.innerHTML = `
+      <a id="open" href="/en/artworks/111">
+        <img src="https://i.pximg.net/img-master/img/2024/01/15/12/34/56/111_p0_master1200.jpg" />
+      </a>
+      <a href="/en/artworks/333">Fixture three pages</a>
+      <a id="related" href="/en/artworks/333">
+        <img src="https://i.pximg.net/c/250x250_80_a2/img-master/img/2024/01/15/12/34/56/333_p0_square1200.jpg" />
+      </a>
+    `;
+
+    const thumbs = findArtworkThumbnails(document, '111');
+    expect(thumbs.map((thumb) => thumb.illustId)).toEqual(['333']);
+    const related = document.getElementById('related');
+    if (!(related instanceof HTMLAnchorElement) || !thumbs[0]) {
+      throw new Error('fixture markup is missing');
+    }
+    expect(thumbnailTagSlot(related, thumbs[0].img)).toBe(related);
   });
 });
 

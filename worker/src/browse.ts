@@ -84,11 +84,12 @@ function likePattern(query: string): string {
   return `%${query.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_')}%`;
 }
 
-function placeholders(count: number): string {
+export function placeholders(count: number): string {
   return Array.from({ length: count }, () => '?').join(', ');
 }
 
-async function languagesByIllust(
+/** Non-deleted translation languages for each illust that has any. */
+export async function languagesByIllust(
   env: Env,
   illustIds: string[],
 ): Promise<Map<string, LanguageCode[]>> {

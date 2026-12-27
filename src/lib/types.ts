@@ -400,6 +400,12 @@ export type TranslationRequests = {
   mine: LanguageCode | null;
 };
 
+/** Languages that have at least one non-deleted translation on an artwork. */
+export type TranslatedIllust = {
+  illustId: string;
+  languages: LanguageCode[];
+};
+
 export const REQUEST_ERROR_CODES = [
   'unauthorized',
   'invalid_language',

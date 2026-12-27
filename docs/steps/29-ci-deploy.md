@@ -80,6 +80,6 @@ The restore window is 7 days on Workers Free and 30 days on Workers Paid. See [A
 ## Known limitations
 
 - GitHub environments, the Cloudflare token, and the first real staging or production deploy are operator setup. This branch does not create them.
-- Store upload is step 37. A custom API domain stays a follow-up.
+- Store upload is step 38. A custom API domain stays a follow-up.
 - There is no post-deploy health-check job, and production does not yet require that staging already deployed the same commit. Those are roadmap follow-ups.
 - The `plan` job applies migrations to an empty local D1. It does not list pending remote migrations.

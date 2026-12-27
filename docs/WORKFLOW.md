@@ -67,9 +67,9 @@ These triggers and channels are chosen in [ADR 0013](adr/0013-deploy-environment
 - Migrations stay backward compatible. Old extension versions keep calling the Worker, because store review and manual Firefox reinstalls lag behind. The previous Worker also runs briefly against the new schema. Destructive changes use expand, then contract.
 - D1 migrations only run forward. Recovery is a D1 Time Travel restore plus redeploying the previous Worker version. A Worker rollback does not change D1.
 - Dev builds (`pnpm dev`, `dev:mock`) talk to the local Worker or mock. They never talk to production. Pointing a dev build at staging by hand is allowed for a pre-release check.
-- Beta builds (`build:beta`, `zip:beta`) and public builds (`build`, `zip`, and the step 38 store launch) talk to the production Worker.
+- Beta builds (`build:beta`, `zip:beta`) and public builds (`build`, `zip`, and the step 39 store launch) talk to the production Worker.
 - CI `vars.WXT_API_BASE_URL` stays the production origin.
-- Step 37 uploads store packages on the same `v*` tag, after the production Worker deploy succeeds.
+- Step 38 uploads store packages on the same `v*` tag, after the production Worker deploy succeeds.
 
 ## Status words
 

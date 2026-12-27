@@ -4,7 +4,7 @@ One branch per step (`step/NN-slug`), cut from `main`. Status words are defined 
 
 The agent writes the validation guide, marks the row **Ready for review**, and stops. You review and may ask for changes while the row stays **Ready for review**. When you ask for the pull request, the agent sets the row to **Done**, then opens the pull request. A further review happens on GitHub, and any changes there are committed while the row stays **Done**. You merge the pull request on GitHub.
 
-The beta release for a group of testers happens after step 37 is merged. Step 38 is the public landing page and store launch.
+The beta release for a group of testers happens after step 38 is merged. Step 37 chooses the new name and rebrands the project. Step 39 is the public landing page and store launch.
 
 | Step                                                                            | Branch                            | Status  |
 | ------------------------------------------------------------------------------- | --------------------------------- | ------- |
@@ -45,8 +45,9 @@ The beta release for a group of testers happens after step 37 is merged. Step 38
 | [34 Translated tag on Pixiv listings](#34-translated-tag-on-pixiv-listings)     | `step/34-listing-tags`            | Planned |
 | [35 Public profiles and privacy](#35-public-profiles-and-privacy)               | `step/35-public-profiles`         | Planned |
 | [36 User badges and following](#36-badges-and-following)                        | `step/36-badges-following`        | Planned |
-| [37 CI store upload](#37-ci-store-upload)                                       | `step/37-ci-store-upload`         | Planned |
-| [38 Landing page](#38-landing-page)                                             | `step/38-landing-page`            | Planned |
+| [37 Rebranding](#37-rebranding)                                                 | `step/37-rebranding`              | Planned |
+| [38 CI store upload](#38-ci-store-upload)                                       | `step/38-ci-store-upload`         | Planned |
+| [39 Landing page](#39-landing-page)                                             | `step/39-landing-page`            | Planned |
 
 ## 00 Bootstrap
 
@@ -551,9 +552,28 @@ Badges on the profile, and following other users and translators. The Browse pag
 - The Browse page gets a "From people I follow" filter.
 - A migration adds the follow table. Unit tests cover follow, unfollow, badge derivation, and the privacy of the counts.
 
-## 37 CI store upload
+## 37 Rebranding
 
-A workflow uploads the beta packages. This step replaces the follow-up "Automated store upload from CI."
+The product name is still PixivLingo. This step chooses a name that does not use Pixiv as part of the product name, then replaces every current product mention of PixivLingo. Pixiv stays the name of the third-party site the extension runs on. Store listings may say the extension is for Pixiv, with an unofficial disclaimer. The agent does not pick the name.
+
+Do this before the store upload and the public launch, so listings, packages, Workers, and the landing page ship under the new name. If a domain is bought for mail, buy it for the new name.
+
+**Acceptance**
+
+- You choose the name. The agent does not pick one. The chosen name, slug, gecko ids, Worker names, and domain (if any) are recorded in the step guide.
+- The chosen name does not contain Pixiv or pixiv as a product-name token.
+- Every current product mention of PixivLingo, pixiv-lingo, and pixivlingo is updated: extension name and description, popup, overlay host, markers, and CSS, package name, Worker and D1 names, gecko ids, store copy, privacy policy, README, AGENTS.md, architecture, CI, zip names, and the GitHub repository name.
+- Historical step guides may keep the old name as a record of what shipped then. Current docs that describe the live product use the new name.
+- Beta and production packages build under the new name. `pnpm lint`, `pnpm typecheck`, `pnpm test`, both production builds, and `pnpm check:bundle` pass.
+- Worker URLs, `WXT_API_BASE_URL`, and GitHub secrets or variables that embed the old Worker origin are updated. Staging and production deploys use the new Worker names. Existing D1 data is kept, by renaming or by migrating to the new database names.
+- The Firefox gecko id change is documented: a new id is a new add-on, and testers reinstall.
+- The GitHub repository is renamed, and README, STORE, and CI links that used the old repository URL are updated.
+- A search of the tree finds no leftover product identifier, except Pixiv as the site name, historical step guides, and git history.
+- Listing copy uses the unofficial pattern: own name, for Pixiv, not created or distributed by pixiv.
+
+## 38 CI store upload
+
+A workflow uploads the beta packages. This step replaces the follow-up "Automated store upload from CI." It runs after step 37, so the uploaded packages use the new name.
 
 **Acceptance**
 
@@ -562,9 +582,9 @@ A workflow uploads the beta packages. This step replaces the follow-up "Automate
 - The credentials live in GitHub secrets.
 - [docs/STORE.md](STORE.md) is updated.
 
-## 38 Landing page
+## 39 Landing page
 
-A public site on GitHub Pages introduces the extension and hosts the privacy policy the stores will link to. This step also covers the public store launch. Icons come from step 23. The privacy policy and store copy come from step 24.
+A public site on GitHub Pages introduces the extension and hosts the privacy policy the stores will link to. This step also covers the public store launch. Icons come from step 23. The privacy policy and store copy come from step 24, updated by step 37.
 
 **Acceptance**
 
@@ -648,4 +668,5 @@ Not scheduled. Do not open a branch for these.
 - The GitHub remote is `origin`. `.github/workflows/ci.yml` runs after the branch is pushed. Local checks still run.
 - [ADR 0004](adr/0004-backend-and-sign-in.md) is **Accepted**: Cloudflare Workers with D1, signed-out reads, and an Asia-Pacific D1 location hint. Step 09 implements that choice. The email one-time code in that record is superseded by [ADR 0009](adr/0009-mail-provider.md).
 - There is no owned domain today. No domain is needed for sign-in. The landing page stays on `github.io` and the API stays on `workers.dev` until a domain exists. Mail and email sign-in are future work; [ADR 0009](adr/0009-mail-provider.md) keeps the comparison.
+- The product name is still PixivLingo. Step 37 chooses the new name and rebrands the project before store upload and the public launch.
 - [ADR 0013](adr/0013-deploy-environments.md) is **Accepted**: staging deploys on every push to `main` after CI, production deploys on a matching `v*` tag through a protected GitHub environment, and beta and public builds talk to the production Worker. `.github/workflows/ci.yml` implements those triggers.

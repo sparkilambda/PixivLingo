@@ -324,18 +324,29 @@ describe('submissions API', () => {
       box: { x: 0.2, y: 0.3, width: 0.25, height: 0.1 },
       original: 'テスト',
       flags: [],
-      post: { title: '  Morning  ', artistName: '  Artist  ', r18: true },
+      post: {
+        title: '  Morning  ',
+        artistName: '  Artist  ',
+        artistId: '99',
+        r18: true,
+      },
     });
     expect(created.status).toBe(201);
 
     const row = await workerEnv.DB.prepare(
-      `SELECT title, artist_name, r18 FROM posts WHERE illust_id = ?`,
+      `SELECT title, artist_name, artist_id, r18 FROM posts WHERE illust_id = ?`,
     )
       .bind('333')
-      .first<{ title: string; artist_name: string; r18: number }>();
+      .first<{
+        title: string;
+        artist_name: string;
+        artist_id: string | null;
+        r18: number;
+      }>();
     expect(row).toEqual({
       title: 'Morning',
       artist_name: 'Artist',
+      artist_id: '99',
       r18: 1,
     });
   });

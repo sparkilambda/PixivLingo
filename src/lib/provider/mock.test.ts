@@ -21,7 +21,12 @@ const customPost: FixturePost = {
   illustId: 'custom',
   pageCount: 1,
   marker: FIXTURE_MARKER,
-  post: { title: 'Custom fixture', artistName: 'Fixture artist', r18: false },
+  post: {
+    title: 'Custom fixture',
+    artistName: 'Fixture artist',
+    artistId: '5',
+    r18: false,
+  },
   regions: [
     {
       id: 'custom-r1',
@@ -644,6 +649,7 @@ describe('MockProvider', () => {
       ).toEqual({
         title: 'Fixture morning',
         artistName: 'Fixture artist A',
+        artistId: '99',
         r18: false,
       });
     }

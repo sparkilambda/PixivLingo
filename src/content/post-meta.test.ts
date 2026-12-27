@@ -18,7 +18,25 @@ describe('readPostMeta', () => {
     expect(readPostMeta(doc)).toEqual({
       title: 'Fixture morning',
       artistName: 'Fixture artist A',
+      artistId: '99',
       r18: true,
+    });
+  });
+
+  it('reads the artist after the title, not a signed-in user link before it', () => {
+    const doc = docFrom(`<!doctype html>
+      <html>
+        <body>
+          <a href="/en/users/1">Fixture viewer</a>
+          <h1>Fixture morning</h1>
+          <a href="/en/users/99"><div>Fixture artist A</div><a href="/en/users/99/request">Accepting requests</a></a>
+        </body>
+      </html>`);
+    expect(readPostMeta(doc)).toEqual({
+      title: 'Fixture morning',
+      artistName: 'Fixture artist A',
+      artistId: '99',
+      r18: false,
     });
   });
 
@@ -43,6 +61,7 @@ describe('readPostMeta', () => {
     expect(readPostMeta(doc)).toEqual({
       title: 'Fixture three pages',
       artistName: 'Fixture artist B',
+      artistId: '12',
       r18: false,
     });
   });

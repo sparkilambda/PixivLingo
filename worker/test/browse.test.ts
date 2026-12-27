@@ -26,10 +26,10 @@ async function seed(): Promise<void> {
         ('user-req', 'user_req', 'req@example.com', 'test-hash', '2026-01-01T00:00:00.000Z')`,
     ),
     workerEnv.DB.prepare(
-      `INSERT INTO posts (illust_id, title, artist_name, r18, updated_at) VALUES
-        ('111', 'Morning 100%', 'Artist A', 0, '2026-12-20T00:00:00.000Z'),
-        ('333', 'Three pages', 'Artist B', 0, '2026-12-20T00:00:00.000Z'),
-        ('444', 'Night work', 'Artist C', 1, '2026-12-20T00:00:00.000Z')`,
+      `INSERT INTO posts (illust_id, title, artist_name, artist_id, r18, updated_at) VALUES
+        ('111', 'Morning 100%', 'Artist A', '11', 0, '2026-12-20T00:00:00.000Z'),
+        ('333', 'Three pages', 'Artist B', '12', 0, '2026-12-20T00:00:00.000Z'),
+        ('444', 'Night work', 'Artist C', '13', 1, '2026-12-20T00:00:00.000Z')`,
     ),
     workerEnv.DB.prepare(
       `INSERT INTO regions
@@ -92,6 +92,7 @@ describe('browse API', () => {
       post: {
         title: 'Three pages',
         artistName: 'Artist B',
+        artistId: '12',
         r18: false,
       },
       languages: ['en', 'pt'],

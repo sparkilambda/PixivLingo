@@ -68,7 +68,7 @@ export function seedSql(createdAt = '2026-12-20T00:00:00.000Z'): string {
 
   for (const post of fixturePosts) {
     statements.push(
-      `INSERT INTO posts (illust_id, title, artist_name, r18, updated_at) VALUES (${sqlString(post.illustId)}, ${sqlString(post.post.title)}, ${sqlString(post.post.artistName)}, ${post.post.r18 ? 1 : 0}, ${sqlString(createdAt)});`,
+      `INSERT INTO posts (illust_id, title, artist_name, artist_id, r18, updated_at) VALUES (${sqlString(post.illustId)}, ${sqlString(post.post.title)}, ${sqlString(post.post.artistName)}, ${post.post.artistId ? sqlString(post.post.artistId) : 'NULL'}, ${post.post.r18 ? 1 : 0}, ${sqlString(createdAt)});`,
     );
     for (const region of post.regions) {
       statements.push(

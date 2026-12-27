@@ -836,6 +836,7 @@ describe('RemoteProvider', () => {
           post: {
             title: 'Fixture morning',
             artistName: 'Fixture artist A',
+            artistId: '99',
             r18: false,
           },
           languages: ['en'],

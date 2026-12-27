@@ -7,11 +7,13 @@ describe('parsePostMeta', () => {
       parsePostMeta({
         title: '  Morning  ',
         artistName: '  Artist  ',
+        artistId: '99',
         r18: false,
       }),
     ).toEqual({
       title: 'Morning',
       artistName: 'Artist',
+      artistId: '99',
       r18: false,
     });
   });
@@ -26,6 +28,7 @@ describe('parsePostMeta', () => {
     ).toEqual({
       title: 'Night',
       artistName: 'Artist',
+      artistId: null,
       r18: true,
     });
   });
@@ -52,6 +55,14 @@ describe('parsePostMeta', () => {
 
   it('rejects a missing r18 flag or a non-object', () => {
     expect(parsePostMeta({ title: 'Title', artistName: 'Artist' })).toBeNull();
+    expect(
+      parsePostMeta({
+        title: 'Title',
+        artistName: 'Artist',
+        artistId: 'abc',
+        r18: false,
+      }),
+    ).toBeNull();
     expect(parsePostMeta(null)).toBeNull();
     expect(parsePostMeta('Title')).toBeNull();
   });

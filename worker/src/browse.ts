@@ -1,4 +1,5 @@
 import { isLanguageCode, type LanguageCode } from '../../src/lib/languages';
+import { parsePostMeta } from '../../src/lib/posts';
 import {
   BROWSE_PAGE_SIZE,
   BROWSE_QUERY_MAX,
@@ -18,6 +19,7 @@ import { error, json } from './http';
 type PostJoin = {
   title: string | null;
   artist_name: string | null;
+  artist_id: string | null;
   r18: number | null;
 };
 
@@ -58,11 +60,12 @@ function postFromRow(row: PostJoin): PostMeta | null {
   ) {
     return null;
   }
-  return {
+  return parsePostMeta({
     title: row.title,
     artistName: row.artist_name,
+    artistId: row.artist_id,
     r18: row.r18 === 1,
-  };
+  });
 }
 
 function optionalLanguage(
@@ -159,6 +162,7 @@ export async function listTranslated(
       MAX(c.created_at) AS last_translated_at,
       p.title AS title,
       p.artist_name AS artist_name,
+      p.artist_id AS artist_id,
       p.r18 AS r18
     FROM candidates c
     JOIN regions r ON r.id = c.region_id
@@ -227,6 +231,7 @@ export async function listRequested(
       COUNT(*) AS n,
       p.title AS title,
       p.artist_name AS artist_name,
+      p.artist_id AS artist_id,
       p.r18 AS r18,
       EXISTS (
         SELECT 1
@@ -327,6 +332,7 @@ export async function listRecent(
        COALESCE(u.display_name, u.username, c.author_id) AS author_name,
        p.title AS title,
        p.artist_name AS artist_name,
+       p.artist_id AS artist_id,
        p.r18 AS r18
      FROM candidates c
      JOIN regions r ON r.id = c.region_id
@@ -419,6 +425,7 @@ export async function listUntranslated(
        r.created_at AS created_at,
        p.title AS title,
        p.artist_name AS artist_name,
+       p.artist_id AS artist_id,
        p.r18 AS r18
      FROM regions r
      LEFT JOIN posts p ON p.illust_id = r.illust_id

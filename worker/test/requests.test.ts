@@ -215,18 +215,25 @@ describe('translation requests API', () => {
     const created = await putRequest('111', 'en', TOKEN, {
       title: 'Hello',
       artistName: 'Artist',
+      artistId: '99',
       r18: false,
     });
     expect(created.status).toBe(200);
 
     const row = await workerEnv.DB.prepare(
-      `SELECT title, artist_name, r18 FROM posts WHERE illust_id = ?`,
+      `SELECT title, artist_name, artist_id, r18 FROM posts WHERE illust_id = ?`,
     )
       .bind('111')
-      .first<{ title: string; artist_name: string; r18: number }>();
+      .first<{
+        title: string;
+        artist_name: string;
+        artist_id: string | null;
+        r18: number;
+      }>();
     expect(row).toEqual({
       title: 'Hello',
       artist_name: 'Artist',
+      artist_id: '99',
       r18: 0,
     });
   });

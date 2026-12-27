@@ -53,6 +53,7 @@ const post111: FixturePost = {
   post: {
     title: 'Fixture morning',
     artistName: 'Fixture artist A',
+    artistId: '99',
     r18: false,
   },
   regions: [
@@ -102,6 +103,7 @@ const post333: FixturePost = {
   post: {
     title: 'Fixture three pages',
     artistName: 'Fixture artist B',
+    artistId: '12',
     r18: false,
   },
   regions: [
@@ -202,6 +204,7 @@ const post127177883: FixturePost = {
   post: {
     title: 'Fixture placeholder',
     artistName: 'Fixture artist C',
+    artistId: '42',
     r18: true,
   },
   regions: [
@@ -270,6 +273,7 @@ function extraBrowsePost(index: number): FixturePost {
     post: {
       title: `Fixture browse ${index + 1}`,
       artistName: 'Fixture artist D',
+      artistId: '77',
       r18: false,
     },
     regions: [

@@ -42,6 +42,8 @@ src/
   entrypoints/
     popup/          React popup: mode, languages, and account
     profile/        Unlisted profile page
+    browse/         Unlisted Browse page
+    moderation/     Unlisted moderation page
     content.ts      Content-script entry; delegates to src/content
     background.ts   Service worker; talks to TranslationProvider
   content/          Pixiv DOM only: page detector, overlay, mode UIs

@@ -283,7 +283,7 @@ describe('Moderation App', () => {
 
     render(<App source="remote" />);
     expect(await screen.findByText('Good evening')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Resolve' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as resolved' }));
     expect(
       await screen.findByText('This report is already closed.'),
     ).toBeTruthy();

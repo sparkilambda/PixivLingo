@@ -131,7 +131,7 @@ function ReportRow({
             void run('resolve');
           }}
         >
-          Resolve
+          Mark as resolved
         </button>
         {report.kind === 'translation' ? (
           <button

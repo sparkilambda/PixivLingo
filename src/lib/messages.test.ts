@@ -14,6 +14,7 @@ import {
   isGetProfileRequest,
   isGetRegionsRequest,
   isGetRequestsRequest,
+  isGetTranslatedIllustsRequest,
   isGetTranslationsRequest,
   isListModerationLogRequest,
   isListReportsRequest,
@@ -524,6 +525,8 @@ describe('handleMessage', () => {
       listModerationLog: () =>
         Promise.resolve({ ok: false, error: 'unavailable' }),
       getRequests: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      getTranslatedIllusts: () =>
+        Promise.resolve({ ok: false, error: 'unavailable' }),
       setRequest: () => Promise.resolve({ ok: false, error: 'unavailable' }),
       browseTranslated: () =>
         Promise.resolve({ ok: false, error: 'unavailable' }),
@@ -683,6 +686,28 @@ describe('handleMessage', () => {
     });
   });
 
+  it('returns translated illusts and drops non-numeric ids', async () => {
+    const mock = new MockProvider();
+    expect(
+      await handleMessage(mock, {
+        type: 'getTranslatedIllusts',
+        illustIds: ['111', 'nope', '333', '111'],
+      }),
+    ).toEqual({
+      ok: true,
+      value: [
+        { illustId: '111', languages: ['en', 'es', 'pt'] },
+        { illustId: '333', languages: ['en', 'pt'] },
+      ],
+    });
+    expect(
+      await handleMessage(mock, {
+        type: 'getTranslatedIllusts',
+        illustIds: ['abc'],
+      }),
+    ).toEqual({ ok: true, value: [] });
+  });
+
   it('stores a mock translation request through the provider', async () => {
     const mock = new MockProvider();
     expect(
@@ -749,6 +774,38 @@ describe('isGetRequestsRequest and isSetRequestRequest', () => {
         type: 'setRequest',
         illustId: '111',
         language: 'xx',
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('isGetTranslatedIllustsRequest', () => {
+  it('accepts a batch of illust ids within the cap', () => {
+    expect(
+      isGetTranslatedIllustsRequest({
+        type: 'getTranslatedIllusts',
+        illustIds: ['111', '333'],
+      }),
+    ).toBe(true);
+  });
+
+  it('rejects an empty list, a non-array, and more than 60 ids', () => {
+    expect(
+      isGetTranslatedIllustsRequest({
+        type: 'getTranslatedIllusts',
+        illustIds: [],
+      }),
+    ).toBe(false);
+    expect(
+      isGetTranslatedIllustsRequest({
+        type: 'getTranslatedIllusts',
+        illustIds: '111',
+      }),
+    ).toBe(false);
+    expect(
+      isGetTranslatedIllustsRequest({
+        type: 'getTranslatedIllusts',
+        illustIds: Array.from({ length: 61 }, (_, index) => String(index + 1)),
       }),
     ).toBe(false);
   });

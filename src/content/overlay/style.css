@@ -495,3 +495,24 @@
   gap: 6px;
   margin-top: 10px;
 }
+
+.pixiv-lingo-listing-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-width: 100%;
+}
+
+.pixiv-lingo-listing-tag {
+  display: inline-block;
+  box-sizing: border-box;
+  height: 16px;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--pl-color-listing-tag);
+  color: var(--pl-color-listing-tag-text);
+  font-family: var(--pl-font-pixiv);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+}

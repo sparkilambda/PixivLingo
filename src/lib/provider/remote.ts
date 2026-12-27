@@ -14,6 +14,7 @@ import { isRecord, oneOf, parseNormalizedBox } from '../guards';
 import type { PostMeta } from '../posts';
 import type { LanguageCode } from '../languages';
 import { parseUserProfile } from '../profile';
+import { parseTranslatedIllusts } from '../listing';
 import { parseTranslationRequests } from '../requests';
 import { parseModerationLogPage, parseReportPage } from '../reports';
 import { getSession } from '../storage';
@@ -49,6 +50,7 @@ import type {
   BrowseUntranslatedResponse,
   RequestResponse,
   RequestsResponse,
+  TranslatedIllustsResponse,
   ResolveReportResponse,
   SubmitResponse,
   TranslationProvider,
@@ -771,6 +773,16 @@ export class RemoteProvider implements TranslationProvider {
         cursor: query.cursor ?? undefined,
       })}`,
       parseBrowseUntranslatedPage,
+    );
+  }
+
+  async getTranslatedIllusts(
+    illustIds: readonly string[],
+  ): Promise<TranslatedIllustsResponse> {
+    const ids = illustIds.map((id) => encodeURIComponent(id)).join(',');
+    return this.getBrowsePage(
+      `/v1/illusts/translated?ids=${ids}`,
+      parseTranslatedIllusts,
     );
   }
 

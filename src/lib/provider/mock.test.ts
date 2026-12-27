@@ -679,6 +679,19 @@ describe('MockProvider', () => {
     }
   });
 
+  it('lists translated fixture illusts and omits unknown ids', async () => {
+    const mock = new MockProvider();
+    await expect(
+      mock.getTranslatedIllusts(['111', '333', '999', '111']),
+    ).resolves.toEqual({
+      ok: true,
+      value: [
+        { illustId: '111', languages: ['en', 'es', 'pt'] },
+        { illustId: '333', languages: ['en', 'pt'] },
+      ],
+    });
+  });
+
   it('stores a mock region-edit suggestion', async () => {
     const mock = new MockProvider();
     const created = await mock.createReport({

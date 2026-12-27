@@ -399,6 +399,70 @@ export function readArtworkArtistName(doc: Document): string | null {
   return readArtworkArtist(doc)?.name ?? null;
 }
 
+export type ArtworkThumbnail = {
+  illustId: string;
+  anchor: HTMLAnchorElement;
+  img: HTMLImageElement;
+};
+
+function isPximgSrc(src: string): boolean {
+  if (!src) {
+    return false;
+  }
+  try {
+    const parsed = new URL(src);
+    return parsed.protocol === 'https:' && parsed.hostname === PXIMG_HOST;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Guess: listing cards wrap an `i.pximg.net` thumbnail in an artwork link.
+ * Title-only links to the same artwork have no image and are skipped.
+ * The artwork currently open is skipped so its main image is not tagged.
+ */
+export function findArtworkThumbnails(
+  root: ParentNode,
+  excludeId: string | null,
+): ArtworkThumbnail[] {
+  const found: ArtworkThumbnail[] = [];
+  const seen = new Set<HTMLAnchorElement>();
+  for (const node of root.querySelectorAll('a[href]')) {
+    if (!(node instanceof HTMLAnchorElement) || seen.has(node)) {
+      continue;
+    }
+    const illustId = parseArtworkUrl(node.href);
+    if (!illustId || illustId === excludeId) {
+      continue;
+    }
+    const img = [...node.querySelectorAll('img')].find((image) =>
+      isPximgSrc(imageSource(image)),
+    );
+    if (!img) {
+      continue;
+    }
+    seen.add(node);
+    found.push({ illustId, anchor: node, img });
+  }
+  return found;
+}
+
+/**
+ * Guess: Pixiv positions listing badges on the thumbnail's wrapper. The
+ * image's parent is that wrapper when the link contains more than the image.
+ */
+export function thumbnailTagSlot(
+  anchor: HTMLAnchorElement,
+  img: HTMLImageElement,
+): HTMLElement {
+  const parent = img.parentElement;
+  if (parent instanceof HTMLElement) {
+    return parent;
+  }
+  return anchor;
+}
+
 /** Guess: R-18 and R-18G appear as tag links whose path includes those names. */
 export function readArtworkR18(doc: Document): boolean {
   const base = doc.baseURI || 'https://www.pixiv.net/';

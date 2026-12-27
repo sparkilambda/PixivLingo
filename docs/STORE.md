@@ -18,7 +18,7 @@ PixivLingo puts translations on Pixiv artwork and uses those translations for Ja
 
 Choose Translation to hover a text region for your preferred language, then click for other translations and ratings. Choose Study to open a word-order game on the same regions. Choose Disabled to leave the page unchanged.
 
-You can add a region, submit a translation, rate other people's translations, and ask for an artwork to be translated into a language. A signed-in account is required to submit, vote, or request a translation. The Browse page lists translated posts, requested posts, recent translations, and untranslated regions.
+You can add a region, submit a translation, rate other people's translations, and ask for an artwork to be translated into a language. A signed-in account is required to submit, vote, or request a translation. The Browse page lists translated posts, requested posts, recent translations, and untranslated regions. On Pixiv listing pages, thumbnails that have a translation in one of the user's languages show those language codes.
 
 THIS EXTENSION IS FOR BETA TESTING
 
@@ -46,7 +46,7 @@ Certify limited use. The extension collects:
 - Personally identifiable information: email address, username, and display name.
 - Authentication information: password at sign-in or sign-up, and the session token.
 - Website content: original Japanese text and translations submitted from an artwork, plus report reasons, notes, suggested region edits, translation requests, and the artwork title, artist name, artist id, and R-18 status.
-- Web history: the artwork id of the Pixiv page the user is viewing, sent so the Worker can return that post's regions.
+- Web history: the artwork id of the Pixiv page the user is viewing, sent so the Worker can return that post's regions, and the artwork ids of thumbnails visible on Pixiv listing pages, sent so the Worker can mark which of those artworks have translations.
 
 The extension does not collect health, financial, location, or personal communications data. It does not sell user data. It does not use data for advertising or credit decisions.
 
@@ -56,7 +56,7 @@ The Firefox manifest already declares these required categories:
 
 - `authenticationInfo`: username, password, and session token.
 - `personallyIdentifyingInfo`: email address and display name.
-- `browsingActivity`: the Pixiv artwork id of the page being viewed.
+- `browsingActivity`: the Pixiv artwork id of the page being viewed, and the artwork ids of thumbnails visible on listing pages.
 - `websiteContent`: original Japanese text, submitted translations, report notes, suggested region edits, translation requests, and saved artwork title, artist name, artist id, and R-18 status.
 
 `technicalAndInteraction` is not declared. The extension does not send crash reports or usage metrics.

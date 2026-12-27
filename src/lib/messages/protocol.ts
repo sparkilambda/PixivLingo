@@ -15,6 +15,7 @@ import type {
   RequestsResponse,
   ResolveReportResponse,
   SubmitResponse,
+  TranslatedIllustsResponse,
 } from '../provider/types';
 import type {
   BrowseRecentQuery,
@@ -118,6 +119,11 @@ export type GetRequestsRequest = {
   illustId: string;
 };
 
+export type GetTranslatedIllustsRequest = {
+  type: 'getTranslatedIllusts';
+  illustIds: string[];
+};
+
 export type SetRequestRequest = {
   type: 'setRequest';
   illustId: string;
@@ -183,6 +189,7 @@ export type ProviderRequest =
   | ResolveReportRequest
   | ListModerationLogRequest
   | GetRequestsRequest
+  | GetTranslatedIllustsRequest
   | SetRequestRequest
   | BrowseTranslatedRequest
   | BrowseRequestedRequest
@@ -217,6 +224,7 @@ export type ProviderResponse =
   | ResolveReportResponse
   | ModerationLogResponse
   | RequestsResponse
+  | TranslatedIllustsResponse
   | RequestResponse
   | BrowseTranslatedResponse
   | BrowseRequestedResponse
@@ -247,4 +255,5 @@ export type {
   RequestsResponse,
   ResolveReportResponse,
   SubmitResponse,
+  TranslatedIllustsResponse,
 };

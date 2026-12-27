@@ -22,6 +22,7 @@
     "../src/lib/display-name.ts",
     "../src/lib/guards.ts",
     "../src/lib/languages.ts",
+    "../src/lib/listing.ts",
     "../src/lib/moderation.ts",
     "../src/lib/ranking.ts",
     "../src/lib/types.ts"

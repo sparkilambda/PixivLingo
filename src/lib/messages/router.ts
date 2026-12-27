@@ -1,6 +1,7 @@
 import type { AuthClient, AuthResult } from '../auth';
 import { isRecord } from '../guards';
 import { isLanguageCode, type LanguageCode } from '../languages';
+import { LISTING_BATCH_MAX } from '../listing';
 import type { TranslationProvider } from '../provider/types';
 import type { PublicSession, Session } from '../storage';
 import {
@@ -15,6 +16,7 @@ import {
   isGetProfileRequest,
   isGetRegionsRequest,
   isGetRequestsRequest,
+  isGetTranslatedIllustsRequest,
   isGetTranslationsRequest,
   isListModerationLogRequest,
   isListReportsRequest,
@@ -188,6 +190,25 @@ export async function handleMessage(
 
   if (isGetRequestsRequest(message)) {
     return provider.getRequests(message.illustId);
+  }
+
+  if (isGetTranslatedIllustsRequest(message)) {
+    const illustIds: string[] = [];
+    const seen = new Set<string>();
+    for (const entry of message.illustIds) {
+      if (!/^[0-9]+$/.test(entry) || seen.has(entry)) {
+        continue;
+      }
+      seen.add(entry);
+      illustIds.push(entry);
+      if (illustIds.length === LISTING_BATCH_MAX) {
+        break;
+      }
+    }
+    if (illustIds.length === 0) {
+      return { ok: true, value: [] };
+    }
+    return provider.getTranslatedIllusts(illustIds);
   }
 
   if (isSetRequestRequest(message)) {

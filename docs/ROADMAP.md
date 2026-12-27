@@ -42,7 +42,7 @@ The beta release for a group of testers happens after step 38 is merged. Step 37
 | [31 Reports and moderation page](#31-reports-and-moderation-page)               | `step/31-reports-moderation-page` | Done    |
 | [32 Translation requests](#32-translation-requests)                             | `step/32-translation-requests`    | Done    |
 | [33 Browse page](#33-browse-page)                                               | `step/33-browse-page`             | Done    |
-| [34 Translated tag on Pixiv listings](#34-translated-tag-on-pixiv-listings)     | `step/34-listing-tags`            | Planned |
+| [34 Translated tag on Pixiv listings](#34-translated-tag-on-pixiv-listings)     | `step/34-listing-tags`            | Done    |
 | [35 Public profiles and privacy](#35-public-profiles-and-privacy)               | `step/35-public-profiles`         | Planned |
 | [36 User badges and following](#36-badges-and-following)                        | `step/36-badges-following`        | Planned |
 | [37 Rebranding](#37-rebranding)                                                 | `step/37-rebranding`              | Planned |
@@ -663,6 +663,8 @@ Not scheduled. Do not open a branch for these.
 - An automated scan in CI for personal data and machine-specific paths, if the written rules prove insufficient.
 - A post-deploy health check against the Worker.
 - Requiring that staging deployed the same commit before a production tag deploys.
+- Filtering a Pixiv listing to works that already have a translation.
+- Showing translation-request counts on Pixiv listing thumbnails.
 
 ## Open items
 

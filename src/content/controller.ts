@@ -20,6 +20,10 @@ import { applyVote } from './actions/vote';
 import { openRegionId } from './interaction';
 import { requestSignInMessage } from './messages';
 import { applyMode, MODE_ATTRIBUTE } from './mode';
+import {
+  startListingSession,
+  type ListingSession,
+} from './listing/listing-session';
 import { startPageSession, type PageSession } from './page-session';
 import {
   createContentState,
@@ -37,6 +41,7 @@ export async function startController(
   const root = document.documentElement;
   let state = createContentState();
   let session: PageSession | undefined;
+  let listing: ListingSession | undefined;
 
   const store: StateStore = {
     get: () => state,
@@ -301,12 +306,17 @@ export async function startController(
   };
 
   const stopPageWork = () => {
+    listing?.stop();
+    listing = undefined;
     session?.stop();
     session = undefined;
     store.set(resetPage(state));
   };
 
   const startPageWork = () => {
+    if (!listing) {
+      listing = startListingSession(ctx, state.languages);
+    }
     if (session) {
       return;
     }
@@ -389,6 +399,7 @@ export async function startController(
     void getLanguages().then((next) => {
       const current = store.get();
       store.set({ ...current, languages: next });
+      listing?.update(next);
       if (current.currentIllustId && current.currentMode !== 'disabled') {
         void loadRegions(store, current.currentIllustId);
       }

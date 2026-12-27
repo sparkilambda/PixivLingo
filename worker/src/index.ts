@@ -22,6 +22,7 @@ import {
   listTranslated,
   listUntranslated,
 } from './browse';
+import { listTranslatedIllusts } from './listing';
 import { clearRequest, getRequests, putRequest } from './requests';
 import { createRegion, createTranslation } from './submissions';
 import { clearVote, putVote } from './votes';
@@ -95,6 +96,12 @@ const ROUTES: Route[] = [
     pattern: /^\/v1\/browse\/untranslated$/,
     auth: 'none',
     handle: ({ request, env }) => listUntranslated(request, env),
+  },
+  {
+    method: 'GET',
+    pattern: /^\/v1\/illusts\/translated$/,
+    auth: 'none',
+    handle: ({ request, env }) => listTranslatedIllusts(request, env),
   },
   {
     method: 'GET',

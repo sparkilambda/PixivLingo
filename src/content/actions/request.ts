@@ -2,6 +2,7 @@ import { requestRequests, sendSetRequest } from '../../lib/messages/client';
 import type { LanguageCode } from '../../lib/languages';
 import type { TranslationRequests } from '../../lib/types';
 import { requestErrorMessage } from '../messages';
+import { readPostMeta } from '../post-meta';
 import { stillOnPage, type StateStore } from './load';
 
 /** Language the counter shows: the user's request, otherwise the primary language. */
@@ -58,7 +59,8 @@ export async function submitRequest(
     request: { ...start.request, pending: true, message: null },
   });
 
-  const response = await sendSetRequest(illustId, language);
+  const post = language === null ? undefined : (readPostMeta() ?? undefined);
+  const response = await sendSetRequest(illustId, language, post);
   const current = store.get();
   if (!stillOnPage(current, illustId, page)) {
     return;

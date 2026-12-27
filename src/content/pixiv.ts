@@ -324,3 +324,60 @@ export function collectArtworkImages(
 
   return [...byPage.values()].sort((a, b) => a.pageIndex - b.pageIndex);
 }
+
+const USER_PATH = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?users\/(\d+)\/?$/i;
+const R18_TAG_PATH = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?tags\/R-18G?(?:\/|$)/i;
+
+function linkPath(href: string, base: string): string | null {
+  try {
+    return new URL(href, base).pathname;
+  } catch {
+    return null;
+  }
+}
+
+/** Guess: Pixiv puts the artwork title in the first `h1` on the artwork page. */
+export function readArtworkTitle(doc: Document): string | null {
+  const heading = doc.querySelector('h1');
+  const text = heading?.textContent?.trim() ?? '';
+  return text.length > 0 ? text : null;
+}
+
+/**
+ * Guess: the artist name is the first `/users/:id` link that has visible text.
+ * Avatar-only links are skipped.
+ */
+export function readArtworkArtistName(doc: Document): string | null {
+  const base = doc.baseURI || 'https://www.pixiv.net/';
+  for (const link of doc.querySelectorAll('a[href*="/users/"]')) {
+    const href = link.getAttribute('href');
+    if (!href) {
+      continue;
+    }
+    const path = linkPath(href, base);
+    if (!path || !USER_PATH.test(path)) {
+      continue;
+    }
+    const text = link.textContent?.trim() ?? '';
+    if (text.length > 0) {
+      return text;
+    }
+  }
+  return null;
+}
+
+/** Guess: R-18 and R-18G appear as tag links whose path includes those names. */
+export function readArtworkR18(doc: Document): boolean {
+  const base = doc.baseURI || 'https://www.pixiv.net/';
+  for (const link of doc.querySelectorAll('a[href*="/tags/"]')) {
+    const href = link.getAttribute('href');
+    if (!href) {
+      continue;
+    }
+    const path = linkPath(href, base);
+    if (path && R18_TAG_PATH.test(path)) {
+      return true;
+    }
+  }
+  return false;
+}

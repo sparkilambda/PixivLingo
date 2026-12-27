@@ -369,7 +369,7 @@ test('edits an own mock region and restores it on Escape', async ({
   const before = await region.boundingBox();
   await region.click();
   const details = pixiv.getByRole('dialog', { name: 'Translation details' });
-  await details.getByRole('button', { name: 'Edit' }).click();
+  await details.getByRole('button', { name: 'Edit', exact: true }).click();
 
   const editForm = pixiv.getByRole('form', { name: 'Edit region' });
   await expect(editForm).toBeVisible();
@@ -397,7 +397,7 @@ test('edits an own mock region and restores it on Escape', async ({
   }
   expect(after.x).toBeGreaterThan(before.x + 8);
 
-  await details.getByRole('button', { name: 'Edit' }).click();
+  await details.getByRole('button', { name: 'Edit', exact: true }).click();
   const cancelForm = pixiv.getByRole('form', { name: 'Edit region' });
   await cancelForm.getByLabel('Original text').fill('やめる');
   await pixiv.keyboard.press('Escape');

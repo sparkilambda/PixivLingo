@@ -16,9 +16,12 @@ export type ModerationAction =
   | 'timeout'
   | 'ban'
   | 'lift'
-  | 'edit_region';
+  | 'edit_region'
+  | 'dismiss_report'
+  | 'resolve_report'
+  | 'apply_report';
 
-export type ModerationTarget = 'region' | 'candidate' | 'user';
+export type ModerationTarget = 'region' | 'candidate' | 'user' | 'report';
 
 type RegionOwner = {
   id: string;
@@ -77,7 +80,7 @@ export function restrictedResponse(until: string): Response {
   return json({ error: 'restricted', until }, 403);
 }
 
-function auditStatement(
+export function auditStatement(
   env: Env,
   actorId: string,
   action: ModerationAction,
@@ -105,13 +108,21 @@ function auditStatement(
   );
 }
 
-async function writeWithAudit(
+export async function writeWithAudit(
   env: Env,
   update: D1PreparedStatement,
   audit: D1PreparedStatement,
+  extra: D1PreparedStatement[] = [],
 ): Promise<number> {
-  const results = await env.DB.batch([update, audit]);
+  const results = await env.DB.batch([update, audit, ...extra]);
   return results[0]?.meta.changes ?? 0;
+}
+
+export async function writeBatch(
+  env: Env,
+  statements: D1PreparedStatement[],
+): Promise<D1Result[]> {
+  return env.DB.batch(statements);
 }
 
 export async function deleteCandidate(
@@ -136,13 +147,26 @@ export async function deleteCandidate(
   }
 
   const stamped = nowIso();
-  await writeWithAudit(
-    env,
-    env.DB.prepare(
+  const statements = candidateDeleteStatements(env, candidateId, user, stamped);
+  await writeWithAudit(env, statements.update, statements.audit);
+
+  return empty();
+}
+
+export function candidateDeleteStatements(
+  env: Env,
+  candidateId: string,
+  user: SessionUser,
+  stamped: string,
+  extraWhere = '',
+  extraBinds: unknown[] = [],
+): { update: D1PreparedStatement; audit: D1PreparedStatement } {
+  return {
+    update: env.DB.prepare(
       `UPDATE candidates SET deleted_at = ?, deleted_by = ?
-       WHERE id = ? AND deleted_at IS NULL`,
-    ).bind(stamped, user.id, candidateId),
-    auditStatement(
+       WHERE id = ? AND deleted_at IS NULL${extraWhere}`,
+    ).bind(stamped, user.id, candidateId, ...extraBinds),
+    audit: auditStatement(
       env,
       user.id,
       'delete_candidate',
@@ -153,9 +177,7 @@ export async function deleteCandidate(
        WHERE id = ? AND deleted_at = ? AND deleted_by = ?`,
       [candidateId, stamped, user.id],
     ),
-  );
-
-  return empty();
+  };
 }
 
 export async function deleteRegion(
@@ -230,12 +252,12 @@ export async function deleteRegion(
   return empty();
 }
 
-type RegionEdit = {
+export type RegionEdit = {
   original?: string;
   box?: NormalizedBox;
 };
 
-function parseRegionEdit(body: unknown): RegionEdit | null {
+export function parseRegionEdit(body: unknown): RegionEdit | null {
   if (!isRecord(body)) {
     return null;
   }
@@ -294,44 +316,22 @@ export async function editRegion(
     return error('invalid', 400);
   }
 
-  const assignments: string[] = [];
-  const values: unknown[] = [];
-  const matches: string[] = ['id = ?', 'deleted_at IS NULL'];
-  const matchBinds: unknown[] = [regionId];
-
-  if (edit.original !== undefined) {
-    assignments.push('original = ?');
-    values.push(edit.original);
-    matches.push('original = ?');
-    matchBinds.push(edit.original);
-  }
-  if (edit.box) {
-    assignments.push('x = ?', 'y = ?', 'width = ?', 'height = ?');
-    values.push(edit.box.x, edit.box.y, edit.box.width, edit.box.height);
-    matches.push('x = ?', 'y = ?', 'width = ?', 'height = ?');
-    matchBinds.push(edit.box.x, edit.box.y, edit.box.width, edit.box.height);
-  }
-
   const authorGuard = isModerator ? '' : ` AND ${AUTHOR_NO_TRANSLATIONS}`;
   const authorBinds = isModerator ? [] : [regionId];
   const stamped = nowIso();
+  const statements = regionEditStatements(
+    env,
+    regionId,
+    edit,
+    user,
+    stamped,
+    authorGuard,
+    authorBinds,
+  );
   const changes = await writeWithAudit(
     env,
-    env.DB.prepare(
-      `UPDATE regions SET ${assignments.join(', ')}
-       WHERE id = ? AND deleted_at IS NULL${authorGuard}`,
-    ).bind(...values, regionId, ...authorBinds),
-    auditStatement(
-      env,
-      user.id,
-      'edit_region',
-      'region',
-      regionId,
-      stamped,
-      `SELECT 1 FROM regions
-       WHERE ${matches.join(' AND ')}${authorGuard}`,
-      [...matchBinds, ...authorBinds],
-    ),
+    statements.update,
+    statements.audit,
   );
 
   if (changes === 0) {
@@ -351,6 +351,52 @@ export async function editRegion(
   }
 
   return empty();
+}
+
+export function regionEditStatements(
+  env: Env,
+  regionId: string,
+  edit: RegionEdit,
+  user: SessionUser,
+  stamped: string,
+  extraWhere = '',
+  extraBinds: unknown[] = [],
+): { update: D1PreparedStatement; audit: D1PreparedStatement } {
+  const assignments: string[] = [];
+  const values: unknown[] = [];
+  const matches: string[] = ['id = ?', 'deleted_at IS NULL'];
+  const matchBinds: unknown[] = [regionId];
+
+  if (edit.original !== undefined) {
+    assignments.push('original = ?');
+    values.push(edit.original);
+    matches.push('original = ?');
+    matchBinds.push(edit.original);
+  }
+  if (edit.box) {
+    assignments.push('x = ?', 'y = ?', 'width = ?', 'height = ?');
+    values.push(edit.box.x, edit.box.y, edit.box.width, edit.box.height);
+    matches.push('x = ?', 'y = ?', 'width = ?', 'height = ?');
+    matchBinds.push(edit.box.x, edit.box.y, edit.box.width, edit.box.height);
+  }
+
+  return {
+    update: env.DB.prepare(
+      `UPDATE regions SET ${assignments.join(', ')}
+       WHERE id = ? AND deleted_at IS NULL${extraWhere}`,
+    ).bind(...values, regionId, ...extraBinds),
+    audit: auditStatement(
+      env,
+      user.id,
+      'edit_region',
+      'region',
+      regionId,
+      stamped,
+      `SELECT 1 FROM regions
+       WHERE ${matches.join(' AND ')}${extraWhere}`,
+      [...matchBinds, ...extraBinds],
+    ),
+  };
 }
 
 async function loadRestrictionTarget(

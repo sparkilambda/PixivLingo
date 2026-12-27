@@ -1,7 +1,9 @@
 import type { NormalizedBox } from '../lib/types';
 
 export type RegionEditorTarget =
-  { kind: 'new' } | { kind: 'edit'; regionId: string };
+  | { kind: 'new' }
+  | { kind: 'edit'; regionId: string }
+  | { kind: 'suggest'; regionId: string };
 
 export type RegionEditorDraft = {
   pageIndex: number;

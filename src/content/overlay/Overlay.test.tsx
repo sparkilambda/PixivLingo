@@ -816,6 +816,59 @@ describe('Overlay', () => {
     expect(onDeleteCandidate).toHaveBeenCalledWith('mock-c-1');
   });
 
+  it("reports a translation that is not the viewer's own", () => {
+    const onReportCandidate = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': candidates }}
+        openRegionId="111-r1"
+        viewer={{ userId: 'user-2', role: 'user', source: 'remote' }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+        onReportCandidate={onReportCandidate}
+      />,
+    );
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Report' })[0]!);
+    fireEvent.change(screen.getByLabelText('Reason'), {
+      target: { value: 'spam' },
+    });
+    fireEvent.change(screen.getByLabelText('Note'), {
+      target: { value: 'bot' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(onReportCandidate).toHaveBeenCalledWith('111-c-en', 'spam', 'bot');
+  });
+
+  it("hides Report on the viewer's own translation and in Study", () => {
+    render(
+      <Overlay
+        regions={[{ ...regions[0]!, authorId: 'you' }]}
+        ui="translation"
+        languages={['en']}
+        translations={{
+          '111-r1': [
+            {
+              ...candidates[0]!,
+              id: 'mock-c-1',
+              authorId: 'you',
+              text: 'Mine',
+            },
+          ],
+        }}
+        openRegionId="111-r1"
+        viewer={{ userId: null, role: 'user', source: 'mock' }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+        onReportCandidate={() => undefined}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Report' })).toBeNull();
+  });
+
   it('shows the author display name on a candidate card', () => {
     render(
       <Overlay
@@ -878,6 +931,64 @@ describe('Overlay', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
+  });
+
+  it('offers Suggest edit when the viewer cannot edit the region', () => {
+    const onSuggestEdit = vi.fn();
+    render(
+      <Overlay
+        regions={[{ ...regions[0]!, authorId: 'user-1' }]}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': [candidates[0]!] }}
+        openRegionId="111-r1"
+        viewer={{ userId: 'user-2', role: 'user', source: 'remote' }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+        onEditRegion={() => undefined}
+        onSuggestEdit={onSuggestEdit}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest edit' }));
+    expect(onSuggestEdit).toHaveBeenCalledWith('111-r1');
+  });
+
+  it('opens the region editor in suggest mode', () => {
+    const onSendSuggestion = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        drawing
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        editor={{
+          target: { kind: 'suggest', regionId: '111-r1' },
+          draft: {
+            pageIndex: 0,
+            box: { x: 0.025, y: 0.05, width: 0.2, height: 0.1 },
+          },
+        }}
+        onSendSuggestion={onSendSuggestion}
+        onEditorChange={() => undefined}
+        onCancelDraw={() => undefined}
+      />,
+    );
+
+    const form = screen.getByRole('form', { name: 'Suggest an edit' });
+    expect(form).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Send suggestion' }),
+    ).toHaveProperty('disabled', true);
+    fireEvent.change(screen.getByLabelText('Original text'), {
+      target: { value: 'やあ' },
+    });
+    fireEvent.change(screen.getByLabelText('Note'), {
+      target: { value: 'box is off' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send suggestion' }));
+    expect(onSendSuggestion).toHaveBeenCalledWith('やあ', 'box is off');
   });
 
   it('hides Edit from a signed-in user who is not the author', () => {
@@ -1035,6 +1146,7 @@ describe('Overlay', () => {
     expect(dialog.textContent).not.toContain('Mine');
     expect(dialog.textContent).not.toContain('Olá');
     expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Report' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Time out 1 day' })).toBeNull();
     expect(

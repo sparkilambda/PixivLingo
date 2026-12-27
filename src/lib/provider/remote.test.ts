@@ -644,4 +644,123 @@ describe('RemoteProvider', () => {
       error: 'taken',
     });
   });
+
+  it('creates a report and maps already_reported', async () => {
+    const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      void init;
+      return Promise.resolve(jsonResponse({ id: 'report-1' }, 201));
+    });
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      fetchImpl,
+    );
+    await expect(
+      provider.createReport({
+        kind: 'translation',
+        candidateId: '111-c-en',
+        reason: 'wrong',
+      }),
+    ).resolves.toEqual({ ok: true, value: { id: 'report-1' } });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8787/v1/reports',
+      expect.objectContaining({ method: 'POST' }),
+    );
+
+    const duplicate = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'already_reported' }, 409)),
+    );
+    await expect(
+      duplicate.createReport({
+        kind: 'translation',
+        candidateId: '111-c-en',
+        reason: 'wrong',
+      }),
+    ).resolves.toEqual({ ok: false, error: 'already_reported' });
+  });
+
+  it('lists reports and the moderation log for a moderator', async () => {
+    const reportPage = {
+      reports: [
+        {
+          id: 'report-1',
+          kind: 'translation',
+          reason: 'wrong',
+          note: null,
+          createdAt: '2026-12-20T00:00:00.000Z',
+          reporter: { id: 'user-1', name: 'reader' },
+          region: {
+            id: '111-r1',
+            illustId: '111',
+            pageIndex: 0,
+            original: 'こんにちは',
+            box: { x: 0.1, y: 0.1, width: 0.2, height: 0.1 },
+            deleted: false,
+            author: { id: 'author-a', name: 'author-a' },
+          },
+          candidate: {
+            id: '111-c-en',
+            language: 'en',
+            text: 'Hello',
+            deleted: false,
+            author: { id: 'author-a', name: 'author-a' },
+          },
+          suggestedText: null,
+          suggestedBox: null,
+        },
+      ],
+      nextCursor: null,
+    };
+    const logPage = {
+      entries: [
+        {
+          id: 'action-1',
+          action: 'dismiss_report',
+          targetType: 'report',
+          targetId: 'report-1',
+          until: null,
+          createdAt: '2026-12-20T00:00:00.000Z',
+          actor: { id: 'user-mod', name: 'mod' },
+          illustId: null,
+          reportKind: 'translation',
+          targetName: null,
+        },
+      ],
+      nextCursor: null,
+    };
+    const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input.url;
+      if (init?.method === 'POST') {
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (url.includes('/v1/moderation/actions')) {
+        return Promise.resolve(jsonResponse(logPage));
+      }
+      return Promise.resolve(jsonResponse(reportPage));
+    });
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      fetchImpl,
+    );
+    await expect(provider.listReports()).resolves.toEqual({
+      ok: true,
+      value: reportPage,
+    });
+    await expect(provider.listModerationLog()).resolves.toEqual({
+      ok: true,
+      value: logPage,
+    });
+    await expect(
+      provider.resolveReport('report-1', 'dismiss'),
+    ).resolves.toEqual({ ok: true });
+  });
 });

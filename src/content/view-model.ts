@@ -1,4 +1,5 @@
 import type { LanguageCode, VoteValue } from '../lib/storage';
+import type { ReportReason } from '../lib/types';
 import { layoutRegions } from './geometry';
 import {
   isDrawing,
@@ -28,6 +29,13 @@ export type OverlayHandlers = {
   onEditRegion: (regionId: string) => void;
   onDeleteCandidate: (candidateId: string) => void;
   onOpenProfile: (userId: string) => void;
+  onReportCandidate: (
+    candidateId: string,
+    reason: ReportReason,
+    note: string,
+  ) => void;
+  onSuggestEdit: (regionId: string) => void;
+  onSendSuggestion: (original: string, note: string) => void;
 };
 
 export function toOverlayProps(

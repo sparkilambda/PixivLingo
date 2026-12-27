@@ -12,12 +12,14 @@ async function loadMockProvider(): Promise<TranslationProvider> {
     createStorageSubmissionStore,
     createStorageVoteStore,
     createStorageDisplayNameStore,
+    createStorageReportStore,
   } = await import('./mock');
   return new MockProvider(
     undefined,
     createStorageSubmissionStore(),
     createStorageVoteStore(),
     createStorageDisplayNameStore(),
+    createStorageReportStore(),
   );
 }
 

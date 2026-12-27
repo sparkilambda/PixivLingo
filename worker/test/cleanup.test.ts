@@ -8,6 +8,7 @@ describe('scheduled cleanup', () => {
   beforeEach(async () => {
     await workerEnv.DB.batch([
       workerEnv.DB.prepare('DELETE FROM display_name_changes'),
+      workerEnv.DB.prepare('DELETE FROM reports'),
       workerEnv.DB.prepare('DELETE FROM sessions'),
       workerEnv.DB.prepare('DELETE FROM sign_in_failures'),
       workerEnv.DB.prepare('DELETE FROM users'),

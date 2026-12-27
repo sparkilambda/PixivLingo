@@ -45,6 +45,13 @@ describe('overlay interaction helpers', () => {
         draft,
       }),
     ).toBeNull();
+    expect(
+      overlayDraft({
+        kind: 'region-editor',
+        target: { kind: 'suggest', regionId: '111-r1' },
+        draft,
+      }),
+    ).toBeNull();
   });
 
   it('keeps the open region id off the editor', () => {

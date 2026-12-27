@@ -36,6 +36,19 @@ export type MockSubmissions = {
   candidates: TranslationCandidate[];
 };
 
+export type MockReport = {
+  id: string;
+  kind: 'translation' | 'region_edit';
+  regionId: string;
+  candidateId: string | null;
+  reason: string | null;
+  note: string | null;
+  original: string | null;
+  box: { x: number; y: number; width: number; height: number } | null;
+  status: 'open';
+  createdAt: string;
+};
+
 export const KEYS = {
   mode: 'local:mode',
   preferredLanguage: 'local:preferredLanguage',
@@ -46,6 +59,7 @@ export const KEYS = {
   authSessionCheckedAt: 'session:authSessionCheckedAt',
   mockSubmissions: 'local:mockSubmissions',
   mockDisplayName: 'local:mockDisplayName',
+  mockReports: 'local:mockReports',
 } as const;
 
 export const DEFAULT_MODE: Mode = 'translation';
@@ -60,6 +74,7 @@ export const DEFAULT_MOCK_SUBMISSIONS: MockSubmissions = {
   candidates: [],
 };
 export const DEFAULT_MOCK_DISPLAY_NAME: string | null = null;
+export const DEFAULT_MOCK_REPORTS: MockReport[] = [];
 
 export function parseMode(value: unknown): Mode {
   return oneOfMode(value) ? value : DEFAULT_MODE;
@@ -310,6 +325,13 @@ export const mockDisplayNameItem = storage.defineItem<string | null>(
   },
 );
 
+export const mockReportsItem = storage.defineItem<MockReport[]>(
+  KEYS.mockReports,
+  {
+    fallback: DEFAULT_MOCK_REPORTS,
+  },
+);
+
 export async function getMode(): Promise<Mode> {
   return parseMode(await modeItem.getValue());
 }
@@ -375,4 +397,56 @@ export async function getMockDisplayName(): Promise<string | null> {
 
 export async function setMockDisplayName(value: string | null): Promise<void> {
   await mockDisplayNameItem.setValue(parseMockDisplayName(value));
+}
+
+function parseMockReport(value: unknown): MockReport | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  if (
+    typeof value.id !== 'string' ||
+    (value.kind !== 'translation' && value.kind !== 'region_edit') ||
+    typeof value.regionId !== 'string' ||
+    (value.candidateId !== null && typeof value.candidateId !== 'string') ||
+    (value.reason !== null && typeof value.reason !== 'string') ||
+    (value.note !== null && typeof value.note !== 'string') ||
+    (value.original !== null && typeof value.original !== 'string') ||
+    value.status !== 'open' ||
+    typeof value.createdAt !== 'string'
+  ) {
+    return null;
+  }
+  const box = value.box === null ? null : parseNormalizedBox(value.box);
+  if (value.box !== null && !box) {
+    return null;
+  }
+  return {
+    id: value.id,
+    kind: value.kind,
+    regionId: value.regionId,
+    candidateId: value.candidateId,
+    reason: value.reason,
+    note: value.note,
+    original: value.original,
+    box,
+    status: 'open',
+    createdAt: value.createdAt,
+  };
+}
+
+export function parseMockReports(value: unknown): MockReport[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value
+    .map(parseMockReport)
+    .filter((report): report is MockReport => report !== null);
+}
+
+export async function getMockReports(): Promise<MockReport[]> {
+  return parseMockReports(await mockReportsItem.getValue());
+}
+
+export async function setMockReports(value: MockReport[]): Promise<void> {
+  await mockReportsItem.setValue(parseMockReports(value));
 }

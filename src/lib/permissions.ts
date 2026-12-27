@@ -41,6 +41,27 @@ export function canDeleteCandidate(
   return isOwnAuthor(candidate.authorId, viewer) || canModerate(viewer);
 }
 
+export function canReportCandidate(
+  candidate: TranslationCandidate,
+  viewer: Viewer,
+): boolean {
+  if (canModerate(viewer)) {
+    return false;
+  }
+  return !isOwnAuthor(candidate.authorId, viewer);
+}
+
+export function canSuggestRegionEdit(
+  region: Pick<TextRegion, 'authorId'>,
+  candidates: readonly TranslationCandidate[],
+  viewer: Viewer,
+): boolean {
+  if (canModerate(viewer)) {
+    return false;
+  }
+  return !canEditRegion(region, candidates, viewer);
+}
+
 export function canDeleteRegion(
   region: Pick<TextRegion, 'authorId'>,
   candidates: readonly TranslationCandidate[],

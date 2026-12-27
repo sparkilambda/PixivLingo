@@ -5,13 +5,13 @@ import { PanelShell } from './PanelShell';
 
 export type RegionEditorFormProps = {
   box: Rect;
-  mode: 'new' | 'edit';
+  mode: 'new' | 'edit' | 'suggest';
   initialOriginal?: string;
   changed?: boolean;
   hidden?: boolean;
   error?: string | null;
   submitting?: boolean;
-  onSubmit: (original: string) => void;
+  onSubmit: (original: string, note?: string) => void;
   onCancel: () => void;
 };
 
@@ -27,6 +27,7 @@ export function RegionEditorForm({
   onCancel,
 }: RegionEditorFormProps) {
   const [original, setOriginal] = useState(initialOriginal);
+  const [note, setNote] = useState('');
   const [localError, setLocalError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
@@ -35,6 +36,20 @@ export function RegionEditorForm({
   const canSave =
     mode === 'new' ||
     (trimmed.length > 0 && (trimmed !== initialOriginal.trim() || changed));
+  const title =
+    mode === 'new'
+      ? 'Add region'
+      : mode === 'suggest'
+        ? 'Suggest an edit'
+        : 'Edit region';
+  const heading =
+    mode === 'new'
+      ? 'New region'
+      : mode === 'suggest'
+        ? 'Suggest an edit'
+        : 'Edit region';
+  const submitLabel =
+    mode === 'new' ? 'Submit' : mode === 'suggest' ? 'Send suggestion' : 'Save';
   const shownError = localError ?? error;
 
   useEffect(() => {
@@ -59,7 +74,7 @@ export function RegionEditorForm({
         ref={formRef}
         box={box}
         width={280}
-        label={mode === 'new' ? 'Add region' : 'Edit region'}
+        label={title}
         className="pixiv-lingo-submit"
         onSubmit={(event) => {
           event.preventDefault();
@@ -67,15 +82,15 @@ export function RegionEditorForm({
             setLocalError('Enter the original text.');
             return;
           }
-          if (mode === 'edit' && !canSave) {
+          if (mode !== 'new' && !canSave) {
             return;
           }
           setLocalError(null);
-          onSubmit(trimmed);
+          onSubmit(trimmed, mode === 'suggest' ? note : undefined);
         }}
       >
         <div className="pixiv-lingo-panel-header">
-          <p>{mode === 'new' ? 'New region' : 'Edit region'}</p>
+          <p>{heading}</p>
           <button
             type="button"
             className="pl-button pl-button-ghost pl-button-icon"
@@ -97,6 +112,19 @@ export function RegionEditorForm({
             }}
           />
         </label>
+        {mode === 'suggest' ? (
+          <label className="pixiv-lingo-field">
+            Note
+            <textarea
+              aria-label="Note"
+              rows={2}
+              value={note}
+              onChange={(event) => {
+                setNote(event.target.value);
+              }}
+            />
+          </label>
+        ) : null}
         {shownError ? (
           <p className="pixiv-lingo-unavailable" aria-live="polite">
             {shownError}
@@ -106,9 +134,9 @@ export function RegionEditorForm({
           <button
             type="submit"
             className="pl-button pl-button-primary"
-            disabled={submitting || (mode === 'edit' && !canSave)}
+            disabled={submitting || (mode !== 'new' && !canSave)}
           >
-            {mode === 'new' ? 'Submit' : 'Save'}
+            {submitLabel}
           </button>
           <button
             type="button"

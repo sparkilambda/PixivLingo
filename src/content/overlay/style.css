@@ -220,6 +220,13 @@
   color: var(--pl-color-text-muted);
 }
 
+.pixiv-lingo-report-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pl-space-2);
+  margin-top: var(--pl-space-2);
+}
+
 .pixiv-lingo-study .pl-chip {
   margin-top: var(--pl-space-2);
 }

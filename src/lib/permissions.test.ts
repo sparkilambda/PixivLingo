@@ -4,6 +4,8 @@ import {
   canDeleteRegion,
   canEditRegion,
   canModerate,
+  canReportCandidate,
+  canSuggestRegionEdit,
   type Viewer,
 } from './permissions';
 import type { TranslationCandidate } from './types';
@@ -85,6 +87,29 @@ describe('permissions', () => {
     );
     expect(canEditRegion({ authorId: 'you' }, [], mockViewer)).toBe(true);
     expect(canEditRegion({ authorId: 'user-1' }, [], other)).toBe(false);
+  });
+
+  it("lets a signed-in user report someone else's translation", () => {
+    expect(canReportCandidate(candidate, other)).toBe(true);
+    expect(canReportCandidate(candidate, signedIn)).toBe(false);
+    expect(canReportCandidate(candidate, moderator)).toBe(false);
+    expect(
+      canReportCandidate({ ...candidate, authorId: 'you' }, mockViewer),
+    ).toBe(false);
+    expect(canReportCandidate(candidate, mockViewer)).toBe(true);
+  });
+
+  it('offers Suggest edit only when the user cannot edit the region', () => {
+    expect(canSuggestRegionEdit({ authorId: 'user-1' }, [], signedIn)).toBe(
+      false,
+    );
+    expect(
+      canSuggestRegionEdit({ authorId: 'user-1' }, [candidate], signedIn),
+    ).toBe(true);
+    expect(canSuggestRegionEdit({ authorId: 'user-1' }, [], other)).toBe(true);
+    expect(
+      canSuggestRegionEdit({ authorId: null }, [candidate], moderator),
+    ).toBe(false);
   });
 
   it('lets a remote moderator edit any region', () => {

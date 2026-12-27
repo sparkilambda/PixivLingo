@@ -37,6 +37,7 @@ export function seedSql(createdAt = '2026-12-20T00:00:00.000Z'): string {
     'DELETE FROM vote_writes;',
     'DELETE FROM votes;',
     'DELETE FROM moderation_actions;',
+    'DELETE FROM reports;',
     'DELETE FROM candidates;',
     'DELETE FROM regions;',
     `DELETE FROM users WHERE id LIKE 'seed-voter-%';`,

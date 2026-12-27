@@ -39,6 +39,56 @@ describe('replyToMessage', () => {
         sender,
       ),
     ).resolves.toBeUndefined();
+    await expect(
+      replyToMessage(auth, { type: 'listReports' }, sender),
+    ).resolves.toBeUndefined();
+    await expect(
+      replyToMessage(
+        auth,
+        { type: 'resolveReport', reportId: 'report-1', action: 'dismiss' },
+        sender,
+      ),
+    ).resolves.toBeUndefined();
+    await expect(
+      replyToMessage(auth, { type: 'listModerationLog' }, sender),
+    ).resolves.toBeUndefined();
+  });
+
+  it('accepts createReport from a content script', async () => {
+    const auth = new AuthClient();
+    const sender = {
+      tab: { id: 1 },
+      url: 'https://www.pixiv.net/en/artworks/111',
+    };
+
+    const created = await replyToMessage(
+      auth,
+      {
+        type: 'createReport',
+        draft: {
+          kind: 'translation',
+          candidateId: '111-c-en',
+          reason: 'wrong',
+        },
+      },
+      sender,
+    );
+    expect(created).toMatchObject({ ok: true });
+    if (
+      typeof created === 'object' &&
+      created !== null &&
+      'ok' in created &&
+      created.ok === true &&
+      'value' in created &&
+      typeof created.value === 'object' &&
+      created.value !== null &&
+      'id' in created.value &&
+      typeof created.value.id === 'string'
+    ) {
+      expect(created.value.id.length).toBeGreaterThan(0);
+    } else {
+      throw new Error('expected a created report');
+    }
   });
 
   it('serves getProfile to an extension page', async () => {

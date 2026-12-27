@@ -55,6 +55,7 @@ describe('auth API', () => {
       workerEnv.DB.prepare('DELETE FROM vote_writes'),
       workerEnv.DB.prepare('DELETE FROM votes'),
       workerEnv.DB.prepare('DELETE FROM moderation_actions'),
+      workerEnv.DB.prepare('DELETE FROM reports'),
       workerEnv.DB.prepare('DELETE FROM sessions'),
       workerEnv.DB.prepare('DELETE FROM sign_in_failures'),
       workerEnv.DB.prepare('DELETE FROM users'),

@@ -1,6 +1,6 @@
 # PixivLingo privacy policy
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 PixivLingo is a browser extension that shows translations on Pixiv artwork pages and uses those translations for Japanese study. This policy describes what the extension stores on the device and what it sends to the PixivLingo API.
 
@@ -15,13 +15,15 @@ The extension stores these values in browser extension storage:
 - The signed-in session: session token, user id, username, email, expiry, and role.
 - A short-lived account form draft: which form was open, the username, and the email. The password is not stored.
 - The time of the last session check.
-- In mock builds only: local votes, mock submissions, and a mock display name.
+- In mock builds only: local votes, mock submissions, a mock display name, and mock reports.
 
 Mock builds are for local review and automated tests. Store and tester packages are remote builds and do not include mock fixtures.
 
 ## What the extension sends
 
 The content script reads the current Pixiv artwork page so it can place overlays. It does not send Pixiv cookies, Pixiv login state, or image bytes.
+
+When a moderator opens the Reports tab, the extension asks Pixiv for that artwork's page list and loads the matching master image so the region boxes can be drawn on the page. Those requests omit cookies. The image is shown in the extension and is not stored.
 
 When the mode is Translation or Study, the background worker calls the PixivLingo API with:
 
@@ -33,6 +35,7 @@ When the mode is Translation or Study, the background worker calls the PixivLing
 - The session token, on later authenticated requests.
 - A display name, when the signed-in user sets one.
 - A user id, when that user or a moderator opens a profile.
+- A report reason, optional note, and, for a suggested region edit, the suggested original text or box, when a signed-in user reports a translation or suggests an edit.
 
 Signed-out users can read regions and translations. Writes need a signed-in account.
 
@@ -48,7 +51,8 @@ Cloudflare D1 stores:
 - Translation candidates: language, text, author, moderation flags, and soft-delete fields.
 - Votes and vote-write timestamps.
 - Display-name change timestamps.
-- Moderation actions: who timed out, banned, lifted, or deleted what, and when.
+- Moderation actions: who timed out, banned, lifted, deleted, edited, or resolved a report, and when.
+- Reports: the reporter, the target region or translation, the reason, the optional note, any suggested text or box, the status, and who resolved it.
 
 The Worker does not store Pixiv images. Cloudflare may keep ordinary request logs for the Worker, including IP address and time, as part of running the service.
 
@@ -64,7 +68,7 @@ The Worker does not store Pixiv images. Cloudflare may keep ordinary request log
 
 - Regions, translations, vote counts, and public display names (or the username when no display name is set) are returned to anyone using the extension on that artwork.
 - A profile page is visible only to that user and to moderators. The profile response does not include the email address.
-- Moderators can see restriction state and can remove regions or translations.
+- Moderators can see restriction state, can remove regions or translations, and can review reports and the moderation log.
 
 ## Retention and deletion
 

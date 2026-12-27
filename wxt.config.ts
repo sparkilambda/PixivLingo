@@ -34,7 +34,11 @@ function readBuildEnv(): {
 const buildEnv = readBuildEnv();
 process.env.WXT_USE_MOCK = buildEnv.useMock ? 'true' : 'false';
 
-const hostPermissions = apiHostMatchPatterns(buildEnv.apiBaseUrl);
+const hostPermissions = [
+  'https://www.pixiv.net/*',
+  'https://i.pximg.net/*',
+  ...apiHostMatchPatterns(buildEnv.apiBaseUrl),
+];
 
 export default defineConfig({
   srcDir: 'src',
@@ -46,7 +50,7 @@ export default defineConfig({
   manifest: ({ browser }) => ({
     name: extensionName(buildEnv.beta),
     description: extensionDescription(buildEnv.beta),
-    permissions: ['storage'],
+    permissions: ['storage', 'declarativeNetRequest'],
     ...(browser === 'firefox'
       ? {
           browser_specific_settings: {
@@ -54,9 +58,16 @@ export default defineConfig({
           },
         }
       : {}),
-    ...(hostPermissions.length > 0
-      ? { host_permissions: hostPermissions }
-      : {}),
+    host_permissions: hostPermissions,
+    declarative_net_request: {
+      rule_resources: [
+        {
+          id: 'pximg_referer',
+          enabled: true,
+          path: 'rules.json',
+        },
+      ],
+    },
   }),
   zip: {
     artifactTemplate: zipArtifactTemplate(buildEnv.beta),

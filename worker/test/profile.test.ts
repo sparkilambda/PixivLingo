@@ -45,6 +45,7 @@ async function seed(): Promise<void> {
     workerEnv.DB.prepare('DELETE FROM vote_writes'),
     workerEnv.DB.prepare('DELETE FROM votes'),
     workerEnv.DB.prepare('DELETE FROM moderation_actions'),
+    workerEnv.DB.prepare('DELETE FROM reports'),
     workerEnv.DB.prepare('DELETE FROM candidates'),
     workerEnv.DB.prepare('DELETE FROM regions'),
     workerEnv.DB.prepare('DELETE FROM sessions'),

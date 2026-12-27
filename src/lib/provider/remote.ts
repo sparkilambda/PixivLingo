@@ -1,13 +1,17 @@
 import { apiFetch } from '../api';
-import { isRecord, parseNormalizedBox } from '../guards';
+import { isRecord, oneOf, parseNormalizedBox } from '../guards';
 import type { LanguageCode } from '../languages';
 import { parseUserProfile } from '../profile';
+import { parseModerationLogPage, parseReportPage } from '../reports';
 import { getSession } from '../storage';
 import type {
   DisplayNameErrorCode,
   ModerationErrorCode,
   ProfileErrorCode,
   RegionChanges,
+  ReportAction,
+  ReportDraft,
+  ReportErrorCode,
   RestrictionKind,
   SubmitResult,
   TextRegion,
@@ -16,12 +20,17 @@ import type {
   TranslationPreview,
   UserKnowledge,
 } from '../types';
+import { REPORT_ERROR_CODES } from '../types';
 import type {
+  CreateReportResponse,
   DisplayNameResponse,
+  ModerationLogResponse,
   ModerationResponse,
   ProfileResponse,
   RateResponse,
   ReadResult,
+  ReportPageResponse,
+  ResolveReportResponse,
   SubmitResponse,
   TranslationProvider,
 } from './types';
@@ -118,6 +127,40 @@ function displayNameErrorFromStatus(
   }
   if (status === 429) {
     return 'rate_limited';
+  }
+  return 'unavailable';
+}
+
+function reportErrorFromStatus(
+  status: number,
+  payload: unknown,
+): ReportErrorCode {
+  if (status === 401) {
+    return 'unauthorized';
+  }
+  if (status === 403) {
+    if (isRecord(payload) && payload.error === 'restricted') {
+      return 'restricted';
+    }
+    return 'forbidden';
+  }
+  if (status === 404) {
+    return 'not_found';
+  }
+  if (status === 409) {
+    if (isRecord(payload) && payload.error === 'report_closed') {
+      return 'report_closed';
+    }
+    return 'already_reported';
+  }
+  if (status === 429) {
+    return 'rate_limited';
+  }
+  if (status === 400) {
+    return 'invalid';
+  }
+  if (isRecord(payload) && oneOf(REPORT_ERROR_CODES, payload.error)) {
+    return payload.error;
   }
   return 'unavailable';
 }
@@ -492,8 +535,151 @@ export class RemoteProvider implements TranslationProvider {
     return { ok: true, value: { displayName: payload.displayName } };
   }
 
+  async createReport(draft: ReportDraft): Promise<CreateReportResponse> {
+    const token = await this.getToken();
+    if (!token) {
+      return { ok: false, error: 'unauthorized' };
+    }
+
+    let response: Response;
+    try {
+      response = await this.fetchImpl(`${this.baseUrl}/v1/reports`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(draft),
+      });
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
+
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+
+    if (!response.ok) {
+      const mapped = reportErrorFromStatus(response.status, payload);
+      if (
+        mapped === 'restricted' &&
+        isRecord(payload) &&
+        typeof payload.until === 'string'
+      ) {
+        return { ok: false, error: mapped, until: payload.until };
+      }
+      return { ok: false, error: mapped };
+    }
+
+    if (!isRecord(payload) || typeof payload.id !== 'string') {
+      return { ok: false, error: 'unavailable' };
+    }
+    return { ok: true, value: { id: payload.id } };
+  }
+
+  async listReports(cursor?: string | null): Promise<ReportPageResponse> {
+    return this.getModeratorPage('/v1/reports', cursor, parseReportPage);
+  }
+
+  async resolveReport(
+    reportId: string,
+    action: ReportAction,
+  ): Promise<ResolveReportResponse> {
+    const token = await this.getToken();
+    if (!token) {
+      return { ok: false, error: 'unauthorized' };
+    }
+
+    let response: Response;
+    try {
+      response = await this.fetchImpl(
+        `${this.baseUrl}/v1/reports/${encodeURIComponent(reportId)}/resolution`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ action }),
+        },
+      );
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
+
+    if (response.status === 204 || response.ok) {
+      return { ok: true };
+    }
+
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+    return {
+      ok: false,
+      error: reportErrorFromStatus(response.status, payload),
+    };
+  }
+
+  async listModerationLog(
+    cursor?: string | null,
+  ): Promise<ModerationLogResponse> {
+    return this.getModeratorPage(
+      '/v1/moderation/actions',
+      cursor,
+      parseModerationLogPage,
+    );
+  }
+
   getKnowledge(): Promise<UserKnowledge> {
     return Promise.resolve({ entries: [] });
+  }
+
+  private async getModeratorPage<T>(
+    path: string,
+    cursor: string | null | undefined,
+    parse: (value: unknown) => T | null,
+  ): Promise<{ ok: true; value: T } | { ok: false; error: ReportErrorCode }> {
+    const token = await this.getToken();
+    if (!token) {
+      return { ok: false, error: 'unauthorized' };
+    }
+
+    const query =
+      cursor && cursor.length > 0
+        ? `?cursor=${encodeURIComponent(cursor)}`
+        : '';
+    let response: Response;
+    try {
+      response = await this.fetchImpl(`${this.baseUrl}${path}${query}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
+
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+    if (!response.ok) {
+      return {
+        ok: false,
+        error: reportErrorFromStatus(response.status, payload),
+      };
+    }
+    const parsed = parse(payload);
+    if (!parsed) {
+      return { ok: false, error: 'unavailable' };
+    }
+    return { ok: true, value: parsed };
   }
 
   private async moderate(

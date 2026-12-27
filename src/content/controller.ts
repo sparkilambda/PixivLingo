@@ -12,6 +12,7 @@ import {
 import { sendOpenProfile } from '../lib/messages/client';
 import type { RegionChanges } from '../lib/types';
 import { deleteCandidate, deleteRegion, editRegion } from './actions/moderate';
+import { reportCandidate, suggestRegionEdit } from './actions/report';
 import { loadRegions, loadTranslations, type StateStore } from './actions/load';
 import { submitDraft } from './actions/submit';
 import { applyVote } from './actions/vote';
@@ -124,7 +125,8 @@ export async function startController(
         ...state,
         interaction:
           interaction.kind === 'region-editor' &&
-          interaction.target.kind === 'edit'
+          (interaction.target.kind === 'edit' ||
+            interaction.target.kind === 'suggest')
             ? { kind: 'open', regionId: interaction.target.regionId }
             : { kind: 'idle' },
         submitError: null,
@@ -210,6 +212,60 @@ export async function startController(
     },
     onOpenProfile: (userId) => {
       void sendOpenProfile(userId);
+    },
+    onReportCandidate: (candidateId, reason, note) => {
+      void reportCandidate(store, candidateId, reason, note);
+    },
+    onSuggestEdit: (regionId) => {
+      const region = state.regions.find((entry) => entry.id === regionId);
+      if (!region) {
+        return;
+      }
+      store.set({
+        ...state,
+        interaction: {
+          kind: 'region-editor',
+          target: { kind: 'suggest', regionId },
+          draft: { pageIndex: region.pageIndex, box: region.box },
+        },
+        submitError: null,
+        panelMessage: null,
+      });
+      if (state.currentIllustId && state.translations[regionId] === undefined) {
+        void loadTranslations(store, state.currentIllustId, regionId);
+      }
+    },
+    onSendSuggestion: (original, note) => {
+      const interaction = state.interaction;
+      if (interaction.kind !== 'region-editor' || !interaction.draft) {
+        return;
+      }
+      const target = interaction.target;
+      if (target.kind !== 'suggest') {
+        return;
+      }
+      const region = state.regions.find(
+        (entry) => entry.id === target.regionId,
+      );
+      if (!region) {
+        return;
+      }
+      const changes: RegionChanges = {};
+      if (original !== region.original) {
+        changes.original = original;
+      }
+      if (
+        interaction.draft.box.x !== region.box.x ||
+        interaction.draft.box.y !== region.box.y ||
+        interaction.draft.box.width !== region.box.width ||
+        interaction.draft.box.height !== region.box.height
+      ) {
+        changes.box = interaction.draft.box;
+      }
+      if (changes.original === undefined && changes.box === undefined) {
+        return;
+      }
+      void suggestRegionEdit(store, target.regionId, changes, note);
     },
   };
 

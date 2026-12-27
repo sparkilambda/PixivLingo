@@ -1,14 +1,20 @@
 import type { AuthResult } from '../auth';
 import type {
+  CreateReportResponse,
   DisplayNameResponse,
+  ModerationLogResponse,
   ModerationResponse,
   ProfileResponse,
   RateResponse,
+  ReportPageResponse,
+  ResolveReportResponse,
   SubmitResponse,
 } from '../provider/types';
 import type { PublicSession, VoteValue } from '../storage';
 import type {
   RegionChanges,
+  ReportAction,
+  ReportDraft,
   RestrictionKind,
   TextRegion,
   TranslationCandidate,
@@ -72,6 +78,27 @@ export type SetDisplayNameRequest = {
   displayName: string | null;
 };
 
+export type CreateReportRequest = {
+  type: 'createReport';
+  draft: ReportDraft;
+};
+
+export type ListReportsRequest = {
+  type: 'listReports';
+  cursor?: string | null;
+};
+
+export type ResolveReportRequest = {
+  type: 'resolveReport';
+  reportId: string;
+  action: ReportAction;
+};
+
+export type ListModerationLogRequest = {
+  type: 'listModerationLog';
+  cursor?: string | null;
+};
+
 export type OpenProfileRequest = {
   type: 'openProfile';
   userId: string;
@@ -108,7 +135,11 @@ export type ProviderRequest =
   | DeleteCandidateRequest
   | RestrictUserRequest
   | GetProfileRequest
-  | SetDisplayNameRequest;
+  | SetDisplayNameRequest
+  | CreateReportRequest
+  | ListReportsRequest
+  | ResolveReportRequest
+  | ListModerationLogRequest;
 
 export type AuthRequest =
   | AuthSignInRequest
@@ -133,6 +164,10 @@ export type ProviderResponse =
   | ModerationResponse
   | ProfileResponse
   | DisplayNameResponse
+  | CreateReportResponse
+  | ReportPageResponse
+  | ResolveReportResponse
+  | ModerationLogResponse
   | undefined;
 
 export type AuthResponse =
@@ -143,9 +178,13 @@ export type AuthResponse =
   | undefined;
 
 export type {
+  CreateReportResponse,
   DisplayNameResponse,
+  ModerationLogResponse,
   ModerationResponse,
   ProfileResponse,
   RateResponse,
+  ReportPageResponse,
+  ResolveReportResponse,
   SubmitResponse,
 };

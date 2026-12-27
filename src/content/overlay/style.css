@@ -313,7 +313,7 @@
   position: fixed;
   left: 16px;
   bottom: 16px;
-  z-index: 2;
+  z-index: 5;
   pointer-events: auto;
 }
 
@@ -391,6 +391,11 @@
   position: fixed;
   inset: 0;
   z-index: 2;
+  pointer-events: none;
+}
+
+.pixiv-lingo-draw-page {
+  position: fixed;
   pointer-events: auto;
   cursor: crosshair;
 }

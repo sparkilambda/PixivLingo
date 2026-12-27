@@ -32,7 +32,7 @@
 6. Open the form again, choose another language such as Spanish, and click **Change request**. The counter should switch to Spanish and show that language's count. English should drop by one.
 7. Open the form and click **Remove request**. The counter should return to English.
 8. Switch the popup to **Study**. The request control should still appear.
-9. Click **Add region**. The request control should hide while the editor is open.
+9. Click **Add region**. **Cancel** should stay clickable, and **Request translation** should stay in the Like bar.
 10. Switch the popup to **Disabled**. The overlay should disappear.
 11. Optional mock check: `pnpm build:mock`, load `.output/chrome-mv3-mock`, and open a fixture artwork such as `https://www.pixiv.net/en/artworks/111`. The English count should start at 3. Requesting Spanish should switch the counter to Spanish 2. `pnpm e2e` covers that mock flow.
 

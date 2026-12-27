@@ -49,6 +49,28 @@ async function drawOnArtwork(
   await page.mouse.up();
 }
 
+test('Add region keeps Cancel and Request translation usable', async ({
+  context,
+  extensionId,
+}) => {
+  await routePixivFixtures(context, {
+    '/en/artworks/111': singleHtml,
+  });
+  await setMode(context, extensionId, 'Translation');
+
+  const pixiv = await context.newPage();
+  await pixiv.goto('https://www.pixiv.net/en/artworks/111');
+  await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
+
+  await pixiv.getByRole('button', { name: 'Add region' }).click();
+  await expect(pixiv.getByRole('button', { name: 'Cancel' })).toBeVisible();
+  await expect(
+    pixiv.getByRole('button', { name: /Request translation/ }),
+  ).toBeVisible();
+  await pixiv.getByRole('button', { name: 'Cancel' }).click();
+  await expect(pixiv.getByRole('button', { name: 'Add region' })).toBeVisible();
+});
+
 test('draws a region and submits only the original text', async ({
   context,
   extensionId,

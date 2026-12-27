@@ -575,13 +575,18 @@ describe('Overlay', () => {
     ).toBeTruthy();
   });
 
-  it('hides the request control while the region editor is open', () => {
+  it('keeps the request control while the region editor is open', () => {
+    const like = mountLikeBar();
     render(
       <Overlay
         regions={regions}
         ui="translation"
         drawing
         pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        artworkLike={{
+          element: like,
+          color: 'rgb(245, 245, 245)',
+        }}
         requestLanguage="en"
         requestCount={3}
         onStartDraw={() => undefined}
@@ -591,9 +596,9 @@ describe('Overlay', () => {
       />,
     );
 
-    expect(
-      screen.queryByRole('button', { name: /Request translation/ }),
-    ).toBeNull();
+    const host = document.querySelector('pixiv-lingo-request');
+    const button = host?.shadowRoot?.querySelector('.pixiv-lingo-request');
+    expect(button).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
   });
 

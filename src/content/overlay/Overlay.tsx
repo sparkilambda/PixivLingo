@@ -192,8 +192,21 @@ export function Overlay({
     interactive &&
     pages.length > 0 &&
     Boolean(likeElement) &&
-    !editorOpen &&
     Boolean(onOpenRequest);
+  const likeBar =
+    likeElement?.closest('section') ?? likeElement?.parentElement ?? null;
+  const likeBarRect =
+    likeBar instanceof HTMLElement ? likeBar.getBoundingClientRect() : null;
+  const drawBlockers = likeBarRect
+    ? [
+        {
+          x: likeBarRect.x,
+          y: likeBarRect.y,
+          width: likeBarRect.width,
+          height: likeBarRect.height,
+        },
+      ]
+    : [];
 
   useLayoutEffect(() => {
     return () => {
@@ -559,6 +572,7 @@ export function Overlay({
               : undefined
           }
           box={editor?.draft ?? null}
+          blockers={drawBlockers}
           onChange={onEditorChange}
           onGestureChange={setGestureActive}
           handleRoot={layerNode}

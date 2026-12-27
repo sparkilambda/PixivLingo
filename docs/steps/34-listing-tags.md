@@ -1,7 +1,7 @@
 # Step 34: Translated tag on Pixiv listings
 
 - Branch: `step/34-listing-tags`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

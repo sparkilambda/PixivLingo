@@ -154,7 +154,9 @@ describe('Browse App', () => {
       await screen.findByRole('link', { name: 'Fixture morning' }),
     ).toBeTruthy();
     expect(screen.getByTestId('r18-placeholder')).toBeTruthy();
-    expect(fetch).toHaveBeenCalled();
+    await vi.waitFor(() => {
+      expect(fetch).toHaveBeenCalled();
+    });
     const fetched = vi
       .mocked(fetch)
       .mock.calls.map((call) => fetchUrl(call[0]));

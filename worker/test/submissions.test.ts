@@ -52,6 +52,7 @@ async function seed(): Promise<void> {
     workerEnv.DB.prepare('DELETE FROM reports'),
     workerEnv.DB.prepare('DELETE FROM candidates'),
     workerEnv.DB.prepare('DELETE FROM regions'),
+    workerEnv.DB.prepare('DELETE FROM posts'),
     workerEnv.DB.prepare('DELETE FROM sessions'),
     workerEnv.DB.prepare('DELETE FROM users'),
     workerEnv.DB.prepare(
@@ -315,5 +316,46 @@ describe('submissions API', () => {
 
     expect(translated.status).toBe(201);
     expect(JSON.parse(candidate?.flags ?? '[]')).toEqual(['long_text']);
+  });
+
+  it('saves post metadata with a new region', async () => {
+    const created = await postJson('/v1/illusts/333/regions', {
+      pageIndex: 1,
+      box: { x: 0.2, y: 0.3, width: 0.25, height: 0.1 },
+      original: 'テスト',
+      flags: [],
+      post: { title: '  Morning  ', artistName: '  Artist  ', r18: true },
+    });
+    expect(created.status).toBe(201);
+
+    const row = await workerEnv.DB.prepare(
+      `SELECT title, artist_name, r18 FROM posts WHERE illust_id = ?`,
+    )
+      .bind('333')
+      .first<{ title: string; artist_name: string; r18: number }>();
+    expect(row).toEqual({
+      title: 'Morning',
+      artist_name: 'Artist',
+      r18: 1,
+    });
+  });
+
+  it('rejects invalid post metadata on a region submit', async () => {
+    const response = await postJson('/v1/illusts/333/regions', {
+      pageIndex: 1,
+      box: { x: 0.2, y: 0.3, width: 0.25, height: 0.1 },
+      original: 'テスト',
+      flags: [],
+      post: { title: '', artistName: 'Artist', r18: false },
+    });
+    expect(response.status).toBe(400);
+    expect(await readJson(response)).toEqual({ error: 'invalid_post' });
+
+    const row = await workerEnv.DB.prepare(
+      `SELECT illust_id FROM posts WHERE illust_id = ?`,
+    )
+      .bind('333')
+      .first<{ illust_id: string }>();
+    expect(row).toBeNull();
   });
 });

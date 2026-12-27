@@ -8,6 +8,7 @@ import { randomId } from './crypto';
 import type { Env } from './env';
 import { error, json, nowIso, readJsonBody } from './http';
 import { restrictedResponse, restrictionUntil } from './moderation';
+import { parseOptionalPost, upsertPostStatement } from './posts';
 
 const MAX_TEXT_LENGTH = 2000;
 const MAX_PAGE_INDEX = 199;
@@ -102,6 +103,7 @@ export async function createRegion(
   const box = parseBox(body.box);
   const original = parseText(body.original);
   const flags = parseFlags(body.flags);
+  const post = parseOptionalPost(body.post);
   if (
     pageIndex === null ||
     !box ||
@@ -111,14 +113,18 @@ export async function createRegion(
   ) {
     return error('invalid_submission', 400);
   }
+  if (post === null) {
+    return error('invalid_post', 400);
+  }
 
   const regionId = randomId();
-  await env.DB.prepare(
-    `INSERT INTO regions
-      (id, illust_id, page_index, x, y, width, height, original, created_at, author_id, flags)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(
+  const stamped = nowIso();
+  const statements: D1PreparedStatement[] = [
+    env.DB.prepare(
+      `INSERT INTO regions
+        (id, illust_id, page_index, x, y, width, height, original, created_at, author_id, flags)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(
       regionId,
       illustId,
       pageIndex,
@@ -127,11 +133,15 @@ export async function createRegion(
       box.width,
       box.height,
       original,
-      nowIso(),
+      stamped,
       user.id,
       JSON.stringify(mergeFlags(flags, original, 'region')),
-    )
-    .run();
+    ),
+  ];
+  if (post) {
+    statements.push(upsertPostStatement(env, illustId, post, stamped));
+  }
+  await env.DB.batch(statements);
 
   return json({ regionId }, 201);
 }

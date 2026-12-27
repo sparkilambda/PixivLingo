@@ -7,6 +7,7 @@ import {
 import type { SessionUser } from './auth';
 import type { Env } from './env';
 import { error, json, nowIso, readJsonBody } from './http';
+import { parseOptionalPost, upsertPostStatement } from './posts';
 
 const REQUEST_RATE_WINDOW_MS = 60 * 60 * 1000;
 
@@ -96,6 +97,10 @@ export async function putRequest(
   if (!isLanguageCode(language)) {
     return error('invalid_language', 400);
   }
+  const post = parseOptionalPost(isRecord(body) ? body.post : undefined);
+  if (post === null) {
+    return error('invalid_post', 400);
+  }
 
   const now = Date.now();
   if ((await recentRequestWrites(env, user.id, now)) >= REQUEST_RATE_LIMIT) {
@@ -103,7 +108,7 @@ export async function putRequest(
   }
 
   const stamped = nowIso(now);
-  await env.DB.batch([
+  const statements: D1PreparedStatement[] = [
     env.DB.prepare(
       `INSERT INTO translation_requests
         (illust_id, user_id, language, created_at, updated_at)
@@ -113,7 +118,11 @@ export async function putRequest(
          updated_at = excluded.updated_at`,
     ).bind(illustId, user.id, language, stamped, stamped),
     requestWriteStatement(env, user.id, stamped),
-  ]);
+  ];
+  if (post) {
+    statements.push(upsertPostStatement(env, illustId, post, stamped));
+  }
+  await env.DB.batch(statements);
 
   return json(await loadRequests(env, illustId, user));
 }

@@ -63,7 +63,7 @@ Step 30 lets a region author edit that region's original text, placement, and si
 
 ## Addendum (2026-12-26, reports)
 
-Step 31 lets a signed-in user flag a translation or suggest a region edit. A translation report needs a reason (`wrong`, `machine`, `offensive`, `spam`, or `other`). The note is optional, up to 500 characters, and required for `other`. A region-edit suggestion can change the original text, the box, or both, using the same validation as `PATCH /v1/regions/:id`. An unchanged suggestion returns `400 invalid`. A user cannot report their own candidate. Moderators and anyone who can edit the region directly cannot suggest an edit.
+Step 31 lets a signed-in user flag a translation or suggest a region edit. A translation report needs a reason (`wrong`, `offensive`, `spam`, or `other`). The note is optional, up to 500 characters, and required for `other`. A region-edit suggestion can change the original text, the box, or both, using the same validation as `PATCH /v1/regions/:id`. An unchanged suggestion returns `400 invalid`. A user cannot report their own candidate. Moderators and anyone who can edit the region directly cannot suggest an edit.
 
 `POST /v1/reports` requires a signed-in user. A second open report on the same target returns `409 already_reported`. Restricted users get `403 restricted`. The limit is 40 reports per user per rolling hour, counted from the `reports` table. Over the limit returns `429 rate_limited`. A missing or deleted target returns 404.
 

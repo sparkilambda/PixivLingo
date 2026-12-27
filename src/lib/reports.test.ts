@@ -23,6 +23,13 @@ describe('report parsers', () => {
     expect(
       parseReportDraft({ kind: 'region_edit', regionId: '111-r1' }),
     ).toBeNull();
+    expect(
+      parseReportDraft({
+        kind: 'translation',
+        candidateId: '111-c-en',
+        reason: 'machine',
+      }),
+    ).toBeNull();
   });
 
   it('parses a report page and a moderation log page', () => {

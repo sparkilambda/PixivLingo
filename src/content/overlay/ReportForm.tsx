@@ -3,7 +3,6 @@ import { REPORT_REASONS, type ReportReason } from '../../lib/types';
 
 const REASON_LABELS: Record<ReportReason, string> = {
   wrong: 'Wrong translation',
-  machine: 'Machine translation',
   offensive: 'Offensive',
   spam: 'Spam',
   other: 'Other',

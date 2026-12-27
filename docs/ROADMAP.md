@@ -471,7 +471,7 @@ A signed-in user can flag a translation or suggest a region edit from the Transl
 
 **Acceptance**
 
-- In Translation, a signed-in user can flag a translation candidate with a reason: `wrong`, `machine`, `offensive`, `spam`, or `other`. The note is optional, up to 500 characters, and required for `other`.
+- In Translation, a signed-in user can flag a translation candidate with a reason: `wrong`, `offensive`, `spam`, or `other`. The note is optional, up to 500 characters, and required for `other`.
 - A signed-in user can suggest an edit to a region, with an optional note. A suggestion covers everything the step 30 editor can change: the original text, the box position, and the box size. **Suggest edit** opens the same editor, with the draw layer, eight handles, and the original-text form, prefilled with the current region. **Send** submits only the fields that changed and is disabled when nothing changed. Escape or **Cancel** restores the region. Validation matches `PATCH /v1/regions/:id`: text is 1 to 2000 characters, and the box is a valid 0..1 box clamped to its image, at least 8 px on each side.
 - **Report** is not shown on the user's own candidates. **Suggest edit** is shown only when the user cannot edit the region directly. Moderators see neither, because they can act directly.
 - Study gets no report UI and still never reveals other translations.
@@ -614,6 +614,7 @@ Not scheduled. Do not open a branch for these.
 - Restoring (undeleting) soft-deleted items.
 - Reporting a region or its original text, beyond suggesting an edit.
 - Reporting a user.
+- A **Review translation** action next to **Request translation**, with reasons such as machine translated.
 - Refreshing the session role without reopening the popup.
 - Region tags (`speech`, `thought`, `narration`, `onomatopoeia`, `sound_effect`, `sign`, `other`).
   - Changing a region tag after the region is created.

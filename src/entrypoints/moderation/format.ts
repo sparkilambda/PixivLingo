@@ -29,9 +29,6 @@ export function reasonLabel(reason: string): string {
   if (reason === 'wrong') {
     return 'Wrong';
   }
-  if (reason === 'machine') {
-    return 'Machine';
-  }
   if (reason === 'offensive') {
     return 'Offensive';
   }

@@ -543,6 +543,16 @@ describe('reports API', () => {
     expect(missing.status).toBe(404);
   });
 
+  it('rejects machine as a report reason', async () => {
+    const created = await postJson(
+      '/v1/reports',
+      { kind: 'translation', candidateId: '333-c-other', reason: 'machine' },
+      AUTHOR_TOKEN,
+    );
+    expect(created.status).toBe(400);
+    expect(await readJson(created)).toEqual({ error: 'invalid' });
+  });
+
   it('requires a note when the reason is other', async () => {
     const missing = await createTranslationReport(
       AUTHOR_TOKEN,

@@ -190,13 +190,7 @@ export const PROFILE_ERROR_CODES = [
 
 export type ProfileErrorCode = (typeof PROFILE_ERROR_CODES)[number];
 
-export const REPORT_REASONS = [
-  'wrong',
-  'machine',
-  'offensive',
-  'spam',
-  'other',
-] as const;
+export const REPORT_REASONS = ['wrong', 'offensive', 'spam', 'other'] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 
 export const REPORT_KINDS = ['translation', 'region_edit'] as const;

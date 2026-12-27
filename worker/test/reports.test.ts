@@ -192,6 +192,12 @@ describe('reports API', () => {
         language: 'en',
       }),
     );
+    expect(readRecord(reports[0]?.region)).toEqual(
+      expect.objectContaining({
+        illustId: '333',
+        pageIndex: 0,
+      }),
+    );
   });
 
   it('lets a signed-in user suggest a region edit', async () => {

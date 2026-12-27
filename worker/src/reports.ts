@@ -72,6 +72,7 @@ type ReportRow = {
   created_at: string;
   reporter_name: string;
   region_illust_id: string;
+  region_page_index: number;
   region_original: string;
   region_x: number;
   region_y: number;
@@ -177,6 +178,7 @@ function toReport(row: ReportRow): Report | null {
     region: {
       id: row.region_id,
       illustId: row.region_illust_id,
+      pageIndex: row.region_page_index,
       original: row.region_original,
       box: {
         x: row.region_x,
@@ -212,6 +214,7 @@ const REPORT_SELECT = `SELECT
   r.created_at,
   COALESCE(ru.display_name, ru.username, r.reporter_id) AS reporter_name,
   rg.illust_id AS region_illust_id,
+  rg.page_index AS region_page_index,
   rg.original AS region_original,
   rg.x AS region_x,
   rg.y AS region_y,

@@ -15,6 +15,7 @@ const translationReport: Report = {
   region: {
     id: 'r1',
     illustId: '111',
+    pageIndex: 0,
     original: 'こんにちは',
     box: { x: 0.1, y: 0.2, width: 0.3, height: 0.15 },
     deleted: false,
@@ -41,6 +42,7 @@ const editReport: Report = {
   region: {
     id: 'r1',
     illustId: '111',
+    pageIndex: 0,
     original: 'こんにちは',
     box: { x: 0.1, y: 0.2, width: 0.3, height: 0.15 },
     deleted: false,
@@ -87,12 +89,22 @@ function isMessage(
 describe('Moderation App', () => {
   beforeEach(() => {
     fakeBrowser.reset();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({
+          ok: false,
+          json: () => Promise.resolve(null),
+        }),
+      ),
+    );
   });
 
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   it('shows a remote-only message on mock builds', async () => {
@@ -159,9 +171,9 @@ describe('Moderation App', () => {
 
     expect(await screen.findByText('Good evening')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Reports' })).toBeTruthy();
-    expect(screen.getByText('こんにちは')).toBeTruthy();
+    expect(screen.getAllByText('こんにちは')).toHaveLength(2);
     expect(screen.getByText('こんばんは')).toBeTruthy();
-    expect(screen.getByTestId('box-diff-frame')).toBeTruthy();
+    expect(screen.getAllByTestId('box-diff-frame')).toHaveLength(2);
     const artworkLinks = screen.getAllByRole('link', { name: 'Artwork 111' });
     expect(artworkLinks).toHaveLength(2);
     expect(artworkLinks[0]).toHaveProperty(

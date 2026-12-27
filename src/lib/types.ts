@@ -242,6 +242,7 @@ export type ReportDraft = TranslationReportDraft | RegionEditReportDraft;
 export type ReportRegion = {
   id: string;
   illustId: string;
+  pageIndex: number;
   original: string;
   box: NormalizedBox;
   deleted: boolean;

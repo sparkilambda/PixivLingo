@@ -1,6 +1,6 @@
 # PixivLingo privacy policy
 
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 PixivLingo is a browser extension that shows translations on Pixiv artwork pages and uses those translations for Japanese study. This policy describes what the extension stores on the device and what it sends to the PixivLingo API.
 
@@ -22,6 +22,8 @@ Mock builds are for local review and automated tests. Store and tester packages 
 ## What the extension sends
 
 The content script reads the current Pixiv artwork page so it can place overlays. It does not send Pixiv cookies, Pixiv login state, or image bytes.
+
+When a moderator opens the Reports tab, the extension asks Pixiv for that artwork's page list and loads the matching master image so the region boxes can be drawn on the page. Those requests omit cookies. The image is shown in the extension and is not stored.
 
 When the mode is Translation or Study, the background worker calls the PixivLingo API with:
 

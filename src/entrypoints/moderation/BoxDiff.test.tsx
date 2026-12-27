@@ -22,6 +22,21 @@ describe('BoxDiff', () => {
     expect(suggestedBox.className).toContain('moderation-box-suggested');
     expect(currentBox.style.left).toBe('10%');
     expect(suggestedBox.style.width).toBe('40%');
+    expect(screen.queryByTestId('box-diff-image')).toBeNull();
+  });
+
+  it('draws the artwork image behind the boxes when a URL is given', () => {
+    render(
+      <BoxDiff
+        current={current}
+        suggested={suggested}
+        imageUrl="https://i.pximg.net/img-master/img/2025/02/13/00/53/08/127177883_p0_master1200.jpg"
+      />,
+    );
+    expect(screen.getByTestId('box-diff-image')).toHaveProperty(
+      'src',
+      'https://i.pximg.net/img-master/img/2025/02/13/00/53/08/127177883_p0_master1200.jpg',
+    );
     expect(
       screen.getByText('Current: x 10%, y 20%, width 30%, height 15%'),
     ).toBeTruthy();

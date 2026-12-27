@@ -49,6 +49,9 @@ function parseReportRegion(value: unknown): ReportRegion | null {
   if (
     typeof value.id !== 'string' ||
     typeof value.illustId !== 'string' ||
+    typeof value.pageIndex !== 'number' ||
+    !Number.isInteger(value.pageIndex) ||
+    value.pageIndex < 0 ||
     typeof value.original !== 'string' ||
     !box ||
     typeof value.deleted !== 'boolean' ||
@@ -59,6 +62,7 @@ function parseReportRegion(value: unknown): ReportRegion | null {
   return {
     id: value.id,
     illustId: value.illustId,
+    pageIndex: value.pageIndex,
     original: value.original,
     box,
     deleted: value.deleted,

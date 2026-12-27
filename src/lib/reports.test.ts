@@ -46,6 +46,7 @@ describe('report parsers', () => {
             region: {
               id: '111-r1',
               illustId: '111',
+              pageIndex: 0,
               original: 'こんにちは',
               box: { x: 0.1, y: 0.1, width: 0.2, height: 0.1 },
               deleted: false,

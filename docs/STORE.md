@@ -31,10 +31,13 @@ Show translations on Pixiv artwork and use those translations for Japanese study
 | Permission                                     | Why it is needed                                                                                                    |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `storage`                                      | Saves the mode, language list, and signed-in session on this device.                                                |
+| `declarativeNetRequest`                        | Sets a Pixiv Referer on `i.pximg.net` image requests so the moderation preview can load.                            |
 | Content-script match `https://www.pixiv.net/*` | The content script runs on Pixiv pages and draws the overlay on artwork.                                            |
+| `https://www.pixiv.net/*`                      | The moderation page reads an artwork's page list so it can show the region on the image.                            |
+| `https://i.pximg.net/*`                        | The moderation page loads the artwork master image for that preview.                                                |
 | Worker origin from `WXT_API_BASE_URL`          | The background worker reads and writes translations on the PixivLingo API. Tester builds use the production Worker. |
 
-The production and tester manifests request `storage` and the Worker host that was compiled in. They do not request `<all_urls>`. Pixiv page access comes from the content-script match, not from a separate host permission.
+The production and tester manifests request `storage`, `declarativeNetRequest`, Pixiv hosts, and the Worker host that was compiled in. They do not request `<all_urls>`.
 
 ## Chrome data-use disclosures
 

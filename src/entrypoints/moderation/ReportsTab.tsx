@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { languageLabel } from '../../lib/languages';
 import { sendResolveReport } from '../../lib/messages';
 import type { Report, ReportAction, ReportErrorCode } from '../../lib/types';
-import { BoxDiff } from './BoxDiff';
 import { artworkHref, formatWhen, profileHref, reasonLabel } from './format';
+import { RegionPreview } from './RegionPreview';
 
 function resolutionError(code: ReportErrorCode): string {
   if (code === 'unauthorized') {
@@ -92,14 +92,16 @@ function ReportRow({
           ) : (
             <p className="moderation-text">{report.region.original}</p>
           )}
-          {boxChanged && report.suggestedBox ? (
-            <BoxDiff
-              current={report.region.box}
-              suggested={report.suggestedBox}
-            />
-          ) : null}
         </div>
-      ) : null}
+      ) : (
+        <p className="moderation-text">{report.region.original}</p>
+      )}
+      <RegionPreview
+        illustId={report.region.illustId}
+        pageIndex={report.region.pageIndex}
+        current={report.region.box}
+        suggested={boxChanged ? report.suggestedBox : null}
+      />
       {report.region.deleted ? (
         <p className="moderation-meta">Region deleted.</p>
       ) : null}

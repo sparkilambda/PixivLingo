@@ -30,6 +30,7 @@ When the Browse page shows a thumbnail, the extension asks Pixiv for that artwor
 When the mode is Translation or Study, the background worker calls the PixivLingo API with:
 
 - The artwork id, so the Worker can return regions and translations for that post.
+- The artwork ids of thumbnails visible on a Pixiv listing page, so the Worker can say which of those artworks have translations and in which languages.
 - Region boxes and the original Japanese text, when a signed-in user adds a region.
 - Translation text and language, when a signed-in user adds a translation.
 - Vote values, when a signed-in user rates a translation.

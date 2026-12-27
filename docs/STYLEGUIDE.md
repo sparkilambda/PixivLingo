@@ -65,6 +65,7 @@ Disabled controls use reduced opacity and `cursor: default`. Every interactive e
 - **Study.** "Your sentence" is a dashed drop zone with a placeholder. Placed tiles use the accent border. "Word bank" tiles are raised chips with a stronger bottom border. **Check** is primary. **Clear** and **Show answer** are secondary. **Add translation** sits in a separated footer.
 - **Add region.** Fixed at the bottom left, using the surface, border, and panel shadow.
 - **Request translation.** Sits in Pixiv's Like bar, immediately left of Like, and uses that bar's text color and compact height. A gap before Like keeps the count with the request text. Like turning blue does not recolor the request text. The language sits in 「」, then the count. It hides whenever that bar is hidden.
+- **Listing tags.** On a Pixiv listing thumbnail, each matching language is a separate pill at the bottom left. The row uses `.pixiv-lingo-listing-tags` and wraps rather than overflowing a narrow card. Each pill uses `.pixiv-lingo-listing-tag`: accent fill, accent text, bold 10px type. The group label is `Translated:` plus the English language names.
 - **Regions.** In Translation and Study, every region has a visible outline that strengthens on hover or focus. Region ids are not shown. Disabled draws nothing.
 - **Drawing.** The preview and pending box use `--pl-region-draw` and `--pl-region-pending`. The region editor keeps that preview, adds eight `--pl-region-draw` handles, and hides the original-text form while a redraw, move, or resize is in progress.
 

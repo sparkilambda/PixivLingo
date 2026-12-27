@@ -5,6 +5,7 @@ import {
   parseNormalizedBox,
 } from '../guards';
 import { isLanguageCode } from '../languages';
+import { parsePostMeta } from '../posts';
 import {
   MODERATION_FLAGS,
   RESTRICTION_KINDS,
@@ -38,6 +39,10 @@ import type {
   SetDisplayNameRequest,
   SetRequestRequest,
   SubmitRequest,
+  BrowseRecentRequest,
+  BrowseRequestedRequest,
+  BrowseTranslatedRequest,
+  BrowseUntranslatedRequest,
 } from './protocol';
 
 export function isGetRegionsRequest(
@@ -132,7 +137,10 @@ function isTranslationDraft(value: unknown): value is TranslationDraft {
     ) {
       return false;
     }
-    return value.translation === undefined;
+    return (
+      value.translation === undefined &&
+      (value.post === undefined || parsePostMeta(value.post) !== null)
+    );
   }
 
   if (value.kind === 'translation') {
@@ -337,7 +345,69 @@ export function isSetRequestRequest(
   return (
     message.type === 'setRequest' &&
     typeof message.illustId === 'string' &&
-    (message.language === null || isLanguageCode(message.language))
+    (message.language === null || isLanguageCode(message.language)) &&
+    (message.post === undefined || parsePostMeta(message.post) !== null)
+  );
+}
+
+function isOptionalLanguage(value: unknown): boolean {
+  return value === undefined || value === null || isLanguageCode(value);
+}
+
+function isOptionalQuery(value: unknown): boolean {
+  return value === undefined || typeof value === 'string';
+}
+
+export function isBrowseTranslatedRequest(
+  message: unknown,
+): message is BrowseTranslatedRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+  return (
+    message.type === 'browseTranslated' &&
+    isOptionalLanguage(message.language) &&
+    isOptionalQuery(message.q) &&
+    isOptionalCursor(message.cursor)
+  );
+}
+
+export function isBrowseRequestedRequest(
+  message: unknown,
+): message is BrowseRequestedRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+  return (
+    message.type === 'browseRequested' &&
+    isLanguageCode(message.language) &&
+    isOptionalCursor(message.cursor)
+  );
+}
+
+export function isBrowseRecentRequest(
+  message: unknown,
+): message is BrowseRecentRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+  return (
+    message.type === 'browseRecent' &&
+    isOptionalLanguage(message.language) &&
+    isOptionalCursor(message.cursor)
+  );
+}
+
+export function isBrowseUntranslatedRequest(
+  message: unknown,
+): message is BrowseUntranslatedRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+  return (
+    message.type === 'browseUntranslated' &&
+    isOptionalLanguage(message.language) &&
+    isOptionalCursor(message.cursor)
   );
 }
 

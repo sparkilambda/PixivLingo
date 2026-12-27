@@ -630,6 +630,49 @@ describe('MockProvider', () => {
     });
   });
 
+  it('lists fixture posts on the mock browse lists', async () => {
+    const mock = new MockProvider();
+    const translated = await mock.browseTranslated();
+    expect(translated.ok).toBe(true);
+    if (translated.ok) {
+      expect(translated.value.entries.map((entry) => entry.illustId)).toEqual(
+        expect.arrayContaining(['111', '333', '127177883']),
+      );
+      expect(
+        translated.value.entries.find((entry) => entry.illustId === '111')
+          ?.post,
+      ).toEqual({
+        title: 'Fixture morning',
+        artistName: 'Fixture artist A',
+        r18: false,
+      });
+    }
+
+    const requested = await mock.browseRequested({ language: 'en' });
+    expect(requested.ok).toBe(true);
+    if (requested.ok) {
+      expect(requested.value.entries[0]).toMatchObject({
+        illustId: '111',
+        count: 3,
+        hasTranslations: true,
+      });
+    }
+
+    const recent = await mock.browseRecent({ language: 'en' });
+    expect(recent.ok).toBe(true);
+    if (recent.ok) {
+      expect(recent.value.entries.length).toBeGreaterThan(0);
+    }
+
+    const untranslated = await mock.browseUntranslated({ language: 'es' });
+    expect(untranslated.ok).toBe(true);
+    if (untranslated.ok) {
+      expect(
+        untranslated.value.entries.some((entry) => entry.regionId === '333-r1'),
+      ).toBe(true);
+    }
+  });
+
   it('stores a mock region-edit suggestion', async () => {
     const mock = new MockProvider();
     const created = await mock.createReport({

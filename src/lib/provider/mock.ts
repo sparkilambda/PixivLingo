@@ -1,18 +1,28 @@
 import { fixturePosts, type FixturePost } from '../../fixtures/posts';
-import type { LanguageCode } from '../languages';
+import type {
+  BrowseRecentQuery,
+  BrowseRequestedQuery,
+  BrowseTranslatedQuery,
+  BrowseUntranslatedQuery,
+} from '../browse';
+import { isLanguageCode, type LanguageCode } from '../languages';
+import { parsePostMeta, type PostMeta } from '../posts';
 import { rankCandidates, wilsonLowerBound } from '../ranking';
 import { parseDisplayNameInput } from '../display-name';
 import {
   getMockDisplayName,
   getMockReports,
+  getMockPosts,
   getMockRequests,
   getMockSubmissions,
   getVotes,
   setMockDisplayName,
+  setMockPosts,
   setMockReports,
   setMockRequests,
   setMockSubmissions,
   setVotes,
+  type MockPosts,
   type MockReport,
   type MockRequests,
   type MockSubmissions,
@@ -20,6 +30,14 @@ import {
 } from '../storage';
 import { MOCK_AUTHOR_ID } from '../permissions';
 import type {
+  BrowseRecentPage,
+  BrowseRegionEntry,
+  BrowseRequestedEntry,
+  BrowseRequestedPage,
+  BrowseTranslatedEntry,
+  BrowseTranslatedPage,
+  BrowseTranslationEntry,
+  BrowseUntranslatedPage,
   ProfileActivity,
   RegionChanges,
   ReportAction,
@@ -33,6 +51,7 @@ import type {
   UserKnowledge,
 } from '../types';
 import {
+  BROWSE_PAGE_SIZE,
   PROFILE_ACTIVITY_LIMIT,
   REPORT_NOTE_MAX,
   REPORT_REASONS,
@@ -47,6 +66,10 @@ import type {
   RateResponse,
   ReadResult,
   ReportPageResponse,
+  BrowseRecentResponse,
+  BrowseRequestedResponse,
+  BrowseTranslatedResponse,
+  BrowseUntranslatedResponse,
   RequestResponse,
   RequestsResponse,
   ResolveReportResponse,
@@ -206,6 +229,53 @@ export function createStorageRequestStore(): RequestStore {
   };
 }
 
+export type PostStore = {
+  load(): Promise<MockPosts>;
+  save(value: MockPosts): Promise<void>;
+};
+
+export function createMemoryPostStore(initial: MockPosts = {}): PostStore {
+  let current: MockPosts = { ...initial };
+  return {
+    load() {
+      return Promise.resolve({ ...current });
+    },
+    save(value) {
+      current = { ...value };
+      return Promise.resolve();
+    },
+  };
+}
+
+export function createStoragePostStore(): PostStore {
+  return {
+    load: getMockPosts,
+    save: setMockPosts,
+  };
+}
+
+const FIXTURE_AT = '2026-12-20T00:00:00.000Z';
+const LOCAL_AT = '2026-12-26T00:00:00.000Z';
+
+function pageAfterCursor<T>(
+  items: T[],
+  cursor: string | null | undefined,
+  keyOf: (item: T) => string,
+): { entries: T[]; nextCursor: string | null } {
+  let start = 0;
+  if (cursor) {
+    const index = items.findIndex((item) => keyOf(item) === cursor);
+    start = index >= 0 ? index + 1 : items.length;
+  }
+  const entries = items.slice(start, start + BROWSE_PAGE_SIZE);
+  const last = entries[entries.length - 1];
+  return {
+    entries,
+    nextCursor:
+      start + entries.length < items.length && last ? keyOf(last) : null,
+  };
+}
+
 function cloneRegion(region: TextRegion): TextRegion {
   return {
     ...region,
@@ -281,6 +351,7 @@ export class MockProvider implements TranslationProvider {
   private readonly displayNames: DisplayNameStore;
   private readonly reports: ReportStore;
   private readonly requests: RequestStore;
+  private readonly postMeta: PostStore;
 
   constructor(
     posts: readonly FixturePost[] | undefined = fixturePosts,
@@ -289,6 +360,7 @@ export class MockProvider implements TranslationProvider {
     displayNames: DisplayNameStore = createMemoryDisplayNameStore(),
     reports: ReportStore = createMemoryReportStore(),
     requests: RequestStore = createMemoryRequestStore(),
+    postMeta: PostStore = createMemoryPostStore(),
   ) {
     this.posts = new Map(
       (posts ?? fixturePosts).map((post) => [
@@ -305,6 +377,7 @@ export class MockProvider implements TranslationProvider {
     this.displayNames = displayNames;
     this.reports = reports;
     this.requests = requests;
+    this.postMeta = postMeta;
   }
 
   private async publicName(
@@ -412,6 +485,7 @@ export class MockProvider implements TranslationProvider {
       };
       stored.regions.push(region);
       await this.store.save(stored);
+      await this.savePost(draft.illustId, draft.post);
       return { ok: true, value: { regionId: region.id } };
     }
 
@@ -779,19 +853,270 @@ export class MockProvider implements TranslationProvider {
   async setRequest(
     illustId: string,
     language: LanguageCode | null,
+    post?: PostMeta,
   ): Promise<RequestResponse> {
     const stored = await this.requests.load();
     if (language === null) {
       delete stored[illustId];
     } else {
       stored[illustId] = language;
+      await this.savePost(illustId, post);
     }
     await this.requests.save(stored);
     return { ok: true, value: await this.readRequests(illustId) };
   }
 
+  async browseTranslated(
+    query: BrowseTranslatedQuery = {},
+  ): Promise<BrowseTranslatedResponse> {
+    const snapshot = await this.browseSnapshot();
+    const language = query.language ?? null;
+    const needle = query.q?.trim().toLocaleLowerCase() ?? '';
+    const entries: BrowseTranslatedEntry[] = [];
+    for (const illustId of snapshot.illustIds) {
+      const candidates = snapshot.candidates.filter((candidate) => {
+        const region = snapshot.regionById.get(candidate.regionId);
+        return (
+          region?.illustId === illustId &&
+          (language === null || candidate.language === language)
+        );
+      });
+      if (candidates.length === 0) {
+        continue;
+      }
+      const post = snapshot.postFor(illustId);
+      if (needle.length > 0) {
+        const haystack =
+          `${post?.title ?? ''} ${post?.artistName ?? ''}`.toLocaleLowerCase();
+        if (!haystack.includes(needle)) {
+          continue;
+        }
+      }
+      const languages = [
+        ...new Set(
+          snapshot.candidates
+            .filter(
+              (candidate) =>
+                snapshot.regionById.get(candidate.regionId)?.illustId ===
+                illustId,
+            )
+            .map((candidate) => candidate.language)
+            .filter(isLanguageCode),
+        ),
+      ].sort();
+      const lastTranslatedAt = candidates
+        .map((candidate) => snapshot.createdAt(candidate.id, false))
+        .sort()
+        .at(-1);
+      entries.push({
+        illustId,
+        post,
+        languages,
+        lastTranslatedAt: lastTranslatedAt ?? FIXTURE_AT,
+      });
+    }
+    entries.sort((left, right) => {
+      if (left.lastTranslatedAt !== right.lastTranslatedAt) {
+        return right.lastTranslatedAt.localeCompare(left.lastTranslatedAt);
+      }
+      return right.illustId.localeCompare(left.illustId);
+    });
+    const page = pageAfterCursor(
+      entries,
+      query.cursor,
+      (entry) => `${entry.lastTranslatedAt}|${entry.illustId}`,
+    );
+    const value: BrowseTranslatedPage = page;
+    return { ok: true, value };
+  }
+
+  async browseRequested(
+    query: BrowseRequestedQuery,
+  ): Promise<BrowseRequestedResponse> {
+    const snapshot = await this.browseSnapshot();
+    const stored = await this.requests.load();
+    const counts = new Map<string, number>();
+    for (const post of this.posts.values()) {
+      const base = post.requestCounts?.[query.language] ?? 0;
+      if (base > 0) {
+        counts.set(post.illustId, base);
+      }
+    }
+    for (const [illustId, language] of Object.entries(stored)) {
+      if (language === query.language) {
+        counts.set(illustId, (counts.get(illustId) ?? 0) + 1);
+      }
+    }
+    const entries: BrowseRequestedEntry[] = [...counts.entries()]
+      .map(([illustId, count]) => ({
+        illustId,
+        post: snapshot.postFor(illustId),
+        count,
+        hasTranslations: snapshot.candidates.some((candidate) => {
+          const region = snapshot.regionById.get(candidate.regionId);
+          return (
+            region?.illustId === illustId &&
+            candidate.language === query.language
+          );
+        }),
+      }))
+      .sort((left, right) => {
+        if (left.count !== right.count) {
+          return right.count - left.count;
+        }
+        return left.illustId.localeCompare(right.illustId);
+      });
+    const value: BrowseRequestedPage = pageAfterCursor(
+      entries,
+      query.cursor,
+      (entry) => `${entry.count}|${entry.illustId}`,
+    );
+    return { ok: true, value };
+  }
+
+  async browseRecent(
+    query: BrowseRecentQuery = {},
+  ): Promise<BrowseRecentResponse> {
+    const snapshot = await this.browseSnapshot();
+    const language = query.language ?? null;
+    const entries: BrowseTranslationEntry[] = [];
+    for (const candidate of snapshot.candidates) {
+      if (language && candidate.language !== language) {
+        continue;
+      }
+      if (!isLanguageCode(candidate.language)) {
+        continue;
+      }
+      const region = snapshot.regionById.get(candidate.regionId);
+      if (!region) {
+        continue;
+      }
+      entries.push({
+        illustId: region.illustId,
+        post: snapshot.postFor(region.illustId),
+        candidateId: candidate.id,
+        language: candidate.language,
+        text: candidate.text,
+        original: region.original,
+        authorName: candidate.authorName,
+        createdAt: snapshot.createdAt(candidate.id, false),
+      });
+    }
+    entries.sort((left, right) => {
+      if (left.createdAt !== right.createdAt) {
+        return right.createdAt.localeCompare(left.createdAt);
+      }
+      return right.candidateId.localeCompare(left.candidateId);
+    });
+    const value: BrowseRecentPage = pageAfterCursor(
+      entries,
+      query.cursor,
+      (entry) => `${entry.createdAt}|${entry.candidateId}`,
+    );
+    return { ok: true, value };
+  }
+
+  async browseUntranslated(
+    query: BrowseUntranslatedQuery = {},
+  ): Promise<BrowseUntranslatedResponse> {
+    const snapshot = await this.browseSnapshot();
+    const language = query.language ?? null;
+    const entries: BrowseRegionEntry[] = [];
+    for (const region of snapshot.regions) {
+      const translated = snapshot.candidates.some(
+        (candidate) =>
+          candidate.regionId === region.id &&
+          (language === null || candidate.language === language),
+      );
+      if (translated) {
+        continue;
+      }
+      entries.push({
+        illustId: region.illustId,
+        post: snapshot.postFor(region.illustId),
+        regionId: region.id,
+        original: region.original,
+        pageIndex: region.pageIndex,
+        createdAt: snapshot.createdAt(region.id, true),
+      });
+    }
+    entries.sort((left, right) => {
+      if (left.createdAt !== right.createdAt) {
+        return left.createdAt.localeCompare(right.createdAt);
+      }
+      return left.regionId.localeCompare(right.regionId);
+    });
+    const value: BrowseUntranslatedPage = pageAfterCursor(
+      entries,
+      query.cursor,
+      (entry) => `${entry.createdAt}|${entry.regionId}`,
+    );
+    return { ok: true, value };
+  }
+
   getKnowledge(): Promise<UserKnowledge> {
     return Promise.resolve({ entries: [] });
+  }
+
+  private async savePost(
+    illustId: string,
+    post: PostMeta | undefined,
+  ): Promise<void> {
+    const parsed = parsePostMeta(post);
+    if (!parsed) {
+      return;
+    }
+    const stored = await this.postMeta.load();
+    stored[illustId] = parsed;
+    await this.postMeta.save(stored);
+  }
+
+  private async browseSnapshot(): Promise<{
+    regions: TextRegion[];
+    candidates: TranslationCandidate[];
+    regionById: Map<string, TextRegion>;
+    illustIds: string[];
+    postFor: (illustId: string) => PostMeta | null;
+    createdAt: (id: string, region: boolean) => string;
+  }> {
+    const stored = await this.store.load();
+    const savedPosts = await this.postMeta.load();
+    const regions: TextRegion[] = [];
+    const candidates: TranslationCandidate[] = [];
+    const fixtureRegionIds = new Set<string>();
+    const fixtureCandidateIds = new Set<string>();
+    for (const post of this.posts.values()) {
+      for (const region of post.regions) {
+        regions.push(region);
+        fixtureRegionIds.add(region.id);
+      }
+      for (const candidate of post.candidates) {
+        candidates.push(candidate);
+        fixtureCandidateIds.add(candidate.id);
+      }
+    }
+    for (const region of stored.regions) {
+      regions.push(region);
+    }
+    for (const candidate of stored.candidates) {
+      candidates.push(candidate);
+    }
+    const regionById = new Map(regions.map((region) => [region.id, region]));
+    const illustIds = [...new Set(regions.map((region) => region.illustId))];
+    return {
+      regions,
+      candidates,
+      regionById,
+      illustIds,
+      postFor: (illustId) =>
+        savedPosts[illustId] ?? this.posts.get(illustId)?.post ?? null,
+      createdAt: (id, region) => {
+        if (region) {
+          return fixtureRegionIds.has(id) ? FIXTURE_AT : LOCAL_AT;
+        }
+        return fixtureCandidateIds.has(id) ? FIXTURE_AT : LOCAL_AT;
+      },
+    };
   }
 
   private async readRequests(illustId: string): Promise<TranslationRequests> {

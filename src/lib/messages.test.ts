@@ -17,6 +17,10 @@ import {
   isGetTranslationsRequest,
   isListModerationLogRequest,
   isListReportsRequest,
+  isBrowseRecentRequest,
+  isBrowseRequestedRequest,
+  isBrowseTranslatedRequest,
+  isBrowseUntranslatedRequest,
   isOpenProfileRequest,
   isRateRequest,
   isResolveReportRequest,
@@ -268,6 +272,25 @@ describe('profile messages', () => {
     );
   });
 
+  it('accepts browse list messages from extension pages', () => {
+    expect(isExtensionPageOnlyMessage({ type: 'browseTranslated' })).toBe(true);
+    expect(
+      isBrowseTranslatedRequest({
+        type: 'browseTranslated',
+        language: 'en',
+        q: 'Fixture',
+      }),
+    ).toBe(true);
+    expect(
+      isBrowseRequestedRequest({ type: 'browseRequested', language: 'en' }),
+    ).toBe(true);
+    expect(isBrowseRequestedRequest({ type: 'browseRequested' })).toBe(false);
+    expect(isBrowseRecentRequest({ type: 'browseRecent' })).toBe(true);
+    expect(isBrowseUntranslatedRequest({ type: 'browseUntranslated' })).toBe(
+      true,
+    );
+  });
+
   it('accepts setDisplayName with a string or null', () => {
     expect(
       isSetDisplayNameRequest({
@@ -502,6 +525,13 @@ describe('handleMessage', () => {
         Promise.resolve({ ok: false, error: 'unavailable' }),
       getRequests: () => Promise.resolve({ ok: false, error: 'unavailable' }),
       setRequest: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      browseTranslated: () =>
+        Promise.resolve({ ok: false, error: 'unavailable' }),
+      browseRequested: () =>
+        Promise.resolve({ ok: false, error: 'unavailable' }),
+      browseRecent: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      browseUntranslated: () =>
+        Promise.resolve({ ok: false, error: 'unavailable' }),
       getKnowledge: () => Promise.resolve({ entries: [] }),
     };
 

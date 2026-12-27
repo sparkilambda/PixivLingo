@@ -7,12 +7,23 @@ import type {
   ProfileResponse,
   RateResponse,
   ReportPageResponse,
+  BrowseRecentResponse,
+  BrowseRequestedResponse,
+  BrowseTranslatedResponse,
+  BrowseUntranslatedResponse,
   RequestResponse,
   RequestsResponse,
   ResolveReportResponse,
   SubmitResponse,
 } from '../provider/types';
+import type {
+  BrowseRecentQuery,
+  BrowseRequestedQuery,
+  BrowseTranslatedQuery,
+  BrowseUntranslatedQuery,
+} from '../browse';
 import type { LanguageCode } from '../languages';
+import type { PostMeta } from '../posts';
 import type { PublicSession, VoteValue } from '../storage';
 import type {
   RegionChanges,
@@ -111,7 +122,24 @@ export type SetRequestRequest = {
   type: 'setRequest';
   illustId: string;
   language: LanguageCode | null;
+  post?: PostMeta;
 };
+
+export type BrowseTranslatedRequest = {
+  type: 'browseTranslated';
+} & BrowseTranslatedQuery;
+
+export type BrowseRequestedRequest = {
+  type: 'browseRequested';
+} & BrowseRequestedQuery;
+
+export type BrowseRecentRequest = {
+  type: 'browseRecent';
+} & BrowseRecentQuery;
+
+export type BrowseUntranslatedRequest = {
+  type: 'browseUntranslated';
+} & BrowseUntranslatedQuery;
 
 export type OpenProfileRequest = {
   type: 'openProfile';
@@ -155,7 +183,11 @@ export type ProviderRequest =
   | ResolveReportRequest
   | ListModerationLogRequest
   | GetRequestsRequest
-  | SetRequestRequest;
+  | SetRequestRequest
+  | BrowseTranslatedRequest
+  | BrowseRequestedRequest
+  | BrowseRecentRequest
+  | BrowseUntranslatedRequest;
 
 export type AuthRequest =
   | AuthSignInRequest
@@ -186,6 +218,10 @@ export type ProviderResponse =
   | ModerationLogResponse
   | RequestsResponse
   | RequestResponse
+  | BrowseTranslatedResponse
+  | BrowseRequestedResponse
+  | BrowseRecentResponse
+  | BrowseUntranslatedResponse
   | undefined;
 
 export type AuthResponse =
@@ -203,6 +239,10 @@ export type {
   ProfileResponse,
   RateResponse,
   ReportPageResponse,
+  BrowseRecentResponse,
+  BrowseRequestedResponse,
+  BrowseTranslatedResponse,
+  BrowseUntranslatedResponse,
   RequestResponse,
   RequestsResponse,
   ResolveReportResponse,

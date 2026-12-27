@@ -15,6 +15,10 @@ import {
   languagesItem,
   modeItem,
   mockRequestsItem,
+  mockPostsItem,
+  browseShowR18Item,
+  getBrowseShowR18,
+  setBrowseShowR18,
   mockSubmissionsItem,
   sessionItem,
   votesItem,
@@ -34,6 +38,14 @@ describe('settings storage', () => {
     expect(authSessionCheckedAtItem.key).toBe(KEYS.authSessionCheckedAt);
     expect(mockSubmissionsItem.key).toBe(KEYS.mockSubmissions);
     expect(mockRequestsItem.key).toBe(KEYS.mockRequests);
+    expect(mockPostsItem.key).toBe(KEYS.mockPosts);
+    expect(browseShowR18Item.key).toBe(KEYS.browseShowR18);
+  });
+
+  it('defaults browse R-18 thumbnails to hidden', async () => {
+    expect(await getBrowseShowR18()).toBe(false);
+    await setBrowseShowR18(true);
+    expect(await getBrowseShowR18()).toBe(true);
   });
 
   it('defaults to Translation and English', async () => {

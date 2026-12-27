@@ -828,6 +828,40 @@ describe('RemoteProvider', () => {
     );
   });
 
+  it('reads a translated browse page', async () => {
+    const page = {
+      entries: [
+        {
+          illustId: '111',
+          post: {
+            title: 'Fixture morning',
+            artistName: 'Fixture artist A',
+            r18: false,
+          },
+          languages: ['en'],
+          lastTranslatedAt: '2026-12-20T00:00:00.000Z',
+        },
+      ],
+      nextCursor: null,
+    };
+    const fetchImpl = vi.fn((input: RequestInfo | URL) => {
+      void input;
+      return Promise.resolve(jsonResponse(page));
+    });
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve(null),
+      fetchImpl,
+    );
+    await expect(
+      provider.browseTranslated({ language: 'en', q: 'Fixture' }),
+    ).resolves.toEqual({ ok: true, value: page });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8787/v1/browse/translated?language=en&q=Fixture',
+      expect.anything(),
+    );
+  });
+
   it('maps request write status codes', async () => {
     const signedOut = new RemoteProvider(
       'http://localhost:8787',

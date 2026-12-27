@@ -1,5 +1,17 @@
 import { apiFetch } from '../api';
+import {
+  browseQueryString,
+  parseBrowseRecentPage,
+  parseBrowseRequestedPage,
+  parseBrowseTranslatedPage,
+  parseBrowseUntranslatedPage,
+  type BrowseRecentQuery,
+  type BrowseRequestedQuery,
+  type BrowseTranslatedQuery,
+  type BrowseUntranslatedQuery,
+} from '../browse';
 import { isRecord, oneOf, parseNormalizedBox } from '../guards';
+import type { PostMeta } from '../posts';
 import type { LanguageCode } from '../languages';
 import { parseUserProfile } from '../profile';
 import { parseTranslationRequests } from '../requests';
@@ -31,6 +43,10 @@ import type {
   RateResponse,
   ReadResult,
   ReportPageResponse,
+  BrowseRecentResponse,
+  BrowseRequestedResponse,
+  BrowseTranslatedResponse,
+  BrowseUntranslatedResponse,
   RequestResponse,
   RequestsResponse,
   ResolveReportResponse,
@@ -283,6 +299,7 @@ export class RemoteProvider implements TranslationProvider {
             box: draft.box,
             original: draft.original,
             flags: draft.flags,
+            ...(draft.post ? { post: draft.post } : {}),
           }
         : {
             language: draft.language,
@@ -657,6 +674,7 @@ export class RemoteProvider implements TranslationProvider {
   async setRequest(
     illustId: string,
     language: LanguageCode | null,
+    post?: PostMeta,
   ): Promise<RequestResponse> {
     const token = await this.getToken();
     if (!token) {
@@ -672,7 +690,10 @@ export class RemoteProvider implements TranslationProvider {
           Authorization: `Bearer ${token}`,
           ...(language === null ? {} : { 'Content-Type': 'application/json' }),
         },
-        body: language === null ? undefined : JSON.stringify({ language }),
+        body:
+          language === null
+            ? undefined
+            : JSON.stringify(post ? { language, post } : { language }),
       });
     } catch {
       return { ok: false, error: 'unavailable' };
@@ -704,8 +725,73 @@ export class RemoteProvider implements TranslationProvider {
     return { ok: true, value: parsed };
   }
 
+  async browseTranslated(
+    query: BrowseTranslatedQuery = {},
+  ): Promise<BrowseTranslatedResponse> {
+    return this.getBrowsePage(
+      `/v1/browse/translated${browseQueryString({
+        language: query.language ?? undefined,
+        q: query.q,
+        cursor: query.cursor ?? undefined,
+      })}`,
+      parseBrowseTranslatedPage,
+    );
+  }
+
+  async browseRequested(
+    query: BrowseRequestedQuery,
+  ): Promise<BrowseRequestedResponse> {
+    return this.getBrowsePage(
+      `/v1/browse/requested${browseQueryString({
+        language: query.language,
+        cursor: query.cursor ?? undefined,
+      })}`,
+      parseBrowseRequestedPage,
+    );
+  }
+
+  async browseRecent(
+    query: BrowseRecentQuery = {},
+  ): Promise<BrowseRecentResponse> {
+    return this.getBrowsePage(
+      `/v1/browse/recent${browseQueryString({
+        language: query.language ?? undefined,
+        cursor: query.cursor ?? undefined,
+      })}`,
+      parseBrowseRecentPage,
+    );
+  }
+
+  async browseUntranslated(
+    query: BrowseUntranslatedQuery = {},
+  ): Promise<BrowseUntranslatedResponse> {
+    return this.getBrowsePage(
+      `/v1/browse/untranslated${browseQueryString({
+        language: query.language ?? undefined,
+        cursor: query.cursor ?? undefined,
+      })}`,
+      parseBrowseUntranslatedPage,
+    );
+  }
+
   getKnowledge(): Promise<UserKnowledge> {
     return Promise.resolve({ entries: [] });
+  }
+
+  private async getBrowsePage<T>(
+    path: string,
+    parse: (value: unknown) => T | null,
+  ): Promise<ReadResult<T>> {
+    try {
+      const body = await this.getJson(path);
+      const parsed = parse(body);
+      if (!parsed) {
+        return { ok: false, error: 'unavailable' };
+      }
+      return { ok: true, value: parsed };
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
   }
 
   private async getModeratorPage<T>(

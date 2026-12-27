@@ -82,6 +82,7 @@ export type RegionDraft = {
   box: NormalizedBox;
   original: string;
   flags: ModerationFlag[];
+  post?: PostMeta;
 };
 
 /** A translation added to an existing region. */

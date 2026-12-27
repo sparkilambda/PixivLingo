@@ -24,6 +24,10 @@ import {
   isSetDisplayNameRequest,
   isSetRequestRequest,
   isSubmitRequest,
+  isBrowseRecentRequest,
+  isBrowseRequestedRequest,
+  isBrowseTranslatedRequest,
+  isBrowseUntranslatedRequest,
 } from './guards';
 import type { AuthResponse, ProviderResponse } from './protocol';
 
@@ -38,6 +42,10 @@ const EXTENSION_PAGE_MESSAGE_TYPES = new Set([
   'listReports',
   'resolveReport',
   'listModerationLog',
+  'browseTranslated',
+  'browseRequested',
+  'browseRecent',
+  'browseUntranslated',
 ]);
 
 export function isExtensionPageOnlyMessage(message: unknown): boolean {
@@ -183,7 +191,40 @@ export async function handleMessage(
   }
 
   if (isSetRequestRequest(message)) {
-    return provider.setRequest(message.illustId, message.language);
+    return provider.setRequest(
+      message.illustId,
+      message.language,
+      message.post,
+    );
+  }
+
+  if (isBrowseTranslatedRequest(message)) {
+    return provider.browseTranslated({
+      language: message.language,
+      q: message.q,
+      cursor: message.cursor,
+    });
+  }
+
+  if (isBrowseRequestedRequest(message)) {
+    return provider.browseRequested({
+      language: message.language,
+      cursor: message.cursor,
+    });
+  }
+
+  if (isBrowseRecentRequest(message)) {
+    return provider.browseRecent({
+      language: message.language,
+      cursor: message.cursor,
+    });
+  }
+
+  if (isBrowseUntranslatedRequest(message)) {
+    return provider.browseUntranslated({
+      language: message.language,
+      cursor: message.cursor,
+    });
   }
 
   return undefined;

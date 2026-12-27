@@ -1,7 +1,7 @@
 # Step 33: Browse page
 
 - Branch: `step/33-browse-page`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

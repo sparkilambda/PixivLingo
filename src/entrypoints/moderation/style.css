@@ -45,31 +45,87 @@ body {
 }
 
 .moderation-row {
-  margin: 0 0 var(--pl-space-2);
+  margin: 0 0 var(--pl-space-3);
   padding: var(--pl-space-3);
   border: 1px solid var(--pl-color-border);
   border-radius: var(--pl-radius-md);
   background: var(--pl-color-surface-raised);
 }
 
-.moderation-row-head {
+.moderation-row-head,
+.moderation-card-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
+  justify-content: space-between;
   gap: var(--pl-space-2);
   margin-bottom: var(--pl-space-2);
 }
 
-.moderation-text,
-.moderation-note {
-  margin: 0 0 var(--pl-space-2);
+.moderation-card-head h2,
+.moderation-block h3 {
+  margin: 0;
+}
+
+.moderation-card-head h2 {
+  font: var(--pl-font-md);
+}
+
+.moderation-card-head .moderation-meta {
+  margin: 0;
+}
+
+.moderation-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--pl-space-1) var(--pl-space-3);
+  margin: 0 0 var(--pl-space-3);
+}
+
+.moderation-fact {
+  display: contents;
+}
+
+.moderation-facts dt {
+  color: var(--pl-color-text-muted);
+  font: var(--pl-font-sm);
+}
+
+.moderation-facts dd {
+  margin: 0;
+}
+
+.moderation-block {
+  margin: 0 0 var(--pl-space-3);
+}
+
+.moderation-block h3 {
+  margin-bottom: var(--pl-space-1);
+  color: var(--pl-color-text-muted);
+  font: var(--pl-font-sm);
+  font-weight: 600;
+}
+
+.moderation-text {
+  margin: 0;
   white-space: pre-wrap;
 }
 
-.moderation-text-diff {
+.moderation-block .moderation-text {
+  padding: var(--pl-space-2);
+  border: 1px solid var(--pl-color-border);
+  border-radius: var(--pl-radius-sm);
+  background: var(--pl-color-surface);
+}
+
+.moderation-block .moderation-meta {
+  margin: var(--pl-space-1) 0 0;
+}
+
+.moderation-text-grid {
   display: grid;
-  gap: var(--pl-space-2);
-  margin-bottom: var(--pl-space-2);
+  grid-template-columns: 1fr 1fr;
+  gap: var(--pl-space-3);
 }
 
 .moderation-links,
@@ -78,6 +134,12 @@ body {
   flex-wrap: wrap;
   gap: var(--pl-space-2);
   margin: var(--pl-space-2) 0 0;
+}
+
+@media (max-width: 36rem) {
+  .moderation-text-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .moderation-links a,

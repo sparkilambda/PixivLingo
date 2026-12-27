@@ -27,7 +27,7 @@ export function artworkHref(illustId: string): string {
 
 export function reasonLabel(reason: string): string {
   if (reason === 'wrong') {
-    return 'Wrong';
+    return 'Wrong translation';
   }
   if (reason === 'offensive') {
     return 'Offensive';

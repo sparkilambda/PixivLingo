@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { languageLabel } from '../../lib/languages';
 import { sendResolveReport } from '../../lib/messages';
 import type { Report, ReportAction, ReportErrorCode } from '../../lib/types';
@@ -24,6 +24,33 @@ function resolutionError(code: ReportErrorCode): string {
   return 'Could not update this report. Try again.';
 }
 
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="moderation-fact">
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+function TextBlock({
+  label,
+  text,
+  extra,
+}: {
+  label: string;
+  text: string;
+  extra?: ReactNode;
+}) {
+  return (
+    <section className="moderation-block">
+      <h3>{label}</h3>
+      <p className="moderation-text">{text}</p>
+      {extra}
+    </section>
+  );
+}
+
 function ReportRow({
   report,
   onResolved,
@@ -42,6 +69,8 @@ function ReportRow({
     report.suggestedText !== null &&
     report.suggestedText !== report.region.original;
   const boxChanged = report.suggestedBox !== null;
+  const title =
+    report.kind === 'translation' ? 'Translation report' : 'Region edit';
 
   const run = async (action: ReportAction) => {
     setBusy(true);
@@ -57,61 +86,77 @@ function ReportRow({
 
   return (
     <li className="moderation-row">
-      <div className="moderation-row-head">
-        <span>
-          {report.kind === 'translation' ? 'Translation' : 'Region edit'}
-        </span>
+      <header className="moderation-card-head">
+        <h2>{title}</h2>
+        {when ? <p className="moderation-meta">{when}</p> : null}
+      </header>
+      <dl className="moderation-facts">
         {report.reason ? (
-          <span className="pl-chip">{reasonLabel(report.reason)}</span>
+          <Fact label="Reason">
+            <span className="pl-chip">{reasonLabel(report.reason)}</span>
+          </Fact>
         ) : null}
-        {when ? <span className="moderation-meta">{when}</span> : null}
-      </div>
-      {report.note ? <p className="moderation-note">{report.note}</p> : null}
-      <p className="moderation-meta">
-        Reporter:{' '}
-        <a href={profileHref(report.reporter.id)}>{report.reporter.name}</a>
-      </p>
+        <Fact label="Reporter">
+          <a href={profileHref(report.reporter.id)}>{report.reporter.name}</a>
+        </Fact>
+        {author ? (
+          <Fact
+            label={
+              report.kind === 'translation' ? 'Translator' : 'Region author'
+            }
+          >
+            <a href={profileHref(author.id)}>{author.name}</a>
+          </Fact>
+        ) : null}
+        <Fact label="Artwork">
+          <a href={artworkHref(report.region.illustId)}>
+            Artwork {report.region.illustId}
+          </a>
+        </Fact>
+      </dl>
       {report.kind === 'translation' && report.candidate ? (
-        <div>
-          <p className="moderation-text">{report.candidate.text}</p>
-          <p className="moderation-meta">
-            <span className="pl-chip">
-              {languageLabel(report.candidate.language)}
-            </span>
-            {report.candidate.deleted ? ' Translation deleted.' : null}
-          </p>
+        <div className="moderation-text-grid">
+          <TextBlock label="Original" text={report.region.original} />
+          <TextBlock
+            label="Reported translation"
+            text={report.candidate.text}
+            extra={
+              <p className="moderation-meta">
+                <span className="pl-chip">
+                  {languageLabel(report.candidate.language)}
+                </span>
+                {report.candidate.deleted ? ' Translation deleted.' : null}
+              </p>
+            }
+          />
         </div>
       ) : null}
       {report.kind === 'region_edit' ? (
-        <div>
-          {textChanged ? (
-            <div className="moderation-text-diff">
-              <p className="moderation-text">{report.region.original}</p>
-              <p className="moderation-text">{report.suggestedText}</p>
-            </div>
-          ) : (
-            <p className="moderation-text">{report.region.original}</p>
-          )}
-        </div>
-      ) : (
-        <p className="moderation-text">{report.region.original}</p>
-      )}
-      <RegionPreview
-        illustId={report.region.illustId}
-        pageIndex={report.region.pageIndex}
-        current={report.region.box}
-        suggested={boxChanged ? report.suggestedBox : null}
-      />
-      {report.region.deleted ? (
-        <p className="moderation-meta">Region deleted.</p>
+        textChanged ? (
+          <div className="moderation-text-grid">
+            <TextBlock label="Current original" text={report.region.original} />
+            <TextBlock
+              label="Suggested original"
+              text={report.suggestedText ?? ''}
+            />
+          </div>
+        ) : (
+          <TextBlock label="Original" text={report.region.original} />
+        )
       ) : null}
-      <p className="moderation-links">
-        <a href={artworkHref(report.region.illustId)}>
-          Artwork {report.region.illustId}
-        </a>
-        {author ? <a href={profileHref(author.id)}>{author.name}</a> : null}
-        <a href={profileHref(report.reporter.id)}>Reporter profile</a>
-      </p>
+      <section className="moderation-block">
+        <h3>Region</h3>
+        <RegionPreview
+          illustId={report.region.illustId}
+          pageIndex={report.region.pageIndex}
+          current={report.region.box}
+          suggested={boxChanged ? report.suggestedBox : null}
+        />
+        {report.region.deleted ? (
+          <p className="moderation-meta">Region deleted.</p>
+        ) : null}
+      </section>
+      {report.note ? <TextBlock label="Note" text={report.note} /> : null}
       <div className="moderation-actions">
         <button
           type="button"

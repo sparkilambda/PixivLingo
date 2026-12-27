@@ -171,6 +171,15 @@ describe('Moderation App', () => {
 
     expect(await screen.findByText('Good evening')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Reports' })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: 'Translation report' }),
+    ).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Region edit' })).toBeTruthy();
+    expect(screen.getByText('Reason')).toBeTruthy();
+    expect(screen.getByText('Wrong translation')).toBeTruthy();
+    expect(screen.getByText('Reported translation')).toBeTruthy();
+    expect(screen.getByText('Current original')).toBeTruthy();
+    expect(screen.getByText('Suggested original')).toBeTruthy();
     expect(screen.getAllByText('こんにちは')).toHaveLength(2);
     expect(screen.getByText('こんばんは')).toBeTruthy();
     expect(screen.getAllByTestId('box-diff-frame')).toHaveLength(2);

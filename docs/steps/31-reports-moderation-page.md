@@ -39,7 +39,7 @@
 6. Open **Suggest edit** again, change nothing, and confirm **Send suggestion** stays disabled. Escape should restore the region.
 7. Sign in as the author of a translation. **Report** should be absent on your own candidate.
 8. Sign in as the moderator. The popup should show **Moderation**. **Report** and **Suggest edit** should be absent on the artwork.
-9. Click **Moderation**. A tab should open `moderation.html` with **Reports** and **Log**. The translation report should show the candidate text, language, author, reporter, artwork link, and the artwork page with the current region dashed. The region-edit report should show the current original next to the suggested text, and the same preview with a dashed current box and a solid suggested box when the box changed.
+9. Click **Moderation**. A tab should open `moderation.html` with **Reports** and **Log**. The translation report should be titled **Translation report**, with labeled Reason, Reporter, Translator, Artwork, Original, Reported translation, Region, and Note. The region-edit report should be titled **Region edit**, with Current original next to Suggested original when the text changed, and the same preview with a dashed current box and a solid suggested box when the box changed.
 10. **Dismiss** one report and **Mark as resolved** on another. **Delete translation** on a translation report should remove that candidate. **Apply edit** on a region-edit report should write the suggested text or box.
 11. Open the **Log** tab. The actions from the previous step should appear newest first, with actor, action, target, and time.
 12. Open `moderation.html` while signed out, or as a non-moderator. The page should ask you to sign in, or say you cannot view it.

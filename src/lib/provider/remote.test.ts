@@ -499,6 +499,11 @@ describe('RemoteProvider', () => {
       joinedAt: '2026-01-01T00:00:00.000Z',
       counts: { regions: 0, translations: 0 },
       restriction: null,
+      bio: null,
+      links: [],
+      visibility: 'private',
+      hideActivity: false,
+      activityHidden: false,
       activity: [],
     };
     const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
@@ -528,9 +533,15 @@ describe('RemoteProvider', () => {
       }),
     );
     await expect(signedOut.getProfile('user-1')).resolves.toEqual({
-      ok: false,
-      error: 'unauthorized',
+      ok: true,
+      value: profile,
     });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8787/v1/users/user-1/profile',
+      expect.objectContaining({
+        headers: {},
+      }),
+    );
 
     const forbidden = new RemoteProvider(
       'http://localhost:8787',
@@ -560,6 +571,56 @@ describe('RemoteProvider', () => {
     await expect(malformed.getProfile('user-1')).resolves.toEqual({
       ok: false,
       error: 'unavailable',
+    });
+
+    const hidden = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve(null),
+      () => Promise.resolve(jsonResponse({ error: 'profile_private' }, 403)),
+    );
+    await expect(hidden.getProfile('user-2')).resolves.toEqual({
+      ok: false,
+      error: 'private',
+    });
+  });
+
+  it('patches a profile and lists works with an optional token', async () => {
+    const profile = {
+      id: 'user-1',
+      username: 'reader',
+      displayName: null,
+      role: 'user',
+      joinedAt: '2026-01-01T00:00:00.000Z',
+      counts: { regions: 0, translations: 0 },
+      restriction: null,
+      bio: 'Hello',
+      links: [],
+      visibility: 'public',
+      hideActivity: false,
+      activityHidden: false,
+      activity: [],
+    };
+    const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      if (init?.method === 'PATCH') {
+        return Promise.resolve(jsonResponse(profile));
+      }
+      return Promise.resolve(jsonResponse({ entries: [], nextCursor: null }));
+    });
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      fetchImpl,
+      () => Promise.resolve('user-1'),
+    );
+
+    await expect(provider.updateProfile({ bio: 'Hello' })).resolves.toEqual({
+      ok: true,
+      value: profile,
+    });
+    await expect(provider.listProfileWorks('user-1')).resolves.toEqual({
+      ok: true,
+      value: { entries: [], nextCursor: null },
     });
   });
 

@@ -9,6 +9,11 @@ const profile = {
   joinedAt: '2026-01-01T00:00:00.000Z',
   counts: { regions: 1, translations: 1 },
   restriction: null,
+  bio: null,
+  links: [],
+  visibility: 'private' as const,
+  hideActivity: false,
+  activityHidden: false,
   activity: [
     {
       kind: 'translation',
@@ -36,5 +41,34 @@ describe('parseUserProfile', () => {
         activity: [{ kind: 'region', id: 'r1' }],
       }),
     ).toBeNull();
+    expect(parseUserProfile({ ...profile, visibility: 'friends' })).toBeNull();
+  });
+
+  it('accepts moderator lists', () => {
+    expect(
+      parseUserProfile({
+        ...profile,
+        moderation: {
+          deleted: [
+            {
+              kind: 'region',
+              id: 'r-del',
+              illustId: '111',
+              text: 'gone',
+              deletedAt: '2026-12-22T00:00:00.000Z',
+              deletedBy: 'Author',
+            },
+          ],
+          restrictions: [
+            {
+              action: 'timeout',
+              until: '2026-12-23T00:00:00.000Z',
+              createdAt: '2026-12-22T00:00:00.000Z',
+              moderator: { id: 'mod-1', name: 'mod' },
+            },
+          ],
+        },
+      })?.moderation?.deleted,
+    ).toHaveLength(1);
   });
 });

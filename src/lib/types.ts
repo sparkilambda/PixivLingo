@@ -160,6 +160,35 @@ export type ProfileActivity = {
   createdAt: string | null;
 };
 
+export const PROFILE_VISIBILITIES = ['private', 'public'] as const;
+export type ProfileVisibility = (typeof PROFILE_VISIBILITIES)[number];
+
+export type ProfileLink = {
+  url: string;
+  platform: string | null;
+};
+
+export type DeletedContribution = {
+  kind: ProfileActivityKind;
+  id: string;
+  illustId: string;
+  text: string;
+  deletedAt: string;
+  deletedBy: string;
+};
+
+export type RestrictionEvent = {
+  action: string;
+  until: string | null;
+  createdAt: string;
+  moderator: { id: string; name: string };
+};
+
+export type ProfileModeration = {
+  deleted: DeletedContribution[];
+  restrictions: RestrictionEvent[];
+};
+
 export type UserProfile = {
   id: string;
   username: string;
@@ -169,6 +198,24 @@ export type UserProfile = {
   counts: { regions: number; translations: number };
   restriction: { until: string } | null;
   activity: ProfileActivity[];
+  bio: string | null;
+  links: ProfileLink[];
+  visibility: ProfileVisibility;
+  hideActivity: boolean;
+  activityHidden: boolean;
+  moderation?: ProfileModeration;
+};
+
+export type ProfileWorksPage = {
+  entries: BrowseTranslatedEntry[];
+  nextCursor: string | null;
+};
+
+export type ProfileUpdate = {
+  bio?: string | null;
+  links?: string[];
+  visibility?: ProfileVisibility;
+  hideActivity?: boolean;
 };
 
 export const DISPLAY_NAME_ERROR_CODES = [
@@ -190,9 +237,27 @@ export type DisplayNameResult = {
 export const PROFILE_ERROR_CODES = [
   'unauthorized',
   'forbidden',
+  'private',
   'not_found',
   'unavailable',
 ] as const;
+
+export const PROFILE_UPDATE_ERROR_CODES = [
+  'unauthorized',
+  'forbidden',
+  'invalid',
+  'invalid_bio',
+  'invalid_link',
+  'duplicate_link',
+  'too_many_links',
+  'rate_limited',
+  'restricted',
+  'not_found',
+  'unavailable',
+] as const;
+
+export type ProfileUpdateErrorCode =
+  (typeof PROFILE_UPDATE_ERROR_CODES)[number];
 
 export type ProfileErrorCode = (typeof PROFILE_ERROR_CODES)[number];
 
@@ -291,6 +356,7 @@ export const MODERATION_ACTIONS = [
   'dismiss_report',
   'resolve_report',
   'apply_report',
+  'clear_profile',
 ] as const;
 export type ModerationActionName = (typeof MODERATION_ACTIONS)[number];
 

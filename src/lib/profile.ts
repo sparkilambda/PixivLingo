@@ -1,7 +1,12 @@
 import { isRecord, oneOf, parseRole } from './guards';
 import {
   PROFILE_ACTIVITY_KINDS,
+  PROFILE_VISIBILITIES,
+  type DeletedContribution,
   type ProfileActivity,
+  type ProfileLink,
+  type ProfileModeration,
+  type RestrictionEvent,
   type UserProfile,
 } from './types';
 
@@ -32,6 +37,87 @@ function parseActivity(value: unknown): ProfileActivity | null {
   };
 }
 
+function parseLink(value: unknown): ProfileLink | null {
+  if (!isRecord(value) || typeof value.url !== 'string') {
+    return null;
+  }
+  if (value.platform !== null && typeof value.platform !== 'string') {
+    return null;
+  }
+  return { url: value.url, platform: value.platform };
+}
+
+function parseDeleted(value: unknown): DeletedContribution | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  if (
+    !oneOf(PROFILE_ACTIVITY_KINDS, value.kind) ||
+    typeof value.id !== 'string' ||
+    typeof value.illustId !== 'string' ||
+    typeof value.text !== 'string' ||
+    typeof value.deletedAt !== 'string' ||
+    typeof value.deletedBy !== 'string'
+  ) {
+    return null;
+  }
+  return {
+    kind: value.kind,
+    id: value.id,
+    illustId: value.illustId,
+    text: value.text,
+    deletedAt: value.deletedAt,
+    deletedBy: value.deletedBy,
+  };
+}
+
+function parseRestrictionEvent(value: unknown): RestrictionEvent | null {
+  if (!isRecord(value) || !isRecord(value.moderator)) {
+    return null;
+  }
+  if (
+    typeof value.action !== 'string' ||
+    (value.until !== null && typeof value.until !== 'string') ||
+    typeof value.createdAt !== 'string' ||
+    typeof value.moderator.id !== 'string' ||
+    typeof value.moderator.name !== 'string'
+  ) {
+    return null;
+  }
+  return {
+    action: value.action,
+    until: value.until,
+    createdAt: value.createdAt,
+    moderator: { id: value.moderator.id, name: value.moderator.name },
+  };
+}
+
+function parseModeration(value: unknown): ProfileModeration | null {
+  if (!isRecord(value) || !Array.isArray(value.deleted)) {
+    return null;
+  }
+  if (!Array.isArray(value.restrictions)) {
+    return null;
+  }
+  const deleted: DeletedContribution[] = [];
+  for (const entry of value.deleted) {
+    const parsed = parseDeleted(entry);
+    if (!parsed) {
+      return null;
+    }
+    deleted.push(parsed);
+  }
+  const restrictions: RestrictionEvent[] = [];
+  for (const entry of value.restrictions) {
+    const parsed = parseRestrictionEvent(entry);
+    if (!parsed) {
+      return null;
+    }
+    restrictions.push(parsed);
+  }
+  return { deleted, restrictions };
+}
+
 export function parseUserProfile(value: unknown): UserProfile | null {
   if (!isRecord(value) || !isRecord(value.counts)) {
     return null;
@@ -43,7 +129,12 @@ export function parseUserProfile(value: unknown): UserProfile | null {
     (value.joinedAt !== null && typeof value.joinedAt !== 'string') ||
     typeof value.counts.regions !== 'number' ||
     typeof value.counts.translations !== 'number' ||
-    !Array.isArray(value.activity)
+    !Array.isArray(value.activity) ||
+    (value.bio !== null && typeof value.bio !== 'string') ||
+    !Array.isArray(value.links) ||
+    !oneOf(PROFILE_VISIBILITIES, value.visibility) ||
+    typeof value.hideActivity !== 'boolean' ||
+    typeof value.activityHidden !== 'boolean'
   ) {
     return null;
   }
@@ -68,6 +159,24 @@ export function parseUserProfile(value: unknown): UserProfile | null {
     activity.push(parsed);
   }
 
+  const links: ProfileLink[] = [];
+  for (const entry of value.links) {
+    const parsed = parseLink(entry);
+    if (!parsed) {
+      return null;
+    }
+    links.push(parsed);
+  }
+
+  let moderation: ProfileModeration | undefined;
+  if (value.moderation !== undefined) {
+    const parsed = parseModeration(value.moderation);
+    if (!parsed) {
+      return null;
+    }
+    moderation = parsed;
+  }
+
   return {
     id: value.id,
     username: value.username,
@@ -80,5 +189,11 @@ export function parseUserProfile(value: unknown): UserProfile | null {
     },
     restriction,
     activity,
+    bio: value.bio,
+    links,
+    visibility: value.visibility,
+    hideActivity: value.hideActivity,
+    activityHidden: value.activityHidden,
+    ...(moderation ? { moderation } : {}),
   };
 }

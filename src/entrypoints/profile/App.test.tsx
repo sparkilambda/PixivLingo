@@ -13,6 +13,11 @@ const ownProfile: UserProfile = {
   joinedAt: '2026-01-01T00:00:00.000Z',
   counts: { regions: 1, translations: 2 },
   restriction: null,
+  bio: null,
+  links: [],
+  visibility: 'private',
+  hideActivity: false,
+  activityHidden: false,
   activity: [
     {
       kind: 'translation',
@@ -58,6 +63,11 @@ describe('Profile App', () => {
           joinedAt: null,
           counts: { regions: 1, translations: 0 },
           restriction: null,
+          bio: null,
+          links: [],
+          visibility: 'private',
+          hideActivity: false,
+          activityHidden: false,
           activity: [],
         },
       }),

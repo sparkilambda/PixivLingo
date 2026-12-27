@@ -22,6 +22,8 @@ import type {
   DisplayNameErrorCode,
   ModerationErrorCode,
   ProfileErrorCode,
+  ProfileUpdate,
+  ProfileUpdateErrorCode,
   RegionChanges,
   ReportAction,
   ReportDraft,
@@ -34,13 +36,16 @@ import type {
   TranslationPreview,
   UserKnowledge,
 } from '../types';
-import { REPORT_ERROR_CODES } from '../types';
+import { PROFILE_UPDATE_ERROR_CODES, REPORT_ERROR_CODES } from '../types';
 import type {
   CreateReportResponse,
   DisplayNameResponse,
   ModerationLogResponse,
   ModerationResponse,
   ProfileResponse,
+  ProfileUpdateResponse,
+  ProfileWorksResponse,
+  ClearProfileResponse,
   RateResponse,
   ReadResult,
   ReportPageResponse,
@@ -114,15 +119,53 @@ function isCandidate(value: unknown): value is TranslationCandidate {
   );
 }
 
-function profileErrorFromStatus(status: number): ProfileErrorCode {
+function profileErrorFromStatus(
+  status: number,
+  payload: unknown,
+): ProfileErrorCode {
   if (status === 401) {
     return 'unauthorized';
   }
   if (status === 403) {
+    if (isRecord(payload) && payload.error === 'profile_private') {
+      return 'private';
+    }
     return 'forbidden';
   }
   if (status === 404) {
     return 'not_found';
+  }
+  return 'unavailable';
+}
+
+function profileUpdateErrorFromStatus(
+  status: number,
+  payload: unknown,
+): ProfileUpdateErrorCode {
+  if (status === 401) {
+    return 'unauthorized';
+  }
+  if (status === 403) {
+    if (isRecord(payload) && payload.error === 'restricted') {
+      return 'restricted';
+    }
+    return 'forbidden';
+  }
+  if (status === 404) {
+    return 'not_found';
+  }
+  if (status === 429) {
+    return 'rate_limited';
+  }
+  if (
+    status === 400 &&
+    isRecord(payload) &&
+    typeof payload.error === 'string'
+  ) {
+    if (oneOf(PROFILE_UPDATE_ERROR_CODES, payload.error)) {
+      return payload.error;
+    }
+    return 'invalid';
   }
   return 'unavailable';
 }
@@ -471,7 +514,46 @@ export class RemoteProvider implements TranslationProvider {
 
   async getProfile(userId: string): Promise<ProfileResponse> {
     const token = await this.getToken();
-    if (!token) {
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    let response: Response;
+    try {
+      response = await this.fetchImpl(
+        `${this.baseUrl}/v1/users/${encodeURIComponent(userId)}/profile`,
+        { headers },
+      );
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
+
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        error: profileErrorFromStatus(response.status, payload),
+      };
+    }
+
+    const profile = parseUserProfile(payload);
+    if (!profile) {
+      return { ok: false, error: 'unavailable' };
+    }
+    return { ok: true, value: profile };
+  }
+
+  async updateProfile(changes: ProfileUpdate): Promise<ProfileUpdateResponse> {
+    const token = await this.getToken();
+    const userId = await this.getUserId();
+    if (!token || !userId) {
       return { ok: false, error: 'unauthorized' };
     }
 
@@ -480,22 +562,42 @@ export class RemoteProvider implements TranslationProvider {
       response = await this.fetchImpl(
         `${this.baseUrl}/v1/users/${encodeURIComponent(userId)}/profile`,
         {
-          headers: { Authorization: `Bearer ${token}` },
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(changes),
         },
       );
     } catch {
       return { ok: false, error: 'unavailable' };
     }
 
-    if (!response.ok) {
-      return { ok: false, error: profileErrorFromStatus(response.status) };
-    }
-
     let payload: unknown;
     try {
       payload = await response.json();
     } catch {
-      return { ok: false, error: 'unavailable' };
+      payload = null;
+    }
+
+    if (!response.ok) {
+      const mapped = profileUpdateErrorFromStatus(response.status, payload);
+      if (
+        mapped === 'restricted' &&
+        isRecord(payload) &&
+        typeof payload.until === 'string'
+      ) {
+        return { ok: false, error: mapped, until: payload.until };
+      }
+      if (
+        (mapped === 'invalid_link' || mapped === 'duplicate_link') &&
+        isRecord(payload) &&
+        typeof payload.index === 'number'
+      ) {
+        return { ok: false, error: mapped, index: payload.index };
+      }
+      return { ok: false, error: mapped };
     }
 
     const profile = parseUserProfile(payload);
@@ -503,6 +605,58 @@ export class RemoteProvider implements TranslationProvider {
       return { ok: false, error: 'unavailable' };
     }
     return { ok: true, value: profile };
+  }
+
+  async listProfileWorks(
+    userId: string,
+    cursor?: string | null,
+  ): Promise<ProfileWorksResponse> {
+    const token = await this.getToken();
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+    const query =
+      cursor && cursor.length > 0
+        ? `?cursor=${encodeURIComponent(cursor)}`
+        : '';
+
+    let response: Response;
+    try {
+      response = await this.fetchImpl(
+        `${this.baseUrl}/v1/users/${encodeURIComponent(userId)}/works${query}`,
+        { headers },
+      );
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
+
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        error: profileErrorFromStatus(response.status, payload),
+      };
+    }
+
+    const page = parseBrowseTranslatedPage(payload);
+    if (!page) {
+      return { ok: false, error: 'unavailable' };
+    }
+    return { ok: true, value: page };
+  }
+
+  async clearProfile(userId: string): Promise<ClearProfileResponse> {
+    return this.moderate(
+      `/v1/users/${encodeURIComponent(userId)}/about`,
+      'DELETE',
+    );
   }
 
   async setDisplayName(name: string | null): Promise<DisplayNameResponse> {

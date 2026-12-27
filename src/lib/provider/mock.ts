@@ -9,24 +9,30 @@ import { isLanguageCode, type LanguageCode } from '../languages';
 import { parsePostMeta, type PostMeta } from '../posts';
 import { rankCandidates, wilsonLowerBound } from '../ranking';
 import { parseDisplayNameInput } from '../display-name';
+import { parseBio } from '../bio';
+import { normalizeProfileLinks } from '../profile-links';
 import {
   getMockDisplayName,
+  getMockProfile,
   getMockReports,
   getMockPosts,
   getMockRequests,
   getMockSubmissions,
   getVotes,
   setMockDisplayName,
+  setMockProfile,
   setMockPosts,
   setMockReports,
   setMockRequests,
   setMockSubmissions,
   setVotes,
   type MockPosts,
+  type MockProfile,
   type MockReport,
   type MockRequests,
   type MockSubmissions,
   type Votes,
+  DEFAULT_MOCK_PROFILE,
 } from '../storage';
 import { MOCK_AUTHOR_ID } from '../permissions';
 import type {
@@ -39,6 +45,7 @@ import type {
   BrowseTranslationEntry,
   BrowseUntranslatedPage,
   ProfileActivity,
+  ProfileUpdate,
   RegionChanges,
   ReportAction,
   ReportDraft,
@@ -64,6 +71,9 @@ import type {
   ModerationLogResponse,
   ModerationResponse,
   ProfileResponse,
+  ProfileUpdateResponse,
+  ProfileWorksResponse,
+  ClearProfileResponse,
   RateResponse,
   ReadResult,
   ReportPageResponse,
@@ -256,6 +266,42 @@ export function createStoragePostStore(): PostStore {
   };
 }
 
+export type ProfileStore = {
+  load(): Promise<MockProfile>;
+  save(value: MockProfile): Promise<void>;
+};
+
+export function createMemoryProfileStore(
+  initial: MockProfile = DEFAULT_MOCK_PROFILE,
+): ProfileStore {
+  let current: MockProfile = {
+    ...initial,
+    links: initial.links.map((link) => ({ ...link })),
+  };
+  return {
+    load() {
+      return Promise.resolve({
+        ...current,
+        links: current.links.map((link) => ({ ...link })),
+      });
+    },
+    save(value) {
+      current = {
+        ...value,
+        links: value.links.map((link) => ({ ...link })),
+      };
+      return Promise.resolve();
+    },
+  };
+}
+
+export function createStorageProfileStore(): ProfileStore {
+  return {
+    load: getMockProfile,
+    save: setMockProfile,
+  };
+}
+
 const FIXTURE_AT = '2026-12-20T00:00:00.000Z';
 const LOCAL_AT = '2026-12-26T00:00:00.000Z';
 
@@ -354,6 +400,7 @@ export class MockProvider implements TranslationProvider {
   private readonly reports: ReportStore;
   private readonly requests: RequestStore;
   private readonly postMeta: PostStore;
+  private readonly profile: ProfileStore;
 
   constructor(
     posts: readonly FixturePost[] | undefined = fixturePosts,
@@ -363,6 +410,7 @@ export class MockProvider implements TranslationProvider {
     reports: ReportStore = createMemoryReportStore(),
     requests: RequestStore = createMemoryRequestStore(),
     postMeta: PostStore = createMemoryPostStore(),
+    profile: ProfileStore = createMemoryProfileStore(),
   ) {
     this.posts = new Map(
       (posts ?? fixturePosts).map((post) => [
@@ -380,6 +428,7 @@ export class MockProvider implements TranslationProvider {
     this.reports = reports;
     this.requests = requests;
     this.postMeta = postMeta;
+    this.profile = profile;
   }
 
   private async publicName(
@@ -685,7 +734,7 @@ export class MockProvider implements TranslationProvider {
 
   async getProfile(userId: string): Promise<ProfileResponse> {
     if (userId !== MOCK_AUTHOR_ID) {
-      return { ok: false, error: 'not_found' };
+      return { ok: false, error: 'private' };
     }
 
     const stored = await this.store.load();
@@ -726,6 +775,7 @@ export class MockProvider implements TranslationProvider {
       });
     }
 
+    const settings = await this.profile.load();
     return {
       ok: true,
       value: {
@@ -740,8 +790,119 @@ export class MockProvider implements TranslationProvider {
         },
         restriction: null,
         activity: activity.reverse().slice(0, PROFILE_ACTIVITY_LIMIT),
+        bio: settings.bio,
+        links: settings.links,
+        visibility: settings.visibility,
+        hideActivity: settings.hideActivity,
+        activityHidden: false,
       },
     };
+  }
+
+  async updateProfile(changes: ProfileUpdate): Promise<ProfileUpdateResponse> {
+    const current = await this.profile.load();
+    const next: MockProfile = {
+      ...current,
+      links: current.links.map((link) => ({ ...link })),
+    };
+
+    if (changes.bio !== undefined) {
+      const parsed = parseBio(changes.bio === null ? '' : changes.bio);
+      if (!parsed.ok) {
+        return { ok: false, error: 'invalid_bio' };
+      }
+      next.bio = parsed.bio;
+    }
+    if (changes.links !== undefined) {
+      const parsed = normalizeProfileLinks(changes.links);
+      if (!parsed.ok) {
+        return {
+          ok: false,
+          error: parsed.error,
+          ...(parsed.index !== undefined ? { index: parsed.index } : {}),
+        };
+      }
+      next.links = parsed.links.map((link) => ({
+        url: link.url,
+        platform: link.platform,
+      }));
+    }
+    if (changes.visibility !== undefined) {
+      if (changes.visibility !== 'private' && changes.visibility !== 'public') {
+        return { ok: false, error: 'invalid' };
+      }
+      next.visibility = changes.visibility;
+    }
+    if (changes.hideActivity !== undefined) {
+      if (typeof changes.hideActivity !== 'boolean') {
+        return { ok: false, error: 'invalid' };
+      }
+      next.hideActivity = changes.hideActivity;
+    }
+
+    await this.profile.save(next);
+    return this.getProfile(MOCK_AUTHOR_ID).then((result) => {
+      if (!result.ok) {
+        return { ok: false, error: 'unavailable' };
+      }
+      return result;
+    });
+  }
+
+  async listProfileWorks(
+    userId: string,
+    cursor?: string | null,
+  ): Promise<ProfileWorksResponse> {
+    if (userId !== MOCK_AUTHOR_ID) {
+      return { ok: false, error: 'private' };
+    }
+    const stored = await this.store.load();
+    const posts = await this.postMeta.load();
+    const byIllust = new Map<string, BrowseTranslatedEntry>();
+    const regionById = new Map<string, TextRegion>();
+    for (const post of this.posts.values()) {
+      for (const region of post.regions) {
+        regionById.set(region.id, region);
+      }
+    }
+    for (const region of stored.regions) {
+      regionById.set(region.id, region);
+    }
+    for (const candidate of stored.candidates) {
+      const region = regionById.get(candidate.regionId);
+      if (!region) {
+        continue;
+      }
+      const existing = byIllust.get(region.illustId);
+      const language = isLanguageCode(candidate.language)
+        ? candidate.language
+        : null;
+      if (!existing) {
+        byIllust.set(region.illustId, {
+          illustId: region.illustId,
+          post:
+            posts[region.illustId] ??
+            this.posts.get(region.illustId)?.post ??
+            null,
+          languages: language ? [language] : [],
+          lastTranslatedAt: LOCAL_AT,
+        });
+        continue;
+      }
+      if (language && !existing.languages.includes(language)) {
+        existing.languages.push(language);
+      }
+    }
+    const items = [...byIllust.values()];
+    return {
+      ok: true,
+      value: pageAfterCursor(items, cursor, (item) => item.illustId),
+    };
+  }
+
+  clearProfile(userId: string): Promise<ClearProfileResponse> {
+    void userId;
+    return Promise.resolve({ ok: false, error: 'unsupported' });
   }
 
   async setDisplayName(name: string | null): Promise<DisplayNameResponse> {

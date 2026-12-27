@@ -15,6 +15,7 @@ async function loadMockProvider(): Promise<TranslationProvider> {
     createStorageReportStore,
     createStorageRequestStore,
     createStoragePostStore,
+    createStorageProfileStore,
   } = await import('./mock');
   return new MockProvider(
     undefined,
@@ -24,6 +25,7 @@ async function loadMockProvider(): Promise<TranslationProvider> {
     createStorageReportStore(),
     createStorageRequestStore(),
     createStoragePostStore(),
+    createStorageProfileStore(),
   );
 }
 

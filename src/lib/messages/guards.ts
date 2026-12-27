@@ -8,8 +8,10 @@ import { isLanguageCode } from '../languages';
 import { parsePostMeta } from '../posts';
 import {
   MODERATION_FLAGS,
+  PROFILE_VISIBILITIES,
   RESTRICTION_KINDS,
   type ModerationFlag,
+  type ProfileUpdate,
   REPORT_ACTIONS,
   type RegionChanges,
   type ReportDraft,
@@ -27,8 +29,10 @@ import type {
   DeleteRegionRequest,
   EditRegionRequest,
   CreateReportRequest,
+  ClearProfileRequest,
   GetProfileRequest,
   GetRegionsRequest,
+  ListProfileWorksRequest,
   GetRequestsRequest,
   GetTranslatedIllustsRequest,
   GetTranslationsRequest,
@@ -40,6 +44,7 @@ import type {
   RestrictUserRequest,
   SetDisplayNameRequest,
   SetRequestRequest,
+  UpdateProfileRequest,
   SubmitRequest,
   BrowseRecentRequest,
   BrowseRequestedRequest,
@@ -277,6 +282,71 @@ export function isGetProfileRequest(
   }
 
   return message.type === 'getProfile' && typeof message.userId === 'string';
+}
+
+function isProfileUpdate(value: unknown): value is ProfileUpdate {
+  if (!isRecord(value)) {
+    return false;
+  }
+  if (
+    value.bio !== undefined &&
+    value.bio !== null &&
+    typeof value.bio !== 'string'
+  ) {
+    return false;
+  }
+  if (value.links !== undefined) {
+    if (
+      !Array.isArray(value.links) ||
+      !value.links.every((entry) => typeof entry === 'string')
+    ) {
+      return false;
+    }
+  }
+  if (
+    value.visibility !== undefined &&
+    !oneOf(PROFILE_VISIBILITIES, value.visibility)
+  ) {
+    return false;
+  }
+  if (
+    value.hideActivity !== undefined &&
+    typeof value.hideActivity !== 'boolean'
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export function isUpdateProfileRequest(
+  message: unknown,
+): message is UpdateProfileRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+  return message.type === 'updateProfile' && isProfileUpdate(message.changes);
+}
+
+export function isListProfileWorksRequest(
+  message: unknown,
+): message is ListProfileWorksRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+  return (
+    message.type === 'listProfileWorks' &&
+    typeof message.userId === 'string' &&
+    isOptionalCursor(message.cursor)
+  );
+}
+
+export function isClearProfileRequest(
+  message: unknown,
+): message is ClearProfileRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+  return message.type === 'clearProfile' && typeof message.userId === 'string';
 }
 
 function isReportDraft(value: unknown): value is ReportDraft {

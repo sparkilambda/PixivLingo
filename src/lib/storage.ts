@@ -36,6 +36,8 @@ export type MockSubmissions = {
   candidates: TranslationCandidate[];
 };
 
+export type MockRequests = Record<string, LanguageCode>;
+
 export type MockReport = {
   id: string;
   kind: 'translation' | 'region_edit';
@@ -60,6 +62,7 @@ export const KEYS = {
   mockSubmissions: 'local:mockSubmissions',
   mockDisplayName: 'local:mockDisplayName',
   mockReports: 'local:mockReports',
+  mockRequests: 'local:mockRequests',
 } as const;
 
 export const DEFAULT_MODE: Mode = 'translation';
@@ -75,6 +78,7 @@ export const DEFAULT_MOCK_SUBMISSIONS: MockSubmissions = {
 };
 export const DEFAULT_MOCK_DISPLAY_NAME: string | null = null;
 export const DEFAULT_MOCK_REPORTS: MockReport[] = [];
+export const DEFAULT_MOCK_REQUESTS: MockRequests = {};
 
 export function parseMode(value: unknown): Mode {
   return oneOfMode(value) ? value : DEFAULT_MODE;
@@ -332,6 +336,13 @@ export const mockReportsItem = storage.defineItem<MockReport[]>(
   },
 );
 
+export const mockRequestsItem = storage.defineItem<MockRequests>(
+  KEYS.mockRequests,
+  {
+    fallback: DEFAULT_MOCK_REQUESTS,
+  },
+);
+
 export async function getMode(): Promise<Mode> {
   return parseMode(await modeItem.getValue());
 }
@@ -449,4 +460,26 @@ export async function getMockReports(): Promise<MockReport[]> {
 
 export async function setMockReports(value: MockReport[]): Promise<void> {
   await mockReportsItem.setValue(parseMockReports(value));
+}
+
+export function parseMockRequests(value: unknown): MockRequests {
+  if (!isRecord(value)) {
+    return {};
+  }
+  const requests: MockRequests = {};
+  for (const [illustId, language] of Object.entries(value)) {
+    if (illustId.length === 0 || !isLanguageCode(language)) {
+      continue;
+    }
+    requests[illustId] = language;
+  }
+  return requests;
+}
+
+export async function getMockRequests(): Promise<MockRequests> {
+  return parseMockRequests(await mockRequestsItem.getValue());
+}
+
+export async function setMockRequests(value: MockRequests): Promise<void> {
+  await mockRequestsItem.setValue(parseMockRequests(value));
 }

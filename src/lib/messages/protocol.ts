@@ -7,9 +7,12 @@ import type {
   ProfileResponse,
   RateResponse,
   ReportPageResponse,
+  RequestResponse,
+  RequestsResponse,
   ResolveReportResponse,
   SubmitResponse,
 } from '../provider/types';
+import type { LanguageCode } from '../languages';
 import type { PublicSession, VoteValue } from '../storage';
 import type {
   RegionChanges,
@@ -99,6 +102,17 @@ export type ListModerationLogRequest = {
   cursor?: string | null;
 };
 
+export type GetRequestsRequest = {
+  type: 'getRequests';
+  illustId: string;
+};
+
+export type SetRequestRequest = {
+  type: 'setRequest';
+  illustId: string;
+  language: LanguageCode | null;
+};
+
 export type OpenProfileRequest = {
   type: 'openProfile';
   userId: string;
@@ -139,7 +153,9 @@ export type ProviderRequest =
   | CreateReportRequest
   | ListReportsRequest
   | ResolveReportRequest
-  | ListModerationLogRequest;
+  | ListModerationLogRequest
+  | GetRequestsRequest
+  | SetRequestRequest;
 
 export type AuthRequest =
   | AuthSignInRequest
@@ -168,6 +184,8 @@ export type ProviderResponse =
   | ReportPageResponse
   | ResolveReportResponse
   | ModerationLogResponse
+  | RequestsResponse
+  | RequestResponse
   | undefined;
 
 export type AuthResponse =
@@ -185,6 +203,8 @@ export type {
   ProfileResponse,
   RateResponse,
   ReportPageResponse,
+  RequestResponse,
+  RequestsResponse,
   ResolveReportResponse,
   SubmitResponse,
 };

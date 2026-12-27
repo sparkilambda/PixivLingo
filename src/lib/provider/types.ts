@@ -11,6 +11,7 @@ import type {
   ReportErrorCode,
   ReportPage,
   ReportResult,
+  RequestErrorCode,
   RestrictionKind,
   Result,
   SubmitErrorCode,
@@ -19,6 +20,7 @@ import type {
   TextRegion,
   TranslationCandidate,
   TranslationDraft,
+  TranslationRequests,
   UserKnowledge,
   UserProfile,
   ModerationLogPage,
@@ -51,6 +53,10 @@ export type ResolveReportResponse =
   { ok: true } | { ok: false; error: ReportErrorCode };
 
 export type ModerationLogResponse = Result<ModerationLogPage, ReportErrorCode>;
+
+export type RequestsResponse = ReadResult<TranslationRequests>;
+
+export type RequestResponse = Result<TranslationRequests, RequestErrorCode>;
 
 /**
  * Source of regions, translations, ratings, and knowledge.
@@ -87,5 +93,10 @@ export interface TranslationProvider {
     action: ReportAction,
   ): Promise<ResolveReportResponse>;
   listModerationLog(cursor?: string | null): Promise<ModerationLogResponse>;
+  getRequests(illustId: string): Promise<RequestsResponse>;
+  setRequest(
+    illustId: string,
+    language: LanguageCode | null,
+  ): Promise<RequestResponse>;
   getKnowledge(): Promise<UserKnowledge>;
 }

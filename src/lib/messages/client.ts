@@ -9,6 +9,7 @@ import {
   PROFILE_ERROR_CODES,
   RATE_ERROR_CODES,
   REPORT_ERROR_CODES,
+  REQUEST_ERROR_CODES,
   SUBMIT_ERROR_CODES,
   type DisplayNameErrorCode,
   type ModerationErrorCode,
@@ -18,6 +19,7 @@ import {
   type ReportAction,
   type ReportDraft,
   type ReportErrorCode,
+  type RequestErrorCode,
   type RestrictionKind,
   type SubmitErrorCode,
   type TextRegion,
@@ -26,6 +28,7 @@ import {
   type TranslationPreview,
 } from '../types';
 import { parseUserProfile } from '../profile';
+import { parseTranslationRequests } from '../requests';
 import { parseModerationLogPage, parseReportPage } from '../reports';
 import type {
   AuthGetSessionRequest,
@@ -40,6 +43,7 @@ import type {
   DisplayNameResponse,
   GetProfileRequest,
   GetRegionsRequest,
+  GetRequestsRequest,
   GetTranslationsRequest,
   ListModerationLogRequest,
   ListReportsRequest,
@@ -48,9 +52,12 @@ import type {
   OpenProfileRequest,
   ProfileResponse,
   ReportPageResponse,
+  RequestResponse,
+  RequestsResponse,
   ResolveReportRequest,
   ResolveReportResponse,
   SetDisplayNameRequest,
+  SetRequestRequest,
   RateRequest,
   RateResponse,
   RegionsResponse,
@@ -612,6 +619,71 @@ export async function requestModerationLog(
       cursor,
     } satisfies ListModerationLogRequest);
     return parseModerationLogResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+function isRequestErrorCode(value: unknown): value is RequestErrorCode {
+  return oneOf(REQUEST_ERROR_CODES, value);
+}
+
+function parseRequestsResponse(value: unknown): RequestsResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return { ok: false, error: 'unavailable' };
+  }
+  const parsed = parseTranslationRequests(value.value);
+  if (!parsed) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: parsed };
+}
+
+function parseRequestResponse(value: unknown): RequestResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return {
+      ok: false,
+      error: isRequestErrorCode(value.error) ? value.error : 'unavailable',
+    };
+  }
+  const parsed = parseTranslationRequests(value.value);
+  if (!parsed) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: parsed };
+}
+
+export async function requestRequests(
+  illustId: string,
+): Promise<RequestsResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'getRequests',
+      illustId,
+    } satisfies GetRequestsRequest);
+    return parseRequestsResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function sendSetRequest(
+  illustId: string,
+  language: LanguageCode | null,
+): Promise<RequestResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'setRequest',
+      illustId,
+      language,
+    } satisfies SetRequestRequest);
+    return parseRequestResponse(response);
   } catch {
     return { ok: false, error: 'unavailable' };
   }

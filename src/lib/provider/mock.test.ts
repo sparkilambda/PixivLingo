@@ -609,6 +609,26 @@ describe('MockProvider', () => {
     });
   });
 
+  it('toggles a mock request and moves the count between languages', async () => {
+    const mock = new MockProvider();
+    await expect(mock.getRequests('111')).resolves.toEqual({
+      ok: true,
+      value: { counts: { en: 3, es: 1 }, mine: null },
+    });
+    await expect(mock.setRequest('111', 'en')).resolves.toEqual({
+      ok: true,
+      value: { counts: { en: 4, es: 1 }, mine: 'en' },
+    });
+    await expect(mock.setRequest('111', 'es')).resolves.toEqual({
+      ok: true,
+      value: { counts: { en: 3, es: 2 }, mine: 'es' },
+    });
+    await expect(mock.setRequest('111', null)).resolves.toEqual({
+      ok: true,
+      value: { counts: { en: 3, es: 1 }, mine: null },
+    });
+  });
+
   it('stores a mock region-edit suggestion', async () => {
     const mock = new MockProvider();
     const created = await mock.createReport({

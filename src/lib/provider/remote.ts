@@ -2,6 +2,7 @@ import { apiFetch } from '../api';
 import { isRecord, oneOf, parseNormalizedBox } from '../guards';
 import type { LanguageCode } from '../languages';
 import { parseUserProfile } from '../profile';
+import { parseTranslationRequests } from '../requests';
 import { parseModerationLogPage, parseReportPage } from '../reports';
 import { getSession } from '../storage';
 import type {
@@ -30,6 +31,8 @@ import type {
   RateResponse,
   ReadResult,
   ReportPageResponse,
+  RequestResponse,
+  RequestsResponse,
   ResolveReportResponse,
   SubmitResponse,
   TranslationProvider,
@@ -634,6 +637,71 @@ export class RemoteProvider implements TranslationProvider {
       cursor,
       parseModerationLogPage,
     );
+  }
+
+  async getRequests(illustId: string): Promise<RequestsResponse> {
+    try {
+      const body = await this.getJson(
+        `/v1/illusts/${encodeURIComponent(illustId)}/request`,
+      );
+      const parsed = parseTranslationRequests(body);
+      if (!parsed) {
+        return { ok: false, error: 'unavailable' };
+      }
+      return { ok: true, value: parsed };
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
+  }
+
+  async setRequest(
+    illustId: string,
+    language: LanguageCode | null,
+  ): Promise<RequestResponse> {
+    const token = await this.getToken();
+    if (!token) {
+      return { ok: false, error: 'unauthorized' };
+    }
+
+    const path = `/v1/illusts/${encodeURIComponent(illustId)}/request`;
+    let response: Response;
+    try {
+      response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+        method: language === null ? 'DELETE' : 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(language === null ? {} : { 'Content-Type': 'application/json' }),
+        },
+        body: language === null ? undefined : JSON.stringify({ language }),
+      });
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
+
+    if (response.status === 401) {
+      return { ok: false, error: 'unauthorized' };
+    }
+    if (response.status === 400) {
+      return { ok: false, error: 'invalid_language' };
+    }
+    if (response.status === 429) {
+      return { ok: false, error: 'rate_limited' };
+    }
+    if (!response.ok) {
+      return { ok: false, error: 'unavailable' };
+    }
+
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
+    const parsed = parseTranslationRequests(payload);
+    if (!parsed) {
+      return { ok: false, error: 'unavailable' };
+    }
+    return { ok: true, value: parsed };
   }
 
   getKnowledge(): Promise<UserKnowledge> {

@@ -14,6 +14,7 @@ import {
   isEditRegionRequest,
   isGetProfileRequest,
   isGetRegionsRequest,
+  isGetRequestsRequest,
   isGetTranslationsRequest,
   isListModerationLogRequest,
   isListReportsRequest,
@@ -21,6 +22,7 @@ import {
   isResolveReportRequest,
   isRestrictUserRequest,
   isSetDisplayNameRequest,
+  isSetRequestRequest,
   isSubmitRequest,
 } from './guards';
 import type { AuthResponse, ProviderResponse } from './protocol';
@@ -174,6 +176,14 @@ export async function handleMessage(
 
   if (isListModerationLogRequest(message)) {
     return provider.listModerationLog(message.cursor);
+  }
+
+  if (isGetRequestsRequest(message)) {
+    return provider.getRequests(message.illustId);
+  }
+
+  if (isSetRequestRequest(message)) {
+    return provider.setRequest(message.illustId, message.language);
   }
 
   return undefined;

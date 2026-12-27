@@ -1,4 +1,5 @@
 import { wilsonLowerBound } from '../lib/ranking.ts';
+import type { LanguageCode } from '../lib/languages.ts';
 import type { TextRegion, TranslationCandidate } from '../lib/types.ts';
 
 /** Present in mock bundles so a production scan can prove fixtures were dropped. */
@@ -11,6 +12,8 @@ export type FixturePost = {
   marker: typeof FIXTURE_MARKER;
   regions: TextRegion[];
   candidates: TranslationCandidate[];
+  /** Base request counts per language, before the local mock user. */
+  requestCounts?: Partial<Record<LanguageCode, number>>;
 };
 
 function candidate(
@@ -41,6 +44,7 @@ const post111: FixturePost = {
   illustId: '111',
   pageCount: 1,
   marker: FIXTURE_MARKER,
+  requestCounts: { en: 3, es: 1 },
   regions: [
     {
       id: '111-r1',

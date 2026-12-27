@@ -19,7 +19,8 @@ export type ModerationAction =
   | 'edit_region'
   | 'dismiss_report'
   | 'resolve_report'
-  | 'apply_report';
+  | 'apply_report'
+  | 'clear_profile';
 
 export type ModerationTarget = 'region' | 'candidate' | 'user' | 'report';
 

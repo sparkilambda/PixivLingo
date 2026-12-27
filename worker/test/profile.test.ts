@@ -425,3 +425,198 @@ describe('profile update API', () => {
     expect(await readJson(response)).toEqual({ error: 'rate_limited' });
   });
 });
+
+describe('profile works and moderation', () => {
+  beforeEach(async () => {
+    await seed();
+    await workerEnv.DB.prepare(
+      `INSERT INTO posts (illust_id, title, artist_name, artist_id, r18, updated_at)
+       VALUES ('333', 'Three pages', 'Artist B', '12', 0, '2026-12-20T00:00:00.000Z')`,
+    ).run();
+  });
+
+  it('lists translated works for a visible profile', async () => {
+    await workerEnv.DB.prepare(
+      `UPDATE users SET profile_visibility = 'public' WHERE id = 'user-author'`,
+    ).run();
+
+    const response = await fetchWorker('/v1/users/user-author/works');
+    const body = readRecord(await readJson(response));
+    const entries = readRecordList(body.entries);
+
+    expect(response.status).toBe(200);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.illustId).toBe('333');
+    expect(entries[0]?.post).toEqual({
+      title: 'Three pages',
+      artistName: 'Artist B',
+      artistId: '12',
+      r18: false,
+    });
+  });
+
+  it('omits works when a public profile hides activity', async () => {
+    await workerEnv.DB.prepare(
+      `UPDATE users
+       SET profile_visibility = 'public', hide_activity = 1
+       WHERE id = 'user-author'`,
+    ).run();
+
+    const visitor = await fetchWorker('/v1/users/user-author/works');
+    expect(visitor.status).toBe(200);
+    expect(await readJson(visitor)).toEqual({ entries: [], nextCursor: null });
+
+    const owner = await fetchWorker('/v1/users/user-author/works', {
+      headers: { Authorization: `Bearer ${AUTHOR_TOKEN}` },
+    });
+    const body = readRecord(await readJson(owner));
+    expect(readRecordList(body.entries)).toHaveLength(1);
+  });
+
+  it('paginates translated works', async () => {
+    const statements = [];
+    for (let index = 0; index < 21; index += 1) {
+      const illustId = String(1000 + index);
+      statements.push(
+        workerEnv.DB.prepare(
+          `INSERT INTO regions
+            (id, illust_id, page_index, x, y, width, height, original, created_at, author_id)
+           VALUES (?, ?, 0, 0.1, 0.1, 0.2, 0.1, 'text', ?, 'user-author')`,
+        ).bind(
+          `work-r-${index}`,
+          illustId,
+          `2026-12-23T00:${String(index).padStart(2, '0')}:00.000Z`,
+        ),
+        workerEnv.DB.prepare(
+          `INSERT INTO candidates
+            (id, region_id, language, text, author_id, created_at)
+           VALUES (?, ?, 'en', 'Text', 'user-author', ?)`,
+        ).bind(
+          `work-c-${index}`,
+          `work-r-${index}`,
+          `2026-12-23T00:${String(index).padStart(2, '0')}:00.000Z`,
+        ),
+      );
+    }
+    await workerEnv.DB.batch(statements);
+
+    const first = readRecord(
+      await readJson(
+        await fetchWorker('/v1/users/user-author/works', {
+          headers: { Authorization: `Bearer ${AUTHOR_TOKEN}` },
+        }),
+      ),
+    );
+    expect(readRecordList(first.entries)).toHaveLength(20);
+    expect(typeof first.nextCursor).toBe('string');
+
+    const second = readRecord(
+      await readJson(
+        await fetchWorker(
+          `/v1/users/user-author/works?cursor=${encodeURIComponent(String(first.nextCursor))}`,
+          { headers: { Authorization: `Bearer ${AUTHOR_TOKEN}` } },
+        ),
+      ),
+    );
+    expect(readRecordList(second.entries).length).toBeGreaterThan(0);
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it('includes deleted contributions and restriction history for a moderator', async () => {
+    await workerEnv.DB.prepare(
+      `INSERT INTO moderation_actions
+        (id, actor_id, action, target_type, target_id, until, created_at)
+       VALUES ('act-timeout', 'user-mod', 'timeout', 'user', 'user-author', '2026-12-23T00:00:00.000Z', '2026-12-22T00:00:00.000Z')`,
+    ).run();
+
+    const moderator = readRecord(
+      await readJson(await getProfile('user-author', MOD_TOKEN)),
+    );
+    const moderation = readRecord(moderator.moderation);
+    const deleted = readRecordList(moderation.deleted);
+    const restrictions = readRecordList(moderation.restrictions);
+
+    expect(deleted.map((item) => item.id).sort()).toEqual([
+      '333-c-deleted',
+      '333-r-deleted',
+    ]);
+    expect(deleted.every((item) => item.deletedBy === 'user_mod')).toBe(true);
+    expect(restrictions).toEqual([
+      {
+        action: 'timeout',
+        until: '2026-12-23T00:00:00.000Z',
+        createdAt: '2026-12-22T00:00:00.000Z',
+        moderator: { id: 'user-mod', name: 'user_mod' },
+      },
+    ]);
+
+    const owner = readRecord(
+      await readJson(await getProfile('user-author', AUTHOR_TOKEN)),
+    );
+    expect(owner).not.toHaveProperty('moderation');
+  });
+
+  it('clears another user bio and links and writes clear_profile', async () => {
+    expect(
+      (
+        await patchProfile(
+          'user-author',
+          {
+            bio: 'Hello',
+            links: ['https://example.com'],
+          },
+          AUTHOR_TOKEN,
+        )
+      ).status,
+    ).toBe(200);
+
+    const cleared = await fetchWorker('/v1/users/user-author/about', {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${MOD_TOKEN}` },
+    });
+    expect(cleared.status).toBe(200);
+
+    const profile = readRecord(
+      await readJson(await getProfile('user-author', AUTHOR_TOKEN)),
+    );
+    expect(profile.bio).toBeNull();
+    expect(profile.links).toEqual([]);
+
+    const action = await workerEnv.DB.prepare(
+      `SELECT action, target_type, target_id FROM moderation_actions
+       WHERE action = 'clear_profile'`,
+    ).first<{ action: string; target_type: string; target_id: string }>();
+    expect(action).toEqual({
+      action: 'clear_profile',
+      target_type: 'user',
+      target_id: 'user-author',
+    });
+  });
+
+  it('blocks a moderator from clearing their own profile or another moderator', async () => {
+    const self = await fetchWorker('/v1/users/user-mod/about', {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${MOD_TOKEN}` },
+    });
+    expect(self.status).toBe(403);
+
+    await workerEnv.DB.prepare(
+      `UPDATE users SET role = 'moderator' WHERE id = 'user-other'`,
+    ).run();
+    const other = await fetchWorker('/v1/users/user-other/about', {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${MOD_TOKEN}` },
+    });
+    expect(other.status).toBe(403);
+    expect(await readJson(other)).toEqual({ error: 'cannot_restrict' });
+  });
+
+  it('forbids a non-moderator from clearing a profile', async () => {
+    const response = await fetchWorker('/v1/users/user-author/about', {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${OTHER_TOKEN}` },
+    });
+    expect(response.status).toBe(403);
+    expect(await readJson(response)).toEqual({ error: 'forbidden' });
+  });
+});

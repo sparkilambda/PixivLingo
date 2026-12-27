@@ -5,7 +5,6 @@ import {
   canDeleteCandidate,
   canDeleteRegion,
   canEditRegion,
-  canModerate,
   canReportCandidate,
   canSuggestRegionEdit,
   type Viewer,
@@ -180,7 +179,7 @@ function CandidateCard({
     Boolean(onDeleteCandidate) && canDeleteCandidate(candidate, viewer);
   const showReport =
     Boolean(onReportCandidate) && canReportCandidate(candidate, viewer);
-  const showProfile = Boolean(onOpenProfile) && canModerate(viewer);
+  const showProfile = Boolean(onOpenProfile);
 
   return (
     <div

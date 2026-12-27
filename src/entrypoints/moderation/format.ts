@@ -69,5 +69,8 @@ export function actionLabel(action: string): string {
   if (action === 'apply_report') {
     return 'Apply report';
   }
+  if (action === 'clear_profile') {
+    return 'Clear bio and links';
+  }
   return action;
 }

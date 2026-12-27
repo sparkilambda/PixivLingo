@@ -5,24 +5,39 @@ import { languageLabel } from '../../lib/languages';
 import {
   requestAuthSession,
   requestProfile,
+  requestProfileWorks,
   sendRestrictUser,
 } from '../../lib/messages';
+import { profileLinkLabel } from '../../lib/profile-links';
 import type { PublicSession } from '../../lib/storage';
 import type {
+  BrowseTranslatedEntry,
   ProfileActivity,
   RestrictionKind,
   UserProfile,
 } from '../../lib/types';
+import { PostCard } from '../browse/PostCard';
 import { DisplayNameForm } from './DisplayNameForm';
+import { ModeratorSections } from './ModeratorSections';
+import { ProfileEditForm } from './ProfileEditForm';
 
 type PageState =
   | { kind: 'loading' }
-  | { kind: 'signed-out' }
   | { kind: 'missing-user' }
+  | { kind: 'private' }
   | { kind: 'forbidden' }
   | { kind: 'not-found' }
   | { kind: 'unavailable' }
   | { kind: 'ready'; profile: UserProfile; session: PublicSession | null };
+
+type WorksState =
+  | { kind: 'idle' }
+  | { kind: 'unavailable' }
+  | {
+      kind: 'ready';
+      entries: BrowseTranslatedEntry[];
+      nextCursor: string | null;
+    };
 
 function userIdFromSearch(search: string): string | null {
   const value = new URLSearchParams(search).get('user');
@@ -69,16 +84,12 @@ async function loadProfile(source: ProviderSource): Promise<PageState> {
   }
 
   const session = source === 'mock' ? null : await requestAuthSession();
-  if (source === 'remote' && !session) {
-    return { kind: 'signed-out' };
-  }
-
   const result = await requestProfile(userId);
   if (!result.ok) {
-    if (result.error === 'unauthorized') {
-      return { kind: 'signed-out' };
+    if (result.error === 'private') {
+      return { kind: 'private' };
     }
-    if (result.error === 'forbidden') {
+    if (result.error === 'forbidden' || result.error === 'unauthorized') {
       return { kind: 'forbidden' };
     }
     if (result.error === 'not_found') {
@@ -88,6 +99,28 @@ async function loadProfile(source: ProviderSource): Promise<PageState> {
   }
 
   return { kind: 'ready', profile: result.value, session };
+}
+
+async function loadWorks(page: PageState): Promise<WorksState> {
+  if (page.kind !== 'ready' || page.profile.activityHidden) {
+    return { kind: 'idle' };
+  }
+  const result = await requestProfileWorks(page.profile.id);
+  if (!result.ok) {
+    return { kind: 'unavailable' };
+  }
+  return {
+    kind: 'ready',
+    entries: result.value.entries,
+    nextCursor: result.value.nextCursor,
+  };
+}
+
+async function loadPage(
+  source: ProviderSource,
+): Promise<{ page: PageState; works: WorksState }> {
+  const page = await loadProfile(source);
+  return { page, works: await loadWorks(page) };
 }
 
 function isOwnProfile(
@@ -139,14 +172,23 @@ export default function App({
   source?: ProviderSource;
 }) {
   const [state, setState] = useState<PageState>({ kind: 'loading' });
+  const [works, setWorks] = useState<WorksState>({ kind: 'idle' });
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const reload = async () => {
+    const next = await loadPage(source);
+    setState(next.page);
+    setWorks(next.works);
+    return next.page;
+  };
+
   useEffect(() => {
     let cancelled = false;
-    void loadProfile(source).then((next) => {
+    void loadPage(source).then((next) => {
       if (!cancelled) {
-        setState(next);
+        setState(next.page);
+        setWorks(next.works);
       }
     });
     return () => {
@@ -166,7 +208,25 @@ export default function App({
       setActionError(moderationErrorMessage(response.error));
       return;
     }
-    setState(await loadProfile(source));
+    await reload();
+  };
+
+  const loadMoreWorks = async () => {
+    if (state.kind !== 'ready' || works.kind !== 'ready' || !works.nextCursor) {
+      return;
+    }
+    const result = await requestProfileWorks(
+      state.profile.id,
+      works.nextCursor,
+    );
+    if (!result.ok) {
+      return;
+    }
+    setWorks({
+      kind: 'ready',
+      entries: [...works.entries, ...result.value.entries],
+      nextCursor: result.value.nextCursor,
+    });
   };
 
   if (state.kind === 'loading') {
@@ -178,20 +238,20 @@ export default function App({
     );
   }
 
-  if (state.kind === 'signed-out') {
-    return (
-      <main className="profile-page">
-        <h1>Profile</h1>
-        <p>Sign in from the PixivLingo popup to view this profile.</p>
-      </main>
-    );
-  }
-
   if (state.kind === 'missing-user') {
     return (
       <main className="profile-page">
         <h1>Profile</h1>
         <p>This profile link is missing a user.</p>
+      </main>
+    );
+  }
+
+  if (state.kind === 'private') {
+    return (
+      <main className="profile-page">
+        <h1>Profile</h1>
+        <p>This profile is private.</p>
       </main>
     );
   }
@@ -229,7 +289,7 @@ export default function App({
       ? 'Local mock account'
       : `Joined ${formatWhen(profile.joinedAt) ?? profile.joinedAt}`;
   const showModeration = canModerateProfile(source, session, profile);
-  const showDisplayNameForm = isOwnProfile(source, session, profile);
+  const ownProfile = isOwnProfile(source, session, profile);
   const heading = profile.displayName ?? profile.username;
 
   return (
@@ -237,14 +297,41 @@ export default function App({
       <h1>{heading}</h1>
       <p className="profile-meta">@{profile.username}</p>
       <p className="profile-meta">{joined}</p>
-      {showDisplayNameForm ? (
+      {ownProfile ? (
         <DisplayNameForm
           displayName={profile.displayName}
           onSaved={async () => {
-            setState(await loadProfile(source));
+            await reload();
           }}
         />
       ) : null}
+      {ownProfile ? (
+        <ProfileEditForm
+          profile={profile}
+          onSaved={async () => {
+            await reload();
+          }}
+        />
+      ) : null}
+      {ownProfile ? null : profile.bio ? (
+        <p className="profile-bio">{profile.bio}</p>
+      ) : null}
+      {ownProfile || profile.links.length === 0 ? null : (
+        <ul className="profile-links">
+          {profile.links.map((link) => (
+            <li key={link.url}>
+              <a
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer nofollow ugc"
+              >
+                {profileLinkLabel(link)}
+              </a>
+              <span className="profile-meta"> {link.url}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="profile-counts">
         <p>
           {profile.counts.regions}{' '}
@@ -316,15 +403,65 @@ export default function App({
           ) : null}
         </div>
       ) : null}
-      <h2>Recent activity</h2>
-      {profile.activity.length === 0 ? (
-        <p className="profile-meta">No recent activity.</p>
+      {profile.moderation ? (
+        <ModeratorSections
+          userId={profile.id}
+          moderation={profile.moderation}
+          canClear={showModeration}
+          onCleared={async () => {
+            await reload();
+          }}
+        />
+      ) : null}
+      {profile.activityHidden ? (
+        <p className="profile-meta">
+          Activity and translated works are hidden.
+        </p>
       ) : (
-        <ul className="profile-activity">
-          {profile.activity.map((item) => (
-            <ActivityItem key={`${item.kind}-${item.id}`} item={item} />
-          ))}
-        </ul>
+        <>
+          <h2>Recent activity</h2>
+          {profile.activity.length === 0 ? (
+            <p className="profile-meta">No recent activity.</p>
+          ) : (
+            <ul className="profile-activity">
+              {profile.activity.map((item) => (
+                <ActivityItem key={`${item.kind}-${item.id}`} item={item} />
+              ))}
+            </ul>
+          )}
+          <h2>Translated works</h2>
+          {works.kind === 'idle' ? <p>Loading…</p> : null}
+          {works.kind === 'unavailable' ? (
+            <p>Could not load translated works. Try again.</p>
+          ) : null}
+          {works.kind === 'ready' && works.entries.length === 0 ? (
+            <p className="profile-meta">No translated works.</p>
+          ) : null}
+          {works.kind === 'ready' && works.entries.length > 0 ? (
+            <ul className="browse-list">
+              {works.entries.map((entry) => (
+                <PostCard
+                  key={entry.illustId}
+                  illustId={entry.illustId}
+                  post={entry.post}
+                >
+                  <p className="browse-meta">{entry.languages.join(', ')}</p>
+                </PostCard>
+              ))}
+            </ul>
+          ) : null}
+          {works.kind === 'ready' && works.nextCursor ? (
+            <button
+              type="button"
+              className="pl-button"
+              onClick={() => {
+                void loadMoreWorks();
+              }}
+            >
+              Load more
+            </button>
+          ) : null}
+        </>
       )}
     </main>
   );

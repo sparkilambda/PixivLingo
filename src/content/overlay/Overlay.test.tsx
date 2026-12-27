@@ -1193,7 +1193,7 @@ describe('Overlay', () => {
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
   });
 
-  it('lets a moderator open a candidate author profile', () => {
+  it('lets a signed-out viewer open a candidate author profile', () => {
     const onOpenProfile = vi.fn();
     render(
       <Overlay
@@ -1202,17 +1202,35 @@ describe('Overlay', () => {
         languages={['en']}
         translations={{ '111-r1': [candidates[0]!] }}
         openRegionId="111-r1"
-        viewer={{ userId: 'mod-1', role: 'moderator', source: 'remote' }}
+        viewer={{ userId: null, role: 'user', source: 'remote' }}
         onClose={() => undefined}
         onVote={() => undefined}
         onOpenProfile={onOpenProfile}
-        onDeleteCandidate={() => undefined}
-        onDeleteRegion={() => undefined}
       />,
     );
 
-    expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Time out 1 day' })).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Open profile of author-a' }),
+    );
+    expect(onOpenProfile).toHaveBeenCalledWith('author-a');
+  });
+
+  it('lets a signed-in viewer open a candidate author profile', () => {
+    const onOpenProfile = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        translations={{ '111-r1': [candidates[0]!] }}
+        openRegionId="111-r1"
+        viewer={{ userId: 'user-2', role: 'user', source: 'remote' }}
+        onClose={() => undefined}
+        onVote={() => undefined}
+        onOpenProfile={onOpenProfile}
+      />,
+    );
+
     fireEvent.click(
       screen.getByRole('button', { name: 'Open profile of author-a' }),
     );

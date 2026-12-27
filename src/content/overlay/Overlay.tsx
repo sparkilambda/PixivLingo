@@ -433,6 +433,11 @@ export function Overlay({
       ) : null}
       {interactive && pages.length > 0 && onStartDraw && onCancelDraw ? (
         <div className="pixiv-lingo-page-actions" ref={requestButtonRef}>
+          <AddRegionButton
+            drawing={editorOpen}
+            onStart={onStartDraw}
+            onCancel={onCancelDraw}
+          />
           {!editorOpen && requestMessage && !requestFormOpen ? (
             <p className="pixiv-lingo-request-message" aria-live="polite">
               {requestMessage}
@@ -461,11 +466,6 @@ export function Overlay({
               onClick={onOpenRequest}
             />
           ) : null}
-          <AddRegionButton
-            drawing={editorOpen}
-            onStart={onStartDraw}
-            onCancel={onCancelDraw}
-          />
         </div>
       ) : null}
       {editorOpen && onEditorChange ? (

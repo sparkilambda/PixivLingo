@@ -471,7 +471,12 @@ describe('Overlay', () => {
       />,
     );
 
+    const addRegion = screen.getByRole('button', { name: 'Add region' });
     const button = screen.getByRole('button', { name: /Request translation/ });
+    expect(
+      addRegion.compareDocumentPosition(button) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(button.textContent).toContain('English');
     expect(button.textContent).toContain('3');
     fireEvent.click(button);

@@ -39,7 +39,7 @@ import {
   type TranslationPreview,
 } from '../types';
 import { parseUserProfile } from '../profile';
-import { parseTranslatedIllusts } from '../listing';
+import { parseTranslatedIllustList } from '../listing';
 import { parseTranslationRequests } from '../requests';
 import { parseModerationLogPage, parseReportPage } from '../reports';
 import type {
@@ -703,7 +703,7 @@ export async function requestTranslatedIllusts(
       type: 'getTranslatedIllusts',
       illustIds,
     } satisfies GetTranslatedIllustsRequest);
-    return parseBrowseResponse(response, parseTranslatedIllusts);
+    return parseBrowseResponse(response, parseTranslatedIllustList);
   } catch {
     return { ok: false, error: 'unavailable' };
   }

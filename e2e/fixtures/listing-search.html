@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Search fixture</title>
+    <style>
+      body {
+        margin: 16px;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+      }
+
+      #results {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+
+      .card {
+        width: 184px;
+      }
+
+      .thumb {
+        position: relative;
+        width: 184px;
+        height: 184px;
+        background: #eee;
+      }
+
+      .thumb img {
+        display: block;
+        width: 184px;
+        height: 184px;
+      }
+
+      /* Guess: Pixiv draws the R-18 badge at the top left of the thumbnail. */
+      .r18 {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        padding: 0 4px;
+        background: #ff4060;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Search results</h1>
+    <div id="results">
+      <article class="card" data-illust="111">
+        <a href="/en/artworks/111">
+          <div class="thumb">
+            <img
+              alt="Fixture morning"
+              src="https://i.pximg.net/c/250x250_80_a2/img-master/img/2024/01/15/12/34/56/111_p0_square1200.jpg"
+            />
+          </div>
+        </a>
+        <a href="/en/artworks/111">Fixture morning</a>
+      </article>
+      <article class="card" data-illust="333">
+        <a href="/en/artworks/333">
+          <div class="thumb">
+            <img
+              alt="Fixture three pages"
+              src="https://i.pximg.net/c/250x250_80_a2/img-master/img/2024/01/15/12/34/56/333_p0_square1200.jpg"
+            />
+            <div class="r18">R-18</div>
+          </div>
+        </a>
+        <a href="/en/artworks/333">Fixture three pages</a>
+      </article>
+      <article class="card" data-illust="222">
+        <a href="/en/artworks/222">
+          <div class="thumb">
+            <img
+              alt="Untranslated fixture"
+              src="https://i.pximg.net/c/250x250_80_a2/img-master/img/2024/01/15/12/34/56/222_p0_square1200.jpg"
+            />
+          </div>
+        </a>
+        <a href="/en/artworks/222">Untranslated fixture</a>
+      </article>
+    </div>
+    <button type="button" id="load-more">Load more</button>
+    <script>
+      document.getElementById('load-more')?.addEventListener('click', () => {
+        const results = document.getElementById('results');
+        if (!results || results.querySelector('[data-illust="1000"]')) {
+          return;
+        }
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.dataset.illust = '1000';
+        card.innerHTML = `
+          <a href="/en/artworks/1000">
+            <div class="thumb">
+              <img
+                alt="Fixture browse 1"
+                src="https://i.pximg.net/c/250x250_80_a2/img-master/img/2024/01/15/12/34/56/1000_p0_square1200.jpg"
+              />
+            </div>
+          </a>
+          <a href="/en/artworks/1000">Fixture browse 1</a>
+        `;
+        results.append(card);
+      });
+    </script>
+  </body>
+</html>

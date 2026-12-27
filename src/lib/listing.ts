@@ -21,23 +21,41 @@ function parseLanguages(value: unknown): LanguageCode[] | null {
   return languages;
 }
 
-/** Parse a Worker or message payload. Unknown language codes are dropped. */
-export function parseTranslatedIllusts(
+function parseTranslatedIllust(value: unknown): TranslatedIllust | null {
+  if (!isRecord(value) || typeof value.illustId !== 'string') {
+    return null;
+  }
+  const languages = parseLanguages(value.languages);
+  if (!languages) {
+    return null;
+  }
+  return { illustId: value.illustId, languages };
+}
+
+/** Parse the provider/message list. Unknown language codes are dropped. */
+export function parseTranslatedIllustList(
   value: unknown,
 ): TranslatedIllust[] | null {
-  if (!isRecord(value) || !Array.isArray(value.illusts)) {
+  if (!Array.isArray(value)) {
     return null;
   }
   const illusts: TranslatedIllust[] = [];
-  for (const entry of value.illusts) {
-    if (!isRecord(entry) || typeof entry.illustId !== 'string') {
+  for (const entry of value) {
+    const parsed = parseTranslatedIllust(entry);
+    if (!parsed) {
       return null;
     }
-    const languages = parseLanguages(entry.languages);
-    if (!languages) {
-      return null;
-    }
-    illusts.push({ illustId: entry.illustId, languages });
+    illusts.push(parsed);
   }
   return illusts;
+}
+
+/** Parse a Worker payload. Unknown language codes are dropped. */
+export function parseTranslatedIllusts(
+  value: unknown,
+): TranslatedIllust[] | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  return parseTranslatedIllustList(value.illusts);
 }

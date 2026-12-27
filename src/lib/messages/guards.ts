@@ -4,6 +4,7 @@ import {
   parseBoxInRange,
   parseNormalizedBox,
 } from '../guards';
+import { isLanguageCode } from '../languages';
 import {
   MODERATION_FLAGS,
   RESTRICTION_KINDS,
@@ -26,6 +27,7 @@ import type {
   CreateReportRequest,
   GetProfileRequest,
   GetRegionsRequest,
+  GetRequestsRequest,
   GetTranslationsRequest,
   ListModerationLogRequest,
   ListReportsRequest,
@@ -34,6 +36,7 @@ import type {
   ResolveReportRequest,
   RestrictUserRequest,
   SetDisplayNameRequest,
+  SetRequestRequest,
   SubmitRequest,
 } from './protocol';
 
@@ -313,6 +316,28 @@ export function isListModerationLogRequest(
   }
   return (
     message.type === 'listModerationLog' && isOptionalCursor(message.cursor)
+  );
+}
+
+export function isGetRequestsRequest(
+  message: unknown,
+): message is GetRequestsRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+  return message.type === 'getRequests' && typeof message.illustId === 'string';
+}
+
+export function isSetRequestRequest(
+  message: unknown,
+): message is SetRequestRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+  return (
+    message.type === 'setRequest' &&
+    typeof message.illustId === 'string' &&
+    (message.language === null || isLanguageCode(message.language))
   );
 }
 

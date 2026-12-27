@@ -763,4 +763,100 @@ describe('RemoteProvider', () => {
       provider.resolveReport('report-1', 'dismiss'),
     ).resolves.toEqual({ ok: true });
   });
+
+  it('reads request counts and drops unknown language codes', async () => {
+    const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      void init;
+      return Promise.resolve(
+        jsonResponse({
+          counts: { en: 3, ja: 9, xx: 1 },
+          mine: null,
+        }),
+      );
+    });
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve(null),
+      fetchImpl,
+    );
+
+    await expect(provider.getRequests('111')).resolves.toEqual({
+      ok: true,
+      value: { counts: { en: 3 }, mine: null },
+    });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8787/v1/illusts/111/request',
+      expect.objectContaining({}),
+    );
+  });
+
+  it('puts a request language and deletes to clear it', async () => {
+    const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      if (init?.method === 'DELETE') {
+        return Promise.resolve(jsonResponse({ counts: { en: 3 }, mine: null }));
+      }
+      return Promise.resolve(jsonResponse({ counts: { es: 2 }, mine: 'es' }));
+    });
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      fetchImpl,
+    );
+
+    await expect(provider.setRequest('111', 'es')).resolves.toEqual({
+      ok: true,
+      value: { counts: { es: 2 }, mine: 'es' },
+    });
+    await expect(provider.setRequest('111', null)).resolves.toEqual({
+      ok: true,
+      value: { counts: { en: 3 }, mine: null },
+    });
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:8787/v1/illusts/111/request',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ language: 'es' }),
+      }),
+    );
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      2,
+      'http://localhost:8787/v1/illusts/111/request',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
+
+  it('maps request write status codes', async () => {
+    const signedOut = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve(null),
+      () => Promise.resolve(jsonResponse({ counts: {}, mine: null })),
+    );
+    await expect(signedOut.setRequest('111', 'en')).resolves.toEqual({
+      ok: false,
+      error: 'unauthorized',
+    });
+
+    const limited = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'rate_limited' }, 429)),
+    );
+    await expect(limited.setRequest('111', 'en')).resolves.toEqual({
+      ok: false,
+      error: 'rate_limited',
+    });
+
+    const invalid = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'invalid_language' }, 400)),
+    );
+    await expect(invalid.setRequest('111', 'en')).resolves.toEqual({
+      ok: false,
+      error: 'invalid_language',
+    });
+  });
 });

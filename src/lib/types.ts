@@ -1,3 +1,5 @@
+import type { LanguageCode } from './languages';
+
 /** A box whose coordinates are fractions of the artwork image, each in 0..1. */
 export type NormalizedBox = {
   x: number;
@@ -332,6 +334,22 @@ export type ReportErrorCode = (typeof REPORT_ERROR_CODES)[number];
 export type ReportResult = {
   id: string;
 };
+
+export const REQUEST_RATE_LIMIT = 60;
+
+export type TranslationRequests = {
+  counts: Partial<Record<LanguageCode, number>>;
+  mine: LanguageCode | null;
+};
+
+export const REQUEST_ERROR_CODES = [
+  'unauthorized',
+  'invalid_language',
+  'rate_limited',
+  'unavailable',
+] as const;
+
+export type RequestErrorCode = (typeof REQUEST_ERROR_CODES)[number];
 
 export type Result<T, E extends string = string> =
   { ok: true; value: T } | { ok: false; error: E };

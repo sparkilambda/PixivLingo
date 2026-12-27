@@ -40,7 +40,7 @@ The beta release for a group of testers happens after step 38 is merged. Step 37
 | [29 CI deploys Worker and migrations](#29-ci-deploys-worker-and-migrations)     | `step/29-ci-deploy`               | Done    |
 | [30 Region owner edits](#30-region-owner-edits)                                 | `step/30-region-owner-edits`      | Done    |
 | [31 Reports and moderation page](#31-reports-and-moderation-page)               | `step/31-reports-moderation-page` | Done    |
-| [32 Translation requests](#32-translation-requests)                             | `step/32-translation-requests`    | Planned |
+| [32 Translation requests](#32-translation-requests)                             | `step/32-translation-requests`    | Done    |
 | [33 Browse page](#33-browse-page)                                               | `step/33-browse-page`             | Planned |
 | [34 Translated tag on Pixiv listings](#34-translated-tag-on-pixiv-listings)     | `step/34-listing-tags`            | Planned |
 | [35 Public profiles and privacy](#35-public-profiles-and-privacy)               | `step/35-public-profiles`         | Planned |
@@ -488,15 +488,15 @@ A signed-in user can flag a translation or suggest a region edit from the Transl
 
 ## 32 Translation requests
 
-A signed-in user can ask for an artwork to be translated. The count feeds the Browse page in step 33.
+A signed-in user can ask for an artwork to be translated into a chosen language. The count feeds the Browse page in step 33.
 
 **Acceptance**
 
-- A signed-in user can toggle a request for an artwork to be translated, once per user per artwork.
-- The panel or Add-region area shows the request count.
-- A migration adds the table. Worker routes and `TranslationProvider` methods cover the toggle and the count. Mock stores requests locally.
+- A signed-in user can request that an artwork be translated, once per user per artwork. The request names a catalogue language. Asking again in another language moves the request.
+- Clicking **Request translation** opens a language picker. The Add-region area shows the request count for the user's request language, or for the primary language when they have no request. After a request, the counter switches to the selected language.
+- A migration adds the table. Worker routes and `TranslationProvider` methods cover the request, the language, and the count. Mock stores requests locally.
 - A signed-out user is told to sign in from the popup.
-- Unit tests cover the toggle, a second toggle that clears the request, and the count.
+- Unit tests cover the request, a second action that clears the request, a language change that moves the count, and the count.
 - Disabled mode still does nothing.
 
 ## 33 Browse page

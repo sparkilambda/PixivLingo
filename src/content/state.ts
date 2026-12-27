@@ -1,10 +1,29 @@
 import { PROVIDER_SOURCE } from '../lib/build-flags';
 import { isOwnAuthor, type Viewer } from '../lib/permissions';
 import type { LanguageCode, Mode, VoteValue } from '../lib/storage';
-import type { Role, TextRegion, TranslationCandidate } from '../lib/types';
+import type {
+  Role,
+  TextRegion,
+  TranslationCandidate,
+  TranslationRequests,
+} from '../lib/types';
 import { IDLE_INTERACTION, type OverlayInteraction } from './interaction';
 import type { TrackedImage } from './tracker';
 import type { PanelMessage } from './overlay/TranslationPanel';
+
+export type RequestUiState = {
+  data: TranslationRequests | null;
+  formOpen: boolean;
+  pending: boolean;
+  message: string | null;
+};
+
+export const IDLE_REQUEST: RequestUiState = {
+  data: null,
+  formOpen: false,
+  pending: false,
+  message: null,
+};
 
 export type ContentState = {
   currentMode: Mode;
@@ -26,6 +45,8 @@ export type ContentState = {
   pageGeneration: number;
   regionsGeneration: number;
   translationsGeneration: number;
+  requestsGeneration: number;
+  request: RequestUiState;
 };
 
 export function createContentState(): ContentState {
@@ -49,6 +70,8 @@ export function createContentState(): ContentState {
     pageGeneration: 0,
     regionsGeneration: 0,
     translationsGeneration: 0,
+    requestsGeneration: 0,
+    request: IDLE_REQUEST,
   };
 }
 
@@ -128,5 +151,7 @@ export function resetPage(state: ContentState): ContentState {
     pageGeneration: state.pageGeneration + 1,
     regionsGeneration: state.regionsGeneration + 1,
     translationsGeneration: state.translationsGeneration + 1,
+    requestsGeneration: state.requestsGeneration + 1,
+    request: IDLE_REQUEST,
   };
 }

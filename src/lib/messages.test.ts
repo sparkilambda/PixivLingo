@@ -13,6 +13,7 @@ import {
   isEditRegionRequest,
   isGetProfileRequest,
   isGetRegionsRequest,
+  isGetRequestsRequest,
   isGetTranslationsRequest,
   isListModerationLogRequest,
   isListReportsRequest,
@@ -20,6 +21,7 @@ import {
   isRateRequest,
   isResolveReportRequest,
   isSetDisplayNameRequest,
+  isSetRequestRequest,
   isSubmitRequest,
 } from './messages';
 import { AuthClient } from './auth';
@@ -498,6 +500,8 @@ describe('handleMessage', () => {
       resolveReport: () => Promise.resolve({ ok: false, error: 'unavailable' }),
       listModerationLog: () =>
         Promise.resolve({ ok: false, error: 'unavailable' }),
+      getRequests: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      setRequest: () => Promise.resolve({ ok: false, error: 'unavailable' }),
       getKnowledge: () => Promise.resolve({ entries: [] }),
     };
 
@@ -647,5 +651,75 @@ describe('handleMessage', () => {
         activity: [],
       },
     });
+  });
+
+  it('stores a mock translation request through the provider', async () => {
+    const mock = new MockProvider();
+    expect(
+      await handleMessage(mock, { type: 'getRequests', illustId: '111' }),
+    ).toEqual({
+      ok: true,
+      value: { counts: { en: 3, es: 1 }, mine: null },
+    });
+    expect(
+      await handleMessage(mock, {
+        type: 'setRequest',
+        illustId: '111',
+        language: 'es',
+      }),
+    ).toEqual({
+      ok: true,
+      value: { counts: { en: 3, es: 2 }, mine: 'es' },
+    });
+    expect(
+      await handleMessage(mock, {
+        type: 'setRequest',
+        illustId: '111',
+        language: null,
+      }),
+    ).toEqual({
+      ok: true,
+      value: { counts: { en: 3, es: 1 }, mine: null },
+    });
+  });
+});
+
+describe('isGetRequestsRequest and isSetRequestRequest', () => {
+  it('accepts a getRequests message and a setRequest language or null', () => {
+    expect(isGetRequestsRequest({ type: 'getRequests', illustId: '111' })).toBe(
+      true,
+    );
+    expect(
+      isSetRequestRequest({
+        type: 'setRequest',
+        illustId: '111',
+        language: 'en',
+      }),
+    ).toBe(true);
+    expect(
+      isSetRequestRequest({
+        type: 'setRequest',
+        illustId: '111',
+        language: null,
+      }),
+    ).toBe(true);
+  });
+
+  it('rejects unknown languages and incomplete request messages', () => {
+    expect(isGetRequestsRequest({ type: 'getRequests' })).toBe(false);
+    expect(
+      isSetRequestRequest({
+        type: 'setRequest',
+        illustId: '111',
+        language: 'ja',
+      }),
+    ).toBe(false);
+    expect(
+      isSetRequestRequest({
+        type: 'setRequest',
+        illustId: '111',
+        language: 'xx',
+      }),
+    ).toBe(false);
   });
 });

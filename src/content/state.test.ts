@@ -24,6 +24,12 @@ describe('resetPage', () => {
     expect(next.regions).toEqual([]);
     expect(next.interaction).toEqual({ kind: 'idle' });
     expect(next.pageGeneration).toBe(state.pageGeneration + 1);
+    expect(next.request).toEqual({
+      data: null,
+      formOpen: false,
+      pending: false,
+      message: null,
+    });
   });
 });
 

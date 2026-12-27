@@ -14,9 +14,11 @@ import type { RegionChanges } from '../lib/types';
 import { deleteCandidate, deleteRegion, editRegion } from './actions/moderate';
 import { reportCandidate, suggestRegionEdit } from './actions/report';
 import { loadRegions, loadTranslations, type StateStore } from './actions/load';
+import { loadRequests, submitRequest } from './actions/request';
 import { submitDraft } from './actions/submit';
 import { applyVote } from './actions/vote';
 import { openRegionId } from './interaction';
+import { requestSignInMessage } from './messages';
 import { applyMode, MODE_ATTRIBUTE } from './mode';
 import { startPageSession, type PageSession } from './page-session';
 import {
@@ -24,6 +26,7 @@ import {
   omitKey,
   resetPage,
   resetTranslationUi,
+  viewerOf,
   withoutValue,
 } from './state';
 import { toOverlayProps, type OverlayHandlers } from './view-model';
@@ -104,6 +107,7 @@ export async function startController(
           draft: null,
         },
         submitError: null,
+        request: { ...state.request, formOpen: false, message: null },
       });
     },
     onEditorChange: (next) => {
@@ -235,6 +239,33 @@ export async function startController(
         void loadTranslations(store, state.currentIllustId, regionId);
       }
     },
+    onOpenRequest: () => {
+      const viewer = viewerOf(state);
+      if (viewer.source === 'remote' && viewer.userId === null) {
+        store.set({
+          ...state,
+          request: {
+            ...state.request,
+            formOpen: false,
+            message: requestSignInMessage(),
+          },
+        });
+        return;
+      }
+      store.set({
+        ...state,
+        request: { ...state.request, formOpen: true, message: null },
+      });
+    },
+    onCancelRequest: () => {
+      store.set({
+        ...state,
+        request: { ...state.request, formOpen: false, message: null },
+      });
+    },
+    onSubmitRequest: (language) => {
+      void submitRequest(store, language);
+    },
     onSendSuggestion: (original, note) => {
       const interaction = state.interaction;
       if (interaction.kind !== 'region-editor' || !interaction.draft) {
@@ -293,6 +324,7 @@ export async function startController(
             sessionRole: state.sessionRole,
           });
           void loadRegions(store, illustId);
+          void loadRequests(store, illustId);
         } else {
           store.set({ ...state, currentIllustId: illustId });
         }
@@ -364,11 +396,15 @@ export async function startController(
   });
   const unwatchSession = sessionItem.watch(() => {
     void getSession().then((next) => {
+      const current = store.get();
       store.set({
-        ...state,
+        ...current,
         sessionUserId: next?.userId ?? null,
         sessionRole: next?.role ?? 'user',
       });
+      if (current.currentIllustId && current.currentMode !== 'disabled') {
+        void loadRequests(store, current.currentIllustId);
+      }
     });
   });
   ctx.onInvalidated(() => {

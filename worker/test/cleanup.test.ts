@@ -7,6 +7,8 @@ const workerEnv = getWorkerEnv();
 describe('scheduled cleanup', () => {
   beforeEach(async () => {
     await workerEnv.DB.batch([
+      workerEnv.DB.prepare('DELETE FROM request_writes'),
+      workerEnv.DB.prepare('DELETE FROM translation_requests'),
       workerEnv.DB.prepare('DELETE FROM display_name_changes'),
       workerEnv.DB.prepare('DELETE FROM reports'),
       workerEnv.DB.prepare('DELETE FROM sessions'),
@@ -67,6 +69,25 @@ describe('scheduled cleanup', () => {
       `SELECT at FROM display_name_changes ORDER BY at`,
     ).all<{ at: string }>();
     expect(changes.results.map((row) => row.at)).toEqual([
+      '2026-12-21T23:30:00.000Z',
+    ]);
+  });
+
+  it('deletes request writes older than an hour', async () => {
+    await workerEnv.DB.batch([
+      workerEnv.DB.prepare(
+        `INSERT INTO request_writes (user_id, at) VALUES
+          ('user-clean', '2026-12-21T22:00:00.000Z'),
+          ('user-clean', '2026-12-21T23:30:00.000Z')`,
+      ),
+    ]);
+
+    await cleanupExpired(workerEnv, Date.parse('2026-12-22T00:00:00.000Z'));
+
+    const writes = await workerEnv.DB.prepare(
+      `SELECT at FROM request_writes ORDER BY at`,
+    ).all<{ at: string }>();
+    expect(writes.results.map((row) => row.at)).toEqual([
       '2026-12-21T23:30:00.000Z',
     ]);
   });

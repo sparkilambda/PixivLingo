@@ -27,6 +27,7 @@ export type DrawLayerProps = {
   pages: readonly PageBox[];
   lockedPageIndex?: number;
   box: { pageIndex: number; box: NormalizedBox } | null;
+  blockers?: readonly Rect[];
   onChange: (drawn: DrawnRegion) => void;
   onGestureChange: (active: boolean) => void;
   handleRoot?: HTMLElement | null;
@@ -108,10 +109,33 @@ function allowedPages(
   return pages.filter((page) => page.pageIndex === lockedPageIndex);
 }
 
+function overlaps(left: Rect, right: Rect): boolean {
+  return (
+    left.x < right.x + right.width &&
+    left.x + left.width > right.x &&
+    left.y < right.y + right.height &&
+    left.y + left.height > right.y
+  );
+}
+
+function captureBox(page: Rect, blockers: readonly Rect[]): Rect | null {
+  let box = { ...page };
+  for (const blocker of blockers) {
+    if (blocker.width < 1 || blocker.height < 1 || !overlaps(box, blocker)) {
+      continue;
+    }
+    if (blocker.y > box.y && blocker.y < box.y + box.height) {
+      box = { ...box, height: blocker.y - box.y };
+    }
+  }
+  return box.width >= 1 && box.height >= 1 ? box : null;
+}
+
 export function DrawLayer({
   pages,
   lockedPageIndex,
   box,
+  blockers = [],
   onChange,
   onGestureChange,
   handleRoot = null,
@@ -267,6 +291,24 @@ export function DrawLayer({
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
       >
+        {allowedPages(pages, lockedPageIndex).map((entry) => {
+          const capture = captureBox(entry.box, blockers);
+          if (!capture) {
+            return null;
+          }
+          return (
+            <div
+              key={entry.pageIndex}
+              className="pixiv-lingo-draw-page"
+              style={{
+                left: capture.x,
+                top: capture.y,
+                width: capture.width,
+                height: capture.height,
+              }}
+            />
+          );
+        })}
         {shown ? (
           <div
             className="pixiv-lingo-draw-preview"

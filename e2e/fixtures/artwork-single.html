@@ -3,16 +3,95 @@
   <head>
     <meta charset="UTF-8" />
     <title>Artwork 111</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 1600px;
+      }
+
+      img[alt='Artist avatar'] {
+        display: block;
+        width: 48px;
+        height: 48px;
+      }
+
+      #viewer {
+        width: 704px;
+        margin: 0 auto;
+      }
+
+      img[alt='Artwork page 0'] {
+        display: block;
+        width: 424px;
+        height: 560px;
+        margin: 0 auto;
+      }
+
+      #like-bar {
+        position: sticky;
+        bottom: 0;
+        display: flex;
+        flex-direction: row-reverse;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 13px;
+        height: 48px;
+        background: rgba(31, 31, 31, 0.92);
+        color: rgb(245, 245, 245);
+      }
+
+      #like-bar button {
+        height: 32px;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font:
+          700 14px/32px system-ui,
+          sans-serif;
+      }
+
+      #like {
+        width: 44px;
+      }
+
+      #like-bar .icon {
+        width: 32px;
+      }
+    </style>
   </head>
   <body>
     <img
       alt="Artist avatar"
       src="https://i.pximg.net/user-profile/img/2024/01/01/00/00/00/99_50.jpg"
     />
-    <img
-      alt="Artwork page 0"
-      src="https://i.pximg.net/img-master/img/2024/01/15/12/34/56/111_p0_master1200.jpg"
-    />
+    <div id="viewer">
+      <img
+        alt="Artwork page 0"
+        src="https://i.pximg.net/img-master/img/2024/01/15/12/34/56/111_p0_master1200.jpg"
+      />
+      <div id="like-bar">
+        <button
+          type="button"
+          id="more"
+          class="icon"
+          aria-label="More"
+          aria-haspopup="true"
+        ></button>
+        <button
+          type="button"
+          id="share"
+          class="icon"
+          aria-label="Share"
+        ></button>
+        <button
+          type="button"
+          id="bookmark"
+          class="icon"
+          aria-label="Bookmark"
+        ></button>
+        <button type="button" id="like">Like</button>
+      </div>
+    </div>
     <img
       alt="Related work"
       src="https://i.pximg.net/c/250x250_80_a2/img-master/img/2024/01/15/12/34/56/222_p0_square1200.jpg"

@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  artworkLikeButtonFor,
+  artworkLikeSlot,
+  artworkLikeTarget,
+  artworkViewerBox,
+  clearArtworkLikeCache,
   collectArtworkImages,
+  findArtworkLikeButton,
   parseArtworkImageUrl,
   parseArtworkUrl,
 } from './pixiv';
@@ -176,5 +182,820 @@ describe('collectArtworkImages', () => {
     expect(images[0]?.element).toBe(document.getElementById('reader-p0'));
     expect(images[1]?.element).toBe(document.getElementById('reader-p1'));
     expect(images[2]?.element).toBe(document.getElementById('reader-p2'));
+  });
+});
+
+describe('artworkViewerBox', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('uses the nearest ancestor wider than the artwork image', () => {
+    document.body.innerHTML = `
+      <div id="viewer">
+        <img id="page" src="${MASTER_P0}" />
+      </div>
+    `;
+    const viewer = document.getElementById('viewer');
+    const image = document.getElementById('page');
+    if (
+      !(viewer instanceof HTMLElement) ||
+      !(image instanceof HTMLImageElement)
+    ) {
+      throw new Error('fixture markup is missing');
+    }
+
+    viewer.getBoundingClientRect = () => ({
+      x: 100,
+      y: 40,
+      width: 700,
+      height: 500,
+      top: 40,
+      left: 100,
+      bottom: 540,
+      right: 800,
+      toJSON: () => ({}),
+    });
+    image.getBoundingClientRect = () => ({
+      x: 240,
+      y: 40,
+      width: 420,
+      height: 500,
+      top: 40,
+      left: 240,
+      bottom: 540,
+      right: 660,
+      toJSON: () => ({}),
+    });
+
+    expect(artworkViewerBox(image)).toEqual({
+      x: 100,
+      y: 40,
+      width: 700,
+      height: 500,
+    });
+  });
+
+  it('falls back to the image box when no ancestor is wider', () => {
+    document.body.innerHTML = `<img id="page" src="${MASTER_P0}" />`;
+    const image = document.getElementById('page');
+    if (!(image instanceof HTMLImageElement)) {
+      throw new Error('fixture markup is missing');
+    }
+
+    image.getBoundingClientRect = () => ({
+      x: 16,
+      y: 24,
+      width: 400,
+      height: 300,
+      top: 24,
+      left: 16,
+      bottom: 324,
+      right: 416,
+      toJSON: () => ({}),
+    });
+    document.body.getBoundingClientRect = () => ({
+      x: 0,
+      y: 0,
+      width: 400,
+      height: 800,
+      top: 0,
+      left: 0,
+      bottom: 800,
+      right: 400,
+      toJSON: () => ({}),
+    });
+
+    expect(artworkViewerBox(image)).toEqual({
+      x: 16,
+      y: 24,
+      width: 400,
+      height: 300,
+    });
+  });
+});
+
+describe('findArtworkLikeButton', () => {
+  afterEach(() => {
+    clearArtworkLikeCache();
+    document.body.replaceChildren();
+  });
+
+  it('picks the compact Like control under the last artwork page', () => {
+    document.body.innerHTML = `
+      <img id="page" src="${MASTER_P0}" />
+      <button id="show-all">Show all</button>
+      <button id="like">Like</button>
+    `;
+    const image = document.getElementById('page');
+    const showAll = document.getElementById('show-all');
+    const like = document.getElementById('like');
+    if (
+      !(image instanceof HTMLImageElement) ||
+      !(showAll instanceof HTMLButtonElement) ||
+      !(like instanceof HTMLButtonElement)
+    ) {
+      throw new Error('fixture markup is missing');
+    }
+
+    image.getBoundingClientRect = () => ({
+      x: 240,
+      y: 40,
+      width: 420,
+      height: 500,
+      top: 40,
+      left: 240,
+      bottom: 540,
+      right: 660,
+      toJSON: () => ({}),
+    });
+    showAll.getBoundingClientRect = () => ({
+      x: 360,
+      y: 480,
+      width: 180,
+      height: 40,
+      top: 480,
+      left: 360,
+      bottom: 520,
+      right: 540,
+      toJSON: () => ({}),
+    });
+    like.getBoundingClientRect = () => ({
+      x: 634,
+      y: 556,
+      width: 44,
+      height: 32,
+      top: 556,
+      left: 634,
+      bottom: 588,
+      right: 678,
+      toJSON: () => ({}),
+    });
+
+    expect(
+      findArtworkLikeButton(image, {
+        x: 100,
+        y: 40,
+        width: 700,
+        height: 500,
+      }),
+    ).toBe(like);
+  });
+
+  it('uses Like, the leftmost control in the artwork action group', () => {
+    document.body.innerHTML = `
+      <img id="page" src="${MASTER_P0}" />
+      <button id="like">Like</button>
+      <button id="bookmark"></button>
+      <button id="share"></button>
+      <button id="more"></button>
+    `;
+    const image = document.getElementById('page');
+    const like = document.getElementById('like');
+    const bookmark = document.getElementById('bookmark');
+    const share = document.getElementById('share');
+    const more = document.getElementById('more');
+    if (
+      !(image instanceof HTMLImageElement) ||
+      !(like instanceof HTMLButtonElement) ||
+      !(bookmark instanceof HTMLButtonElement) ||
+      !(share instanceof HTMLButtonElement) ||
+      !(more instanceof HTMLButtonElement)
+    ) {
+      throw new Error('fixture markup is missing');
+    }
+
+    image.getBoundingClientRect = () => ({
+      x: 240,
+      y: 40,
+      width: 420,
+      height: 500,
+      top: 40,
+      left: 240,
+      bottom: 540,
+      right: 660,
+      toJSON: () => ({}),
+    });
+    like.getBoundingClientRect = () => ({
+      x: 634,
+      y: 556,
+      width: 44,
+      height: 32,
+      top: 556,
+      left: 634,
+      bottom: 588,
+      right: 678,
+      toJSON: () => ({}),
+    });
+    bookmark.getBoundingClientRect = () => ({
+      x: 697,
+      y: 556,
+      width: 32,
+      height: 32,
+      top: 556,
+      left: 697,
+      bottom: 588,
+      right: 729,
+      toJSON: () => ({}),
+    });
+    share.getBoundingClientRect = () => ({
+      x: 742,
+      y: 556,
+      width: 32,
+      height: 32,
+      top: 556,
+      left: 742,
+      bottom: 588,
+      right: 774,
+      toJSON: () => ({}),
+    });
+    more.getBoundingClientRect = () => ({
+      x: 784,
+      y: 556,
+      width: 32,
+      height: 32,
+      top: 556,
+      left: 784,
+      bottom: 588,
+      right: 816,
+      toJSON: () => ({}),
+    });
+
+    expect(
+      findArtworkLikeButton(image, {
+        x: 100,
+        y: 40,
+        width: 700,
+        height: 500,
+      }),
+    ).toBe(like);
+  });
+
+  it('ignores a compact control that sits apart from the action group', () => {
+    document.body.innerHTML = `
+      <img id="page" src="${MASTER_P0}" />
+      <button id="other">Other</button>
+      <button id="like">Like</button>
+      <button id="bookmark"></button>
+      <button id="share"></button>
+      <button id="more"></button>
+    `;
+    const image = document.getElementById('page');
+    const other = document.getElementById('other');
+    const like = document.getElementById('like');
+    const bookmark = document.getElementById('bookmark');
+    const share = document.getElementById('share');
+    const more = document.getElementById('more');
+    if (
+      !(image instanceof HTMLImageElement) ||
+      !(other instanceof HTMLButtonElement) ||
+      !(like instanceof HTMLButtonElement) ||
+      !(bookmark instanceof HTMLButtonElement) ||
+      !(share instanceof HTMLButtonElement) ||
+      !(more instanceof HTMLButtonElement)
+    ) {
+      throw new Error('fixture markup is missing');
+    }
+
+    image.getBoundingClientRect = () => ({
+      x: 240,
+      y: 40,
+      width: 420,
+      height: 500,
+      top: 40,
+      left: 240,
+      bottom: 540,
+      right: 660,
+      toJSON: () => ({}),
+    });
+    other.getBoundingClientRect = () => ({
+      x: 120,
+      y: 556,
+      width: 32,
+      height: 32,
+      top: 556,
+      left: 120,
+      bottom: 588,
+      right: 152,
+      toJSON: () => ({}),
+    });
+    like.getBoundingClientRect = () => ({
+      x: 634,
+      y: 556,
+      width: 44,
+      height: 32,
+      top: 556,
+      left: 634,
+      bottom: 588,
+      right: 678,
+      toJSON: () => ({}),
+    });
+    bookmark.getBoundingClientRect = () => ({
+      x: 697,
+      y: 556,
+      width: 32,
+      height: 32,
+      top: 556,
+      left: 697,
+      bottom: 588,
+      right: 729,
+      toJSON: () => ({}),
+    });
+    share.getBoundingClientRect = () => ({
+      x: 742,
+      y: 556,
+      width: 32,
+      height: 32,
+      top: 556,
+      left: 742,
+      bottom: 588,
+      right: 774,
+      toJSON: () => ({}),
+    });
+    more.getBoundingClientRect = () => ({
+      x: 784,
+      y: 556,
+      width: 32,
+      height: 32,
+      top: 556,
+      left: 784,
+      bottom: 588,
+      right: 816,
+      toJSON: () => ({}),
+    });
+
+    expect(
+      findArtworkLikeButton(image, {
+        x: 100,
+        y: 40,
+        width: 700,
+        height: 500,
+      }),
+    ).toBe(like);
+  });
+
+  it('finds Like when the bar is stuck over the last page', () => {
+    document.body.innerHTML = `
+      <img id="page" src="${MASTER_P0}" />
+      <button id="like">Like</button>
+      <button id="bookmark"></button>
+      <button id="share"></button>
+      <button id="more"></button>
+    `;
+    const image = document.getElementById('page');
+    const like = document.getElementById('like');
+    const bookmark = document.getElementById('bookmark');
+    const share = document.getElementById('share');
+    const more = document.getElementById('more');
+    if (
+      !(image instanceof HTMLImageElement) ||
+      !(like instanceof HTMLButtonElement) ||
+      !(bookmark instanceof HTMLButtonElement) ||
+      !(share instanceof HTMLButtonElement) ||
+      !(more instanceof HTMLButtonElement)
+    ) {
+      throw new Error('fixture markup is missing');
+    }
+
+    image.getBoundingClientRect = () => ({
+      x: 240,
+      y: 40,
+      width: 420,
+      height: 700,
+      top: 40,
+      left: 240,
+      bottom: 740,
+      right: 660,
+      toJSON: () => ({}),
+    });
+    like.getBoundingClientRect = () => ({
+      x: 634,
+      y: 680,
+      width: 44,
+      height: 32,
+      top: 680,
+      left: 634,
+      bottom: 712,
+      right: 678,
+      toJSON: () => ({}),
+    });
+    bookmark.getBoundingClientRect = () => ({
+      x: 697,
+      y: 680,
+      width: 32,
+      height: 32,
+      top: 680,
+      left: 697,
+      bottom: 712,
+      right: 729,
+      toJSON: () => ({}),
+    });
+    share.getBoundingClientRect = () => ({
+      x: 742,
+      y: 680,
+      width: 32,
+      height: 32,
+      top: 680,
+      left: 742,
+      bottom: 712,
+      right: 774,
+      toJSON: () => ({}),
+    });
+    more.getBoundingClientRect = () => ({
+      x: 784,
+      y: 680,
+      width: 32,
+      height: 32,
+      top: 680,
+      left: 784,
+      bottom: 712,
+      right: 816,
+      toJSON: () => ({}),
+    });
+
+    expect(
+      findArtworkLikeButton(image, {
+        x: 100,
+        y: 40,
+        width: 700,
+        height: 700,
+      }),
+    ).toBe(like);
+  });
+
+  it('finds Like when the sticky bar sits far below the scrolled image', () => {
+    document.body.innerHTML = `
+      <img id="page" src="${MASTER_P0}" />
+      <div id="sticky" style="position: sticky">
+        <button id="like">Like</button>
+        <button id="bookmark"></button>
+        <button id="share"></button>
+        <button id="more"></button>
+      </div>
+    `;
+    const image = document.getElementById('page');
+    const like = document.getElementById('like');
+    const bookmark = document.getElementById('bookmark');
+    const share = document.getElementById('share');
+    const more = document.getElementById('more');
+    if (
+      !(image instanceof HTMLImageElement) ||
+      !(like instanceof HTMLButtonElement) ||
+      !(bookmark instanceof HTMLButtonElement) ||
+      !(share instanceof HTMLButtonElement) ||
+      !(more instanceof HTMLButtonElement)
+    ) {
+      throw new Error('fixture markup is missing');
+    }
+
+    image.getBoundingClientRect = () => ({
+      x: 240,
+      y: -200,
+      width: 420,
+      height: 500,
+      top: -200,
+      left: 240,
+      bottom: 300,
+      right: 660,
+      toJSON: () => ({}),
+    });
+    like.getBoundingClientRect = () => ({
+      x: 634,
+      y: 680,
+      width: 44,
+      height: 32,
+      top: 680,
+      left: 634,
+      bottom: 712,
+      right: 678,
+      toJSON: () => ({}),
+    });
+    bookmark.getBoundingClientRect = () => ({
+      x: 697,
+      y: 680,
+      width: 32,
+      height: 32,
+      top: 680,
+      left: 697,
+      bottom: 712,
+      right: 729,
+      toJSON: () => ({}),
+    });
+    share.getBoundingClientRect = () => ({
+      x: 742,
+      y: 680,
+      width: 32,
+      height: 32,
+      top: 680,
+      left: 742,
+      bottom: 712,
+      right: 774,
+      toJSON: () => ({}),
+    });
+    more.getBoundingClientRect = () => ({
+      x: 784,
+      y: 680,
+      width: 32,
+      height: 32,
+      top: 680,
+      left: 784,
+      bottom: 712,
+      right: 816,
+      toJSON: () => ({}),
+    });
+
+    expect(
+      findArtworkLikeButton(image, {
+        x: 100,
+        y: -200,
+        width: 700,
+        height: 500,
+      }),
+    ).toBe(like);
+  });
+
+  it('ignores a compact control far below the last page when the bar is not sticky', () => {
+    document.body.innerHTML = `
+      <img id="page" src="${MASTER_P0}" />
+      <button id="like">Like</button>
+    `;
+    const image = document.getElementById('page');
+    const like = document.getElementById('like');
+    if (
+      !(image instanceof HTMLImageElement) ||
+      !(like instanceof HTMLButtonElement)
+    ) {
+      throw new Error('fixture markup is missing');
+    }
+
+    image.getBoundingClientRect = () => ({
+      x: 240,
+      y: 40,
+      width: 420,
+      height: 500,
+      top: 40,
+      left: 240,
+      bottom: 540,
+      right: 660,
+      toJSON: () => ({}),
+    });
+    like.getBoundingClientRect = () => ({
+      x: 634,
+      y: 700,
+      width: 44,
+      height: 32,
+      top: 700,
+      left: 634,
+      bottom: 732,
+      right: 678,
+      toJSON: () => ({}),
+    });
+
+    expect(
+      findArtworkLikeButton(image, {
+        x: 100,
+        y: 40,
+        width: 700,
+        height: 500,
+      }),
+    ).toBeNull();
+  });
+
+  it('keeps the same Like node after the image scrolls away from the bar', () => {
+    document.body.innerHTML = `
+      <img id="page" src="${MASTER_P0}" />
+      <section id="bar">
+        <button id="like">Like</button>
+      </section>
+    `;
+    const image = document.getElementById('page');
+    const like = document.getElementById('like');
+    if (
+      !(image instanceof HTMLImageElement) ||
+      !(like instanceof HTMLButtonElement)
+    ) {
+      throw new Error('fixture markup is missing');
+    }
+
+    image.getBoundingClientRect = () => ({
+      x: 240,
+      y: 40,
+      width: 420,
+      height: 500,
+      top: 40,
+      left: 240,
+      bottom: 540,
+      right: 660,
+      toJSON: () => ({}),
+    });
+    like.getBoundingClientRect = () => ({
+      x: 634,
+      y: 556,
+      width: 44,
+      height: 32,
+      top: 556,
+      left: 634,
+      bottom: 588,
+      right: 678,
+      toJSON: () => ({}),
+    });
+
+    const viewer = { x: 100, y: 40, width: 700, height: 500 };
+    expect(artworkLikeButtonFor(image, viewer)).toBe(like);
+
+    image.getBoundingClientRect = () => ({
+      x: 240,
+      y: -200,
+      width: 420,
+      height: 500,
+      top: -200,
+      left: 240,
+      bottom: 300,
+      right: 660,
+      toJSON: () => ({}),
+    });
+    like.getBoundingClientRect = () => ({
+      x: 634,
+      y: 680,
+      width: 44,
+      height: 32,
+      top: 680,
+      left: 634,
+      bottom: 712,
+      right: 678,
+      toJSON: () => ({}),
+    });
+
+    expect(artworkLikeButtonFor(image, viewer)).toBe(like);
+  });
+
+  it('finds Like when a bookmark turns the heart into a link', () => {
+    document.body.innerHTML = `
+      <img id="page" src="${MASTER_P0}" />
+      <div id="sticky" style="position: sticky">
+        <section id="bar" style="display: flex; flex-direction: row-reverse">
+          <div><button id="more"></button></div>
+          <div><button id="share"></button></div>
+          <div><a id="bookmark" href="/bookmark"></a></div>
+          <div><button id="like">Like</button></div>
+        </section>
+      </div>
+    `;
+    const image = document.getElementById('page');
+    const like = document.getElementById('like');
+    const bookmark = document.getElementById('bookmark');
+    const share = document.getElementById('share');
+    const more = document.getElementById('more');
+    if (
+      !(image instanceof HTMLImageElement) ||
+      !(like instanceof HTMLButtonElement) ||
+      !(bookmark instanceof HTMLAnchorElement) ||
+      !(share instanceof HTMLButtonElement) ||
+      !(more instanceof HTMLButtonElement)
+    ) {
+      throw new Error('fixture markup is missing');
+    }
+
+    image.getBoundingClientRect = () => ({
+      x: 240,
+      y: 40,
+      width: 420,
+      height: 500,
+      top: 40,
+      left: 240,
+      bottom: 540,
+      right: 660,
+      toJSON: () => ({}),
+    });
+    like.getBoundingClientRect = () => ({
+      x: 581,
+      y: 556,
+      width: 44,
+      height: 32,
+      top: 556,
+      left: 581,
+      bottom: 588,
+      right: 625,
+      toJSON: () => ({}),
+    });
+    bookmark.getBoundingClientRect = () => ({
+      x: 645,
+      y: 556,
+      width: 32,
+      height: 32,
+      top: 556,
+      left: 645,
+      bottom: 588,
+      right: 677,
+      toJSON: () => ({}),
+    });
+    share.getBoundingClientRect = () => ({
+      x: 690,
+      y: 556,
+      width: 32,
+      height: 32,
+      top: 556,
+      left: 690,
+      bottom: 588,
+      right: 722,
+      toJSON: () => ({}),
+    });
+    more.getBoundingClientRect = () => ({
+      x: 732,
+      y: 556,
+      width: 32,
+      height: 32,
+      top: 556,
+      left: 732,
+      bottom: 588,
+      right: 764,
+      toJSON: () => ({}),
+    });
+
+    expect(
+      findArtworkLikeButton(image, {
+        x: 100,
+        y: 40,
+        width: 700,
+        height: 500,
+      }),
+    ).toBe(like);
+  });
+});
+
+describe('artworkLikeSlot', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('anchors on the Like wrapper inside the bar section', () => {
+    document.body.innerHTML = `
+      <section id="bar">
+        <div id="like-wrap">
+          <button id="like">Like</button>
+        </div>
+      </section>
+    `;
+    const like = document.getElementById('like');
+    const wrap = document.getElementById('like-wrap');
+    const bar = document.getElementById('bar');
+    if (
+      !(like instanceof HTMLButtonElement) ||
+      !(wrap instanceof HTMLElement) ||
+      !(bar instanceof HTMLElement)
+    ) {
+      throw new Error('fixture markup is missing');
+    }
+
+    expect(artworkLikeSlot(like)).toEqual({
+      bar,
+      anchor: wrap,
+      reverse: false,
+    });
+  });
+
+  it('marks a row-reverse bar so the host can sit visually left of Like', () => {
+    document.body.innerHTML = `
+      <section id="bar" style="display: flex; flex-direction: row-reverse">
+        <div id="like-wrap">
+          <button id="like">Like</button>
+        </div>
+      </section>
+    `;
+    const like = document.getElementById('like');
+    const wrap = document.getElementById('like-wrap');
+    const bar = document.getElementById('bar');
+    if (
+      !(like instanceof HTMLButtonElement) ||
+      !(wrap instanceof HTMLElement) ||
+      !(bar instanceof HTMLElement)
+    ) {
+      throw new Error('fixture markup is missing');
+    }
+
+    expect(artworkLikeSlot(like)).toEqual({ bar, anchor: wrap, reverse: true });
+  });
+});
+
+describe('artworkLikeTarget', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('uses the bar color when Like has already turned blue', () => {
+    document.body.innerHTML = `
+      <section id="bar" style="color: rgb(245, 245, 245)">
+        <button id="like" style="color: rgb(0, 150, 250)">Like</button>
+      </section>
+    `;
+    const like = document.getElementById('like');
+    if (!(like instanceof HTMLButtonElement)) {
+      throw new Error('fixture markup is missing');
+    }
+
+    expect(artworkLikeTarget(like)).toEqual({
+      element: like,
+      color: 'rgb(245, 245, 245)',
+    });
   });
 });

@@ -101,7 +101,8 @@
 }
 
 .pixiv-lingo-tile:focus-visible,
-.pixiv-lingo-add-region:focus-visible {
+.pixiv-lingo-add-region:focus-visible,
+.pixiv-lingo-request:focus-visible {
   outline: none;
   box-shadow: var(--pl-focus-ring);
 }
@@ -307,12 +308,25 @@
   white-space: pre-wrap;
 }
 
-.pixiv-lingo-add-region {
+/* Bottom left: Pixiv keeps its back-to-top control in the bottom-right corner. */
+.pixiv-lingo-add-region-anchor {
   position: fixed;
-  right: 16px;
+  left: 16px;
   bottom: 16px;
+  z-index: 5;
+  pointer-events: auto;
+}
+
+.pixiv-lingo-request-popup,
+.pixiv-lingo-request-message {
+  position: fixed;
   z-index: 2;
   pointer-events: auto;
+  transform: translate(-100%, calc(-100% - 8px));
+}
+
+.pixiv-lingo-add-region,
+.pixiv-lingo-request {
   border: 1px solid var(--pl-color-border);
   background: var(--pl-color-surface);
   color: var(--pl-color-text);
@@ -323,10 +337,65 @@
   box-shadow: var(--pl-shadow-panel);
 }
 
+.pixiv-lingo-request.is-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  cursor: pointer;
+  font:
+    700 14px / 32px win-bug-omega,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    Ubuntu,
+    Cantarell,
+    'Noto Sans',
+    'Hiragino Kaku Gothic ProN',
+    Meiryo,
+    sans-serif;
+}
+
+.pixiv-lingo-request.is-bar .pl-chip {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+
+.pixiv-lingo-request-form {
+  width: 240px;
+  padding: var(--pl-space-2) 10px;
+  font: var(--pl-font);
+  box-shadow: var(--pl-shadow-panel);
+}
+
+.pixiv-lingo-request-message {
+  margin: 0;
+  max-width: 240px;
+  padding: 6px 8px;
+  border-radius: var(--pl-radius-sm);
+  background: var(--pl-color-surface);
+  color: var(--pl-color-unavailable);
+  font: var(--pl-font);
+  box-shadow: var(--pl-shadow-panel);
+}
+
 .pixiv-lingo-draw-layer {
   position: fixed;
   inset: 0;
   z-index: 2;
+  pointer-events: none;
+}
+
+.pixiv-lingo-draw-page {
+  position: fixed;
   pointer-events: auto;
   cursor: crosshair;
 }

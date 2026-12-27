@@ -195,6 +195,80 @@ test('mock Translation panel does not offer moderator Edit', async ({
   ).toHaveCount(0);
 });
 
+test('requesting a language switches the counter, then removing it restores the primary language', async ({
+  context,
+  extensionId,
+}) => {
+  await routePixivFixtures(context, {
+    '/en/artworks/111': singleHtml,
+  });
+  await setLanguages(context, extensionId, ['en', 'es']);
+  await setMode(context, extensionId, 'Translation');
+
+  const pixiv = await context.newPage();
+  await pixiv.goto('https://www.pixiv.net/en/artworks/111');
+  const request = pixiv.getByRole('button', { name: /Request translation/ });
+  await expect(request).toBeVisible();
+  await expect(request).toContainText('English');
+  await expect(request).toContainText('3');
+  await expect(pixiv.locator('pixiv-lingo-request')).toHaveCount(1);
+  await expect(
+    pixiv.locator('#like-bar > #like + pixiv-lingo-request'),
+  ).toHaveCount(1);
+
+  const requestBox = await request.boundingBox();
+  const likeBox = await pixiv
+    .getByRole('button', { name: 'Like' })
+    .boundingBox();
+  const bookmarkBox = await pixiv
+    .getByRole('button', { name: 'Bookmark' })
+    .boundingBox();
+  const moreBox = await pixiv
+    .getByRole('button', { name: 'More' })
+    .boundingBox();
+  if (!requestBox || !likeBox || !bookmarkBox || !moreBox) {
+    throw new Error('Like-bar controls are missing a bounding box');
+  }
+  expect(requestBox.x + requestBox.width).toBeLessThanOrEqual(likeBox.x);
+  expect(requestBox.x + requestBox.width).toBeLessThanOrEqual(bookmarkBox.x);
+  expect(requestBox.x + requestBox.width).toBeLessThanOrEqual(moreBox.x);
+
+  await pixiv.setViewportSize({ width: 800, height: 500 });
+  await pixiv.evaluate(() => window.scrollTo(0, 400));
+  await expect(
+    pixiv.locator('#like-bar > #like + pixiv-lingo-request'),
+  ).toHaveCount(1);
+  const scrolledRequest = await request.boundingBox();
+  const scrolledLike = await pixiv
+    .getByRole('button', { name: 'Like' })
+    .boundingBox();
+  if (!scrolledRequest || !scrolledLike) {
+    throw new Error(
+      'Like-bar controls are missing a bounding box after scroll',
+    );
+  }
+  expect(scrolledRequest.x + scrolledRequest.width).toBeLessThanOrEqual(
+    scrolledLike.x,
+  );
+
+  await request.click();
+  const form = pixiv.getByRole('form', { name: 'Request translation' });
+  await expect(form).toBeVisible();
+  await form.getByLabel('Language').selectOption('es');
+  await form.getByRole('button', { name: 'Request', exact: true }).click();
+
+  const requested = pixiv.getByRole('button', { name: /Requested/ });
+  await expect(requested).toBeVisible();
+  await expect(requested).toContainText('Español');
+  await expect(requested).toContainText('2');
+
+  await requested.click();
+  await pixiv.getByRole('button', { name: 'Remove request' }).click();
+  await expect(request).toBeVisible();
+  await expect(request).toContainText('English');
+  await expect(request).toContainText('3');
+});
+
 test('Study mode shows no tooltip on hover', async ({
   context,
   extensionId,

@@ -5,13 +5,16 @@ import { parseDisplayNameInput } from '../display-name';
 import {
   getMockDisplayName,
   getMockReports,
+  getMockRequests,
   getMockSubmissions,
   getVotes,
   setMockDisplayName,
   setMockReports,
+  setMockRequests,
   setMockSubmissions,
   setVotes,
   type MockReport,
+  type MockRequests,
   type MockSubmissions,
   type Votes,
 } from '../storage';
@@ -26,6 +29,7 @@ import type {
   TranslationCandidate,
   TranslationDraft,
   TranslationPreview,
+  TranslationRequests,
   UserKnowledge,
 } from '../types';
 import {
@@ -43,6 +47,8 @@ import type {
   RateResponse,
   ReadResult,
   ReportPageResponse,
+  RequestResponse,
+  RequestsResponse,
   ResolveReportResponse,
   SubmitResponse,
   TranslationProvider,
@@ -173,6 +179,33 @@ export function createStorageReportStore(): ReportStore {
   };
 }
 
+export type RequestStore = {
+  load(): Promise<MockRequests>;
+  save(value: MockRequests): Promise<void>;
+};
+
+export function createMemoryRequestStore(
+  initial: MockRequests = {},
+): RequestStore {
+  let current: MockRequests = { ...initial };
+  return {
+    load() {
+      return Promise.resolve({ ...current });
+    },
+    save(value) {
+      current = { ...value };
+      return Promise.resolve();
+    },
+  };
+}
+
+export function createStorageRequestStore(): RequestStore {
+  return {
+    load: getMockRequests,
+    save: setMockRequests,
+  };
+}
+
 function cloneRegion(region: TextRegion): TextRegion {
   return {
     ...region,
@@ -247,6 +280,7 @@ export class MockProvider implements TranslationProvider {
   private readonly votes: VoteStore;
   private readonly displayNames: DisplayNameStore;
   private readonly reports: ReportStore;
+  private readonly requests: RequestStore;
 
   constructor(
     posts: readonly FixturePost[] | undefined = fixturePosts,
@@ -254,6 +288,7 @@ export class MockProvider implements TranslationProvider {
     votes: VoteStore = createMemoryVoteStore(),
     displayNames: DisplayNameStore = createMemoryDisplayNameStore(),
     reports: ReportStore = createMemoryReportStore(),
+    requests: RequestStore = createMemoryRequestStore(),
   ) {
     this.posts = new Map(
       (posts ?? fixturePosts).map((post) => [
@@ -269,6 +304,7 @@ export class MockProvider implements TranslationProvider {
     this.votes = votes;
     this.displayNames = displayNames;
     this.reports = reports;
+    this.requests = requests;
   }
 
   private async publicName(
@@ -736,8 +772,38 @@ export class MockProvider implements TranslationProvider {
     return Promise.resolve({ ok: false, error: 'unsupported' });
   }
 
+  async getRequests(illustId: string): Promise<RequestsResponse> {
+    return { ok: true, value: await this.readRequests(illustId) };
+  }
+
+  async setRequest(
+    illustId: string,
+    language: LanguageCode | null,
+  ): Promise<RequestResponse> {
+    const stored = await this.requests.load();
+    if (language === null) {
+      delete stored[illustId];
+    } else {
+      stored[illustId] = language;
+    }
+    await this.requests.save(stored);
+    return { ok: true, value: await this.readRequests(illustId) };
+  }
+
   getKnowledge(): Promise<UserKnowledge> {
     return Promise.resolve({ entries: [] });
+  }
+
+  private async readRequests(illustId: string): Promise<TranslationRequests> {
+    const stored = await this.requests.load();
+    const mine = stored[illustId] ?? null;
+    const counts: Partial<Record<LanguageCode, number>> = {
+      ...(this.posts.get(illustId)?.requestCounts ?? {}),
+    };
+    if (mine) {
+      counts[mine] = (counts[mine] ?? 0) + 1;
+    }
+    return { counts, mine };
   }
 
   private async findRegion(regionId: string): Promise<TextRegion | null> {

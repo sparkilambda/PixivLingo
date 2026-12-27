@@ -15,7 +15,7 @@ The extension stores these values in browser extension storage:
 - The signed-in session: session token, user id, username, email, expiry, and role.
 - A short-lived account form draft: which form was open, the username, and the email. The password is not stored.
 - The time of the last session check.
-- In mock builds only: local votes, mock submissions, a mock display name, and mock reports.
+- In mock builds only: local votes, mock submissions, a mock display name, mock reports, and mock translation requests.
 
 Mock builds are for local review and automated tests. Store and tester packages are remote builds and do not include mock fixtures.
 
@@ -36,6 +36,7 @@ When the mode is Translation or Study, the background worker calls the PixivLing
 - A display name, when the signed-in user sets one.
 - A user id, when that user or a moderator opens a profile.
 - A report reason, optional note, and, for a suggested region edit, the suggested original text or box, when a signed-in user reports a translation or suggests an edit.
+- The artwork id and the requested language, when a signed-in user asks for an artwork to be translated.
 
 Signed-out users can read regions and translations. Writes need a signed-in account.
 
@@ -53,6 +54,8 @@ Cloudflare D1 stores:
 - Display-name change timestamps.
 - Moderation actions: who timed out, banned, lifted, deleted, edited, or resolved a report, and when.
 - Reports: the reporter, the target region or translation, the reason, the optional note, any suggested text or box, the status, and who resolved it.
+- Translation requests: the user, the artwork id, and the requested language.
+- Request-write timestamps, used for the hourly limit.
 
 The Worker does not store Pixiv images. Cloudflare may keep ordinary request logs for the Worker, including IP address and time, as part of running the service.
 
@@ -66,7 +69,7 @@ The Worker does not store Pixiv images. Cloudflare may keep ordinary request log
 
 ## Who can see the data
 
-- Regions, translations, vote counts, and public display names (or the username when no display name is set) are returned to anyone using the extension on that artwork.
+- Regions, translations, vote counts, translation-request counts, and public display names (or the username when no display name is set) are returned to anyone using the extension on that artwork.
 - A profile page is visible only to that user and to moderators. The profile response does not include the email address.
 - Moderators can see restriction state, can remove regions or translations, and can review reports and the moderation log.
 

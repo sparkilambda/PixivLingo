@@ -16,6 +16,7 @@ import {
 } from './moderation';
 import { listModerationLog } from './moderation-log';
 import { createReport, listReports, resolveReport } from './reports';
+import { clearRequest, getRequests, putRequest } from './requests';
 import { createRegion, createTranslation } from './submissions';
 import { clearVote, putVote } from './votes';
 
@@ -75,6 +76,43 @@ const ROUTES: Route[] = [
         return illustId;
       }
       return getRegions(env, illustId, parsePreviewLanguages(request));
+    },
+  },
+  {
+    method: 'GET',
+    pattern: /^\/v1\/illusts\/([^/]+)\/request$/,
+    auth: 'none',
+    readsUser: true,
+    handle: ({ env, params, user }) => {
+      const illustId = requireIllustId(params[0]);
+      if (illustId instanceof Response) {
+        return illustId;
+      }
+      return getRequests(env, illustId, user);
+    },
+  },
+  {
+    method: 'PUT',
+    pattern: /^\/v1\/illusts\/([^/]+)\/request$/,
+    auth: 'user',
+    handle: ({ request, env, params, user }) => {
+      const illustId = requireIllustId(params[0]);
+      if (illustId instanceof Response) {
+        return illustId;
+      }
+      return putRequest(request, env, illustId, signedIn(user));
+    },
+  },
+  {
+    method: 'DELETE',
+    pattern: /^\/v1\/illusts\/([^/]+)\/request$/,
+    auth: 'user',
+    handle: ({ env, params, user }) => {
+      const illustId = requireIllustId(params[0]);
+      if (illustId instanceof Response) {
+        return illustId;
+      }
+      return clearRequest(env, illustId, signedIn(user));
     },
   },
   {

@@ -18,7 +18,7 @@ PixivLingo puts translations on Pixiv artwork and uses those translations for Ja
 
 Choose Translation to hover a text region for your preferred language, then click for other translations and ratings. Choose Study to open a word-order game on the same regions. Choose Disabled to leave the page unchanged.
 
-You can add a region, submit a translation, and rate other people's translations. A signed-in account is required to submit or vote.
+You can add a region, submit a translation, rate other people's translations, and ask for an artwork to be translated into a language. A signed-in account is required to submit, vote, or request a translation.
 
 THIS EXTENSION IS FOR BETA TESTING
 
@@ -45,7 +45,7 @@ Certify limited use. The extension collects:
 
 - Personally identifiable information: email address, username, and display name.
 - Authentication information: password at sign-in or sign-up, and the session token.
-- Website content: original Japanese text and translations submitted from an artwork, plus report reasons, notes, and suggested region edits.
+- Website content: original Japanese text and translations submitted from an artwork, plus report reasons, notes, suggested region edits, and translation requests.
 - Web history: the artwork id of the Pixiv page the user is viewing, sent so the Worker can return that post's regions.
 
 The extension does not collect health, financial, location, or personal communications data. It does not sell user data. It does not use data for advertising or credit decisions.
@@ -57,7 +57,7 @@ The Firefox manifest already declares these required categories:
 - `authenticationInfo`: username, password, and session token.
 - `personallyIdentifyingInfo`: email address and display name.
 - `browsingActivity`: the Pixiv artwork id of the page being viewed.
-- `websiteContent`: original Japanese text, submitted translations, report notes, and suggested region edits.
+- `websiteContent`: original Japanese text, submitted translations, report notes, suggested region edits, and translation requests.
 
 `technicalAndInteraction` is not declared. The extension does not send crash reports or usage metrics.
 

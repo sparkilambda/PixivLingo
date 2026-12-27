@@ -260,4 +260,48 @@ const post127177883: FixturePost = {
   ],
 };
 
-export const fixturePosts: FixturePost[] = [post111, post333, post127177883];
+function extraBrowsePost(index: number): FixturePost {
+  const illustId = String(1000 + index);
+  const regionId = `${illustId}-r1`;
+  return {
+    illustId,
+    pageCount: 1,
+    marker: FIXTURE_MARKER,
+    post: {
+      title: `Fixture browse ${index + 1}`,
+      artistName: 'Fixture artist D',
+      r18: false,
+    },
+    regions: [
+      {
+        id: regionId,
+        illustId,
+        pageIndex: 0,
+        box: { x: 0.1, y: 0.1, width: 0.2, height: 0.1 },
+        original: 'テスト',
+      },
+    ],
+    candidates: [
+      candidate({
+        id: `${illustId}-c-en`,
+        regionId,
+        language: 'en',
+        text: `Browse ${index + 1}`,
+        upvotes: 1,
+        authorId: 'author-a',
+        authorName: 'author-a',
+      }),
+    ],
+  };
+}
+
+const extraBrowsePosts = Array.from({ length: 18 }, (_, index) =>
+  extraBrowsePost(index),
+);
+
+export const fixturePosts: FixturePost[] = [
+  post111,
+  post333,
+  post127177883,
+  ...extraBrowsePosts,
+];

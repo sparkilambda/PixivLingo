@@ -505,12 +505,14 @@
 
 .pixiv-lingo-listing-tag {
   display: inline-block;
-  padding: 1px 5px;
+  box-sizing: border-box;
+  height: 16px;
+  padding: 0 6px;
   border-radius: 3px;
-  background: var(--pl-color-accent);
-  color: var(--pl-color-accent-text);
-  font: var(--pl-font);
+  background: var(--pl-color-listing-tag);
+  color: var(--pl-color-listing-tag-text);
+  font-family: var(--pl-font-pixiv);
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  line-height: 16px;
 }

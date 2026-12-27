@@ -12,32 +12,34 @@ Text meets WCAG AA contrast against its surface in both schemes. Muted text uses
 
 ## Tokens
 
-| Token                       | Role                                                  |
-| --------------------------- | ----------------------------------------------------- |
-| `--pl-color-surface`        | Page, panel, and tooltip background                   |
-| `--pl-color-surface-raised` | Inputs, tiles, candidate cards, and hovered rows      |
-| `--pl-color-text`           | Primary text                                          |
-| `--pl-color-text-muted`     | Secondary text, original Japanese, metadata           |
-| `--pl-color-border`         | Hairline borders                                      |
-| `--pl-color-accent`         | Primary actions, pressed votes, active region outline |
-| `--pl-color-accent-text`    | Text on an accent fill                                |
-| `--pl-color-danger`         | Errors, destructive actions, unavailable translation  |
-| `--pl-color-success`        | Correct study result                                  |
-| `--pl-color-unavailable`    | "Translation unavailable"                             |
-| `--pl-color-chip`           | Language chip fill                                    |
-| `--pl-color-chip-text`      | Language chip text                                    |
-| `--pl-region-idle`          | Visible region outline at rest                        |
-| `--pl-region-idle-contrast` | Contrasting edge so the idle outline reads on artwork |
-| `--pl-region-active`        | Region outline on hover or keyboard focus             |
-| `--pl-region-active-fill`   | Light fill on hover or keyboard focus                 |
-| `--pl-region-draw`          | Draw-mode highlight, pending box, drawing preview     |
-| `--pl-region-pending`       | Fill behind a draw highlight or preview               |
-| `--pl-shadow-panel`         | Tooltip, panel, and **Add region** shadow             |
-| `--pl-focus-ring`           | `:focus-visible` ring                                 |
+| Token                         | Role                                                  |
+| ----------------------------- | ----------------------------------------------------- |
+| `--pl-color-surface`          | Page, panel, and tooltip background                   |
+| `--pl-color-surface-raised`   | Inputs, tiles, candidate cards, and hovered rows      |
+| `--pl-color-text`             | Primary text                                          |
+| `--pl-color-text-muted`       | Secondary text, original Japanese, metadata           |
+| `--pl-color-border`           | Hairline borders                                      |
+| `--pl-color-accent`           | Primary actions, pressed votes, active region outline |
+| `--pl-color-accent-text`      | Text on an accent fill                                |
+| `--pl-color-danger`           | Errors, destructive actions, unavailable translation  |
+| `--pl-color-success`          | Correct study result                                  |
+| `--pl-color-unavailable`      | "Translation unavailable"                             |
+| `--pl-color-chip`             | Language chip fill                                    |
+| `--pl-color-chip-text`        | Language chip text                                    |
+| `--pl-color-listing-tag`      | Listing language pill fill                            |
+| `--pl-color-listing-tag-text` | Listing language pill letters                         |
+| `--pl-region-idle`            | Visible region outline at rest                        |
+| `--pl-region-idle-contrast`   | Contrasting edge so the idle outline reads on artwork |
+| `--pl-region-active`          | Region outline on hover or keyboard focus             |
+| `--pl-region-active-fill`     | Light fill on hover or keyboard focus                 |
+| `--pl-region-draw`            | Draw-mode highlight, pending box, drawing preview     |
+| `--pl-region-pending`         | Fill behind a draw highlight or preview               |
+| `--pl-shadow-panel`           | Tooltip, panel, and **Add region** shadow             |
+| `--pl-focus-ring`             | `:focus-visible` ring                                 |
 
 ## Type, spacing, radius
 
-- Font: system sans (`ui-sans-serif, system-ui, sans-serif`).
+- Font: system sans (`ui-sans-serif, system-ui, sans-serif`). Listing pills use `--pl-font-pixiv`, Pixiv's body stack.
 - Scale: 12px metadata, 13px body (`--pl-font`), 15px shown translation, 18px popup title.
 - Spacing uses a 4px grid: `--pl-space-1` through `--pl-space-4`.
 - Radius: `--pl-radius-sm` (4px) for controls, `--pl-radius-md` (6px) for panels.
@@ -65,7 +67,7 @@ Disabled controls use reduced opacity and `cursor: default`. Every interactive e
 - **Study.** "Your sentence" is a dashed drop zone with a placeholder. Placed tiles use the accent border. "Word bank" tiles are raised chips with a stronger bottom border. **Check** is primary. **Clear** and **Show answer** are secondary. **Add translation** sits in a separated footer.
 - **Add region.** Fixed at the bottom left, using the surface, border, and panel shadow.
 - **Request translation.** Sits in Pixiv's Like bar, immediately left of Like, and uses that bar's text color and compact height. A gap before Like keeps the count with the request text. Like turning blue does not recolor the request text. The language sits in 「」, then the count. It hides whenever that bar is hidden.
-- **Listing tags.** On a Pixiv listing thumbnail, each matching language is a separate pill at the bottom left. The row uses `.pixiv-lingo-listing-tags` and wraps rather than overflowing a narrow card. Each pill uses `.pixiv-lingo-listing-tag`: accent fill, accent text, bold 10px type. The group label is `Translated:` plus the English language names.
+- **Listing tags.** On a Pixiv listing thumbnail, each matching language is a separate pill at the bottom left. The row uses `.pixiv-lingo-listing-tags` and wraps rather than overflowing a narrow card. Each pill uses `.pixiv-lingo-listing-tag`: `--pl-color-listing-tag` fill, `--pl-color-listing-tag-text` letters (`rgb(245, 245, 245)`), bold 10px `--pl-font-pixiv` type, 16px height, and `0 6px` padding. The fill stays the light-theme indigo in dark mode so those letters keep contrast on the thumbnail. The group label is `Translated:` plus the English language names.
 - **Regions.** In Translation and Study, every region has a visible outline that strengthens on hover or focus. Region ids are not shown. Disabled draws nothing.
 - **Drawing.** The preview and pending box use `--pl-region-draw` and `--pl-region-pending`. The region editor keeps that preview, adds eight `--pl-region-draw` handles, and hides the original-text form while a redraw, move, or resize is in progress.
 

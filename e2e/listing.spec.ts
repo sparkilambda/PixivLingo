@@ -29,6 +29,18 @@ test('listing thumbnails show one pill per preferred language', async ({
   await pixiv.goto('https://www.pixiv.net/en/tags/fixture/artworks');
 
   await expect(pills(pixiv, '111')).toHaveText(['EN', 'ES', 'PT']);
+  await expect(pills(pixiv, '111').first()).toHaveCSS(
+    'color',
+    'rgb(245, 245, 245)',
+  );
+  await expect(pills(pixiv, '111').first()).toHaveCSS(
+    'background-color',
+    'rgb(67, 56, 202)',
+  );
+  await expect(pills(pixiv, '111').first()).toHaveCSS('height', '16px');
+  await expect(pills(pixiv, '111').first()).toHaveCSS('padding-left', '6px');
+  await expect(pills(pixiv, '111').first()).toHaveCSS('padding-right', '6px');
+  await expect(pills(pixiv, '111').first()).toHaveCSS('line-height', '16px');
   await expect(pills(pixiv, '333')).toHaveText(['EN', 'PT']);
   await expect(
     pixiv.locator('pixiv-lingo-tag[data-illust-id="222"]'),

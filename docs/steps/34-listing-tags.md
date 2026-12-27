@@ -53,7 +53,7 @@ Live tags appear only for artworks that already have translations on the Worker 
 ## Expected results
 
 - A thumbnail is tagged only when at least one of the user's languages has a translation.
-- Each matching language is a separate pill, in the user's priority order. The pills sit at the bottom left and do not cover Pixiv's R-18 badge.
+- Each matching language is a separate pill, in the user's priority order. The pills sit at the bottom left and do not cover Pixiv's R-18 badge. Each pill keeps the indigo fill, uses Pixiv's body font, draws the language code in `rgb(245, 245, 245)`, and uses the same 16px height and `0 6px` padding as Pixiv's R-18 badge.
 - Study shows the same pills. Disabled removes them and does not request listing data.
 - No new permission is requested.
 

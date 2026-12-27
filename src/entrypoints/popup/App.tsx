@@ -75,6 +75,19 @@ export default function App({
         }}
       />
       <LanguagesSection languages={languages} onChange={persistLanguages} />
+      <p className="mt-4">
+        <button
+          type="button"
+          className="pl-button pl-button-secondary"
+          onClick={() => {
+            void browser.tabs.create({
+              url: `${browser.runtime.getURL('')}browse.html`,
+            });
+          }}
+        >
+          Browse
+        </button>
+      </p>
       <AccountSection
         session={account.session}
         accountForm={account.accountForm}

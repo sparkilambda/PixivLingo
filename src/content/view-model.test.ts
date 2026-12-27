@@ -21,6 +21,9 @@ const handlers: OverlayHandlers = {
   onReportCandidate: vi.fn(),
   onSuggestEdit: vi.fn(),
   onSendSuggestion: vi.fn(),
+  onOpenRequest: vi.fn(),
+  onCancelRequest: vi.fn(),
+  onSubmitRequest: vi.fn(),
 };
 
 describe('toOverlayProps', () => {

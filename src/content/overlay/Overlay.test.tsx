@@ -455,6 +455,90 @@ describe('Overlay', () => {
     ).toBeNull();
   });
 
+  it('shows the request count next to Add region', () => {
+    const onOpenRequest = vi.fn();
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        languages={['en']}
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        requestLanguage="en"
+        requestCount={3}
+        onStartDraw={() => undefined}
+        onCancelDraw={() => undefined}
+        onOpenRequest={onOpenRequest}
+      />,
+    );
+
+    const button = screen.getByRole('button', { name: /Request translation/ });
+    expect(button.textContent).toContain('English');
+    expect(button.textContent).toContain('3');
+    fireEvent.click(button);
+    expect(onOpenRequest).toHaveBeenCalledOnce();
+  });
+
+  it('shows the sign-in message next to the request button', () => {
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        requestLanguage="en"
+        requestCount={3}
+        requestMessage="Sign in from the popup to request a translation."
+        onStartDraw={() => undefined}
+        onCancelDraw={() => undefined}
+        onOpenRequest={() => undefined}
+      />,
+    );
+
+    expect(
+      screen.getByText('Sign in from the popup to request a translation.'),
+    ).toBeTruthy();
+  });
+
+  it('hides the request control while the region editor is open', () => {
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        drawing
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        requestLanguage="en"
+        requestCount={3}
+        onStartDraw={() => undefined}
+        onCancelDraw={() => undefined}
+        onEditorChange={() => undefined}
+        onOpenRequest={() => undefined}
+      />,
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Request translation/ }),
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+  });
+
+  it('draws nothing for the request control when the overlay is idle', () => {
+    render(
+      <Overlay
+        regions={regions}
+        ui="none"
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        requestLanguage="en"
+        requestCount={3}
+        onStartDraw={() => undefined}
+        onCancelDraw={() => undefined}
+        onOpenRequest={() => undefined}
+      />,
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Request translation/ }),
+    ).toBeNull();
+  });
+
   it('arms draw mode from the Add region button', () => {
     const onStartDraw = vi.fn();
     render(

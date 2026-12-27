@@ -20,6 +20,8 @@ import {
 } from '../geometry';
 import type { RegionEditorDraft, RegionEditorTarget } from '../interaction';
 import { AddRegionButton } from './AddRegionButton';
+import { RequestButton } from './RequestButton';
+import { RequestForm } from './RequestForm';
 import { DrawLayer, type DrawnRegion } from './DrawLayer';
 import { RegionEditorForm } from './RegionEditorForm';
 import { RegionHotspot } from './RegionHotspot';
@@ -86,6 +88,15 @@ export type OverlayProps = {
   ) => void;
   onSuggestEdit?: (regionId: string) => void;
   onSendSuggestion?: (original: string, note: string) => void;
+  requestLanguage?: LanguageCode;
+  requestCount?: number;
+  requestMine?: LanguageCode | null;
+  requestFormOpen?: boolean;
+  requestPending?: boolean;
+  requestMessage?: string | null;
+  onOpenRequest?: () => void;
+  onCancelRequest?: () => void;
+  onSubmitRequest?: (language: LanguageCode | null) => void;
 };
 
 export function Overlay({
@@ -122,6 +133,15 @@ export function Overlay({
   onReportCandidate,
   onSuggestEdit,
   onSendSuggestion,
+  requestLanguage = 'en',
+  requestCount = 0,
+  requestMine = null,
+  requestFormOpen = false,
+  requestPending = false,
+  requestMessage = null,
+  onOpenRequest,
+  onCancelRequest,
+  onSubmitRequest,
 }: OverlayProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const [layerNode, setLayerNode] = useState<HTMLDivElement | null>(null);
@@ -135,13 +155,16 @@ export function Overlay({
   const onCloseRef = useRef(onClose);
   const onCancelDrawRef = useRef(onCancelDraw);
   const onCancelSubmitRef = useRef(onCancelSubmit);
+  const onCancelRequestRef = useRef(onCancelRequest);
+  const requestButtonRef = useRef<HTMLDivElement>(null);
   const editorOpen = drawing || editor !== null;
 
   useEffect(() => {
     onCloseRef.current = onClose;
     onCancelDrawRef.current = onCancelDraw;
     onCancelSubmitRef.current = onCancelSubmit;
-  }, [onClose, onCancelDraw, onCancelSubmit]);
+    onCancelRequestRef.current = onCancelRequest;
+  }, [onClose, onCancelDraw, onCancelSubmit, onCancelRequest]);
 
   const hovered = regions.find((region) => region.id === hoveredId);
   const opened = regions.find((region) => region.id === openRegionId);
@@ -181,7 +204,7 @@ export function Overlay({
         : 'new';
 
   useEffect(() => {
-    if (!openRegionId && !draft && !editorOpen) {
+    if (!openRegionId && !draft && !editorOpen && !requestFormOpen) {
       return;
     }
 
@@ -191,6 +214,10 @@ export function Overlay({
       }
       if (editorOpen) {
         onCancelDrawRef.current?.();
+        return;
+      }
+      if (requestFormOpen) {
+        onCancelRequestRef.current?.();
         return;
       }
       if (draft) {
@@ -205,6 +232,22 @@ export function Overlay({
         return;
       }
       const path = event.composedPath();
+      const requestForm = layerRef.current?.querySelector(
+        '.pixiv-lingo-request-form',
+      );
+      if (requestForm && path.includes(requestForm)) {
+        return;
+      }
+      const requestButton = layerRef.current?.querySelector(
+        '.pixiv-lingo-request',
+      );
+      if (requestButton && path.includes(requestButton)) {
+        return;
+      }
+      if (requestFormOpen) {
+        onCancelRequestRef.current?.();
+        return;
+      }
       const panel = layerRef.current?.querySelector('.pixiv-lingo-panel');
       if (panel && path.includes(panel)) {
         return;
@@ -224,7 +267,18 @@ export function Overlay({
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [openRegionId, draft, editorOpen]);
+  }, [openRegionId, draft, editorOpen, requestFormOpen]);
+
+  const previousFormOpen = useRef(requestFormOpen);
+  useEffect(() => {
+    const wasOpen = previousFormOpen.current;
+    previousFormOpen.current = requestFormOpen;
+    if (wasOpen && !requestFormOpen) {
+      requestButtonRef.current
+        ?.querySelector<HTMLButtonElement>('.pixiv-lingo-request')
+        ?.focus();
+    }
+  }, [requestFormOpen]);
 
   useEffect(() => {
     const lastOpenId = previousOpenId.current;
@@ -378,11 +432,41 @@ export function Overlay({
         />
       ) : null}
       {interactive && pages.length > 0 && onStartDraw && onCancelDraw ? (
-        <AddRegionButton
-          drawing={editorOpen}
-          onStart={onStartDraw}
-          onCancel={onCancelDraw}
-        />
+        <div className="pixiv-lingo-page-actions" ref={requestButtonRef}>
+          {!editorOpen && requestMessage && !requestFormOpen ? (
+            <p className="pixiv-lingo-request-message" aria-live="polite">
+              {requestMessage}
+            </p>
+          ) : null}
+          {!editorOpen &&
+          requestFormOpen &&
+          onSubmitRequest &&
+          onCancelRequest ? (
+            <RequestForm
+              defaultLanguage={requestLanguage}
+              preferredLanguages={languages}
+              mine={requestMine}
+              error={requestMessage}
+              submitting={requestPending}
+              onSubmit={onSubmitRequest}
+              onCancel={onCancelRequest}
+            />
+          ) : null}
+          {!editorOpen && onOpenRequest ? (
+            <RequestButton
+              language={requestLanguage}
+              count={requestCount}
+              requested={requestMine !== null}
+              expanded={requestFormOpen}
+              onClick={onOpenRequest}
+            />
+          ) : null}
+          <AddRegionButton
+            drawing={editorOpen}
+            onStart={onStartDraw}
+            onCancel={onCancelDraw}
+          />
+        </div>
       ) : null}
       {editorOpen && onEditorChange ? (
         <DrawLayer

@@ -2,6 +2,7 @@ import type {
   ModerationErrorCode,
   RateErrorCode,
   ReportErrorCode,
+  RequestErrorCode,
   SubmitErrorCode,
 } from '../lib/types';
 
@@ -87,6 +88,23 @@ export function reportErrorMessage(
     return 'That item is no longer available.';
   }
   return 'Could not send the report. Try again.';
+}
+
+export function requestSignInMessage(): string {
+  return 'Sign in from the popup to request a translation.';
+}
+
+export function requestErrorMessage(code: RequestErrorCode): string {
+  if (code === 'unauthorized') {
+    return requestSignInMessage();
+  }
+  if (code === 'invalid_language') {
+    return 'That language is not available.';
+  }
+  if (code === 'rate_limited') {
+    return 'You have changed translation requests too many times. Try again later.';
+  }
+  return 'Could not save the request. Try again.';
 }
 
 export function rateErrorMessage(code: RateErrorCode): string {

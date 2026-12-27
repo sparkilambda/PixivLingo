@@ -1,5 +1,9 @@
 import type { LanguageCode, VoteValue } from '../lib/storage';
 import type { ReportReason } from '../lib/types';
+import {
+  requestCount as countForLanguage,
+  shownRequestLanguage,
+} from './actions/request';
 import { layoutRegions } from './geometry';
 import {
   isDrawing,
@@ -36,6 +40,9 @@ export type OverlayHandlers = {
   ) => void;
   onSuggestEdit: (regionId: string) => void;
   onSendSuggestion: (original: string, note: string) => void;
+  onOpenRequest: () => void;
+  onCancelRequest: () => void;
+  onSubmitRequest: (language: LanguageCode | null) => void;
 };
 
 export function toOverlayProps(
@@ -73,6 +80,15 @@ export function toOverlayProps(
     draft: draft?.kind === 'translation' ? draft : null,
     submitError: state.submitError,
     submitting: state.submitting,
+    requestLanguage: shownRequestLanguage(state.request.data, state.languages),
+    requestCount: countForLanguage(
+      state.request.data,
+      shownRequestLanguage(state.request.data, state.languages),
+    ),
+    requestMine: state.request.data?.mine ?? null,
+    requestFormOpen: state.request.formOpen,
+    requestPending: state.request.pending,
+    requestMessage: state.request.message,
     ...handlers,
   };
 }

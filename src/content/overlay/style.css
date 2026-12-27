@@ -101,7 +101,8 @@
 }
 
 .pixiv-lingo-tile:focus-visible,
-.pixiv-lingo-add-region:focus-visible {
+.pixiv-lingo-add-region:focus-visible,
+.pixiv-lingo-request:focus-visible {
   outline: none;
   box-shadow: var(--pl-focus-ring);
 }
@@ -307,18 +308,44 @@
   white-space: pre-wrap;
 }
 
-.pixiv-lingo-add-region {
+.pixiv-lingo-page-actions {
   position: fixed;
   right: 16px;
   bottom: 16px;
   z-index: 2;
   pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--pl-space-2);
+}
+
+.pixiv-lingo-add-region,
+.pixiv-lingo-request {
   border: 1px solid var(--pl-color-border);
   background: var(--pl-color-surface);
   color: var(--pl-color-text);
   border-radius: var(--pl-radius-md);
   padding: 8px 12px;
   cursor: pointer;
+  font: var(--pl-font);
+  box-shadow: var(--pl-shadow-panel);
+}
+
+.pixiv-lingo-request-form {
+  width: 240px;
+  padding: var(--pl-space-2) 10px;
+  font: var(--pl-font);
+  box-shadow: var(--pl-shadow-panel);
+}
+
+.pixiv-lingo-request-message {
+  margin: 0;
+  max-width: 240px;
+  padding: 6px 8px;
+  border-radius: var(--pl-radius-sm);
+  background: var(--pl-color-surface);
+  color: var(--pl-color-unavailable);
   font: var(--pl-font);
   box-shadow: var(--pl-shadow-panel);
 }

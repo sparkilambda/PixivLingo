@@ -1,7 +1,7 @@
 # Step 31: Reports and moderation page
 
 - Branch: `step/31-reports-moderation-page`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

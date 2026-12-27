@@ -40,7 +40,7 @@ The beta release for a group of testers happens after step 38 is merged. Step 37
 | [29 CI deploys Worker and migrations](#29-ci-deploys-worker-and-migrations)     | `step/29-ci-deploy`               | Done             |
 | [30 Region owner edits](#30-region-owner-edits)                                 | `step/30-region-owner-edits`      | Done             |
 | [31 Reports and moderation page](#31-reports-and-moderation-page)               | `step/31-reports-moderation-page` | Done             |
-| [32 Translation requests](#32-translation-requests)                             | `step/32-translation-requests`    | Ready for review |
+| [32 Translation requests](#32-translation-requests)                             | `step/32-translation-requests`    | Done             |
 | [33 Browse page](#33-browse-page)                                               | `step/33-browse-page`             | Planned          |
 | [34 Translated tag on Pixiv listings](#34-translated-tag-on-pixiv-listings)     | `step/34-listing-tags`            | Planned          |
 | [35 Public profiles and privacy](#35-public-profiles-and-privacy)               | `step/35-public-profiles`         | Planned          |

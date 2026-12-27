@@ -1,7 +1,7 @@
 # Step 32: Translation requests
 
 - Branch: `step/32-translation-requests`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

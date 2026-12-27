@@ -21,6 +21,7 @@ const customPost: FixturePost = {
   illustId: 'custom',
   pageCount: 1,
   marker: FIXTURE_MARKER,
+  post: { title: 'Custom fixture', artistName: 'Fixture artist', r18: false },
   regions: [
     {
       id: 'custom-r1',

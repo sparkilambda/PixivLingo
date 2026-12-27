@@ -90,6 +90,15 @@ describe('fixture posts', () => {
     expect(multilingual).toBe(true);
   });
 
+  it('saves fixture post metadata and marks one post R-18', () => {
+    expect(postById('111').post.r18).toBe(false);
+    expect(postById('127177883').post.r18).toBe(true);
+    for (const post of fixturePosts) {
+      expect(post.post.title.length).toBeGreaterThan(0);
+      expect(post.post.artistName.length).toBeGreaterThan(0);
+    }
+  });
+
   it('includes multi-page posts 333 and 127177883', () => {
     expect(postById('333').pageCount).toBeGreaterThan(1);
     expect(postById('127177883').pageCount).toBeGreaterThan(1);

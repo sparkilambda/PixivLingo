@@ -40,6 +40,7 @@ export function seedSql(createdAt = '2026-12-20T00:00:00.000Z'): string {
     'DELETE FROM reports;',
     'DELETE FROM candidates;',
     'DELETE FROM regions;',
+    'DELETE FROM posts;',
     `DELETE FROM request_writes WHERE user_id LIKE 'seed-voter-%';`,
     `DELETE FROM translation_requests WHERE user_id LIKE 'seed-voter-%';`,
     `DELETE FROM users WHERE id LIKE 'seed-voter-%';`,
@@ -66,6 +67,9 @@ export function seedSql(createdAt = '2026-12-20T00:00:00.000Z'): string {
   }
 
   for (const post of fixturePosts) {
+    statements.push(
+      `INSERT INTO posts (illust_id, title, artist_name, r18, updated_at) VALUES (${sqlString(post.illustId)}, ${sqlString(post.post.title)}, ${sqlString(post.post.artistName)}, ${post.post.r18 ? 1 : 0}, ${sqlString(createdAt)});`,
+    );
     for (const region of post.regions) {
       statements.push(
         `INSERT INTO regions (id, illust_id, page_index, x, y, width, height, original, created_at) VALUES (${sqlString(region.id)}, ${sqlString(region.illustId)}, ${region.pageIndex}, ${region.box.x}, ${region.box.y}, ${region.box.width}, ${region.box.height}, ${sqlString(region.original)}, ${sqlString(createdAt)});`,

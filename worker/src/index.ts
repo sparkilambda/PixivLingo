@@ -16,6 +16,12 @@ import {
 } from './moderation';
 import { listModerationLog } from './moderation-log';
 import { createReport, listReports, resolveReport } from './reports';
+import {
+  listRecent,
+  listRequested,
+  listTranslated,
+  listUntranslated,
+} from './browse';
 import { clearRequest, getRequests, putRequest } from './requests';
 import { createRegion, createTranslation } from './submissions';
 import { clearVote, putVote } from './votes';
@@ -65,6 +71,30 @@ const ROUTES: Route[] = [
     pattern: /^\/health$/,
     auth: 'none',
     handle: () => Response.json({ ok: true }),
+  },
+  {
+    method: 'GET',
+    pattern: /^\/v1\/browse\/translated$/,
+    auth: 'none',
+    handle: ({ request, env }) => listTranslated(request, env),
+  },
+  {
+    method: 'GET',
+    pattern: /^\/v1\/browse\/requested$/,
+    auth: 'none',
+    handle: ({ request, env }) => listRequested(request, env),
+  },
+  {
+    method: 'GET',
+    pattern: /^\/v1\/browse\/recent$/,
+    auth: 'none',
+    handle: ({ request, env }) => listRecent(request, env),
+  },
+  {
+    method: 'GET',
+    pattern: /^\/v1\/browse\/untranslated$/,
+    auth: 'none',
+    handle: ({ request, env }) => listUntranslated(request, env),
   },
   {
     method: 'GET',

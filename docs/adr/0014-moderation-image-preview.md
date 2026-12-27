@@ -38,3 +38,14 @@ The user asked, while reviewing step 31, to try this preview on the moderation p
 - Saving image URLs on regions was rejected because the preview can resolve the current master URL at review time, and the Worker should keep storing boxes and text only.
 - Proxying images through the Worker was rejected because the project does not re-host Pixiv images.
 - Leaving the empty box diagram as the only preview was rejected for this review, because a moderator cannot see where the region sits on the artwork.
+
+## Addendum (2026-12-27, Browse thumbnails)
+
+Step 33 shows a thumbnail on each Browse-page entry. The user asked to add those thumbnails, because the same Pixiv pages-list fetch and Referer rule were already validated on the moderation page.
+
+- The Browse page reuses the pages-list fetch from `https://www.pixiv.net/ajax/illust/:id/pages` with cookies omitted, then shows the `small` image when present, otherwise `regular`. A tile fetches only when it scrolls into view.
+- The Worker still stores no image URL and no image bytes. Nothing is proxied or re-hosted.
+- No new permission is needed. The existing host access and `declarativeNetRequest` Referer rule already cover this.
+- R-18 thumbnails are hidden by default. A page-level **Show R-18 thumbnails** toggle is stored locally. With the toggle on, a failed load shows a placeholder. R-18 posts make no Pixiv request unless the toggle is on.
+- Pixiv's terms remain a constraint: the page displays Pixiv images in the user's browser and does not copy or redistribute them.
+- Automated tests mock the Pixiv responses. They do not call live Pixiv.

@@ -30,7 +30,7 @@ Show translations on Pixiv artwork and use those translations for Japanese study
 
 | Permission                                     | Why it is needed                                                                                                    |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `storage`                                      | Saves the mode, language list, signed-in session, and Browse R-18 thumbnail setting on this device.                 |
+| `storage`                                      | Saves the mode, language list, and signed-in session on this device.                                                |
 | `declarativeNetRequest`                        | Sets a Pixiv Referer on `i.pximg.net` image requests so the moderation preview and Browse thumbnails can load.      |
 | Content-script match `https://www.pixiv.net/*` | The content script runs on Pixiv pages and draws the overlay on artwork.                                            |
 | `https://www.pixiv.net/*`                      | The moderation page and the Browse page read an artwork's page list so they can show the image.                     |
@@ -45,7 +45,7 @@ Certify limited use. The extension collects:
 
 - Personally identifiable information: email address, username, and display name.
 - Authentication information: password at sign-in or sign-up, and the session token.
-- Website content: original Japanese text and translations submitted from an artwork, plus report reasons, notes, suggested region edits, translation requests, and the artwork title, artist name, and R-18 status.
+- Website content: original Japanese text and translations submitted from an artwork, plus report reasons, notes, suggested region edits, translation requests, and the artwork title, artist name, artist id, and R-18 status.
 - Web history: the artwork id of the Pixiv page the user is viewing, sent so the Worker can return that post's regions.
 
 The extension does not collect health, financial, location, or personal communications data. It does not sell user data. It does not use data for advertising or credit decisions.
@@ -57,7 +57,7 @@ The Firefox manifest already declares these required categories:
 - `authenticationInfo`: username, password, and session token.
 - `personallyIdentifyingInfo`: email address and display name.
 - `browsingActivity`: the Pixiv artwork id of the page being viewed.
-- `websiteContent`: original Japanese text, submitted translations, report notes, suggested region edits, translation requests, and saved artwork title, artist name, and R-18 status.
+- `websiteContent`: original Japanese text, submitted translations, report notes, suggested region edits, translation requests, and saved artwork title, artist name, artist id, and R-18 status.
 
 `technicalAndInteraction` is not declared. The extension does not send crash reports or usage metrics.
 

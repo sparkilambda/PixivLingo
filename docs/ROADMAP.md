@@ -509,8 +509,9 @@ A new unlisted extension page lists posts that have translations, requested post
 - The page searches and filters posts that have translations, filtered by language. A **Requested** tab lists artworks with open requests in the selected language, most requests first. Each requested entry shows the count and whether that language already has translations. It shows a list of recent translations and a list of untranslated regions, which works as a queue for translators.
 - Lists are paginated on the Worker.
 - Each entry shows the title, the artist name, an R-18 label when it applies, a link to the artwork, and a thumbnail. The thumbnail is resolved at view time from Pixiv's pages list with cookies omitted, using the existing Referer rule. The Worker stores no image URL and no image bytes, and nothing is re-hosted.
-- R-18 thumbnails are hidden by default. A page-level **Show R-18 thumbnails** toggle is stored locally. With the toggle on, a failed load shows a placeholder.
-- The content script saves the title, artist name, and R-18 status from the artwork page DOM when a region is added or a request is made. It makes no extra requests to Pixiv. A migration adds a `posts` table for that data. Posts created before this step show their id until someone opens them again.
+- R-18 artworks never load a thumbnail. The entry still shows the R-18 label and a placeholder.
+- The thumbnail opens the artwork page. The artist name opens the artist page when the artist id was saved.
+- The content script saves the title, artist name, artist id, and R-18 status from the artwork page DOM when a region is added or a request is made. It makes no extra requests to Pixiv. A migration adds a `posts` table for that data. Posts created before this step show their id until someone opens them again.
 - [docs/PRIVACY.md](PRIVACY.md) and [docs/STORE.md](STORE.md) mention the saved post metadata. [ADR 0014](adr/0014-moderation-image-preview.md) gets a Browse-thumbnails addendum.
 - Unit tests cover the Worker list routes and the saved post fields. Playwright covers the Browse page on the mock build.
 

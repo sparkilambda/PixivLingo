@@ -46,6 +46,6 @@ Step 33 shows a thumbnail on each Browse-page entry. The user asked to add those
 - The Browse page reuses the pages-list fetch from `https://www.pixiv.net/ajax/illust/:id/pages` with cookies omitted, then shows the `small` image when present, otherwise `regular`. A tile fetches only when it scrolls into view.
 - The Worker still stores no image URL and no image bytes. Nothing is proxied or re-hosted.
 - No new permission is needed. The existing host access and `declarativeNetRequest` Referer rule already cover this.
-- R-18 thumbnails are hidden by default. A page-level **Show R-18 thumbnails** toggle is stored locally. With the toggle on, a failed load shows a placeholder. R-18 posts make no Pixiv request unless the toggle is on.
+- R-18 artworks never load a thumbnail. Those entries show a placeholder and make no Pixiv image request.
 - Pixiv's terms remain a constraint: the page displays Pixiv images in the user's browser and does not copy or redistribute them.
 - Automated tests mock the Pixiv responses. They do not call live Pixiv.

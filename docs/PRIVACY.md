@@ -15,7 +15,6 @@ The extension stores these values in browser extension storage:
 - The signed-in session: session token, user id, username, email, expiry, and role.
 - A short-lived account form draft: which form was open, the username, and the email. The password is not stored.
 - The time of the last session check.
-- Whether the Browse page shows R-18 thumbnails. The default is hidden.
 - In mock builds only: local votes, mock submissions, a mock display name, mock reports, mock translation requests, and mock post metadata.
 
 Mock builds are for local review and automated tests. Store and tester packages are remote builds and do not include mock fixtures.
@@ -26,7 +25,7 @@ The content script reads the current Pixiv artwork page so it can place overlays
 
 When a moderator opens the Reports tab, the extension asks Pixiv for that artwork's page list and loads the matching master image so the region boxes can be drawn on the page. Those requests omit cookies. The image is shown in the extension and is not stored.
 
-When the Browse page shows a thumbnail, the extension asks Pixiv for that artwork's page list and loads a thumbnail image. Those requests omit cookies. R-18 thumbnails are not requested unless **Show R-18 thumbnails** is on. The image is shown in the extension and is not stored.
+When the Browse page shows a thumbnail, the extension asks Pixiv for that artwork's page list and loads a thumbnail image. Those requests omit cookies. R-18 artworks make no thumbnail request. The image is shown in the extension and is not stored.
 
 When the mode is Translation or Study, the background worker calls the PixivLingo API with:
 
@@ -40,7 +39,7 @@ When the mode is Translation or Study, the background worker calls the PixivLing
 - A user id, when that user or a moderator opens a profile.
 - A report reason, optional note, and, for a suggested region edit, the suggested original text or box, when a signed-in user reports a translation or suggests an edit.
 - The artwork id and the requested language, when a signed-in user asks for an artwork to be translated.
-- The artwork title, artist name, and R-18 status read from the artwork page, when a signed-in user adds a region or requests a translation.
+- The artwork title, artist name, artist id, and R-18 status read from the artwork page, when a signed-in user adds a region or requests a translation.
 
 Signed-out users can read regions and translations. Writes need a signed-in account.
 
@@ -60,7 +59,7 @@ Cloudflare D1 stores:
 - Reports: the reporter, the target region or translation, the reason, the optional note, any suggested text or box, the status, and who resolved it.
 - Translation requests: the user, the artwork id, and the requested language.
 - Request-write timestamps, used for the hourly limit.
-- Post metadata: the artwork id, title, artist name, and R-18 status saved from the artwork page.
+- Post metadata: the artwork id, title, artist name, artist id, and R-18 status saved from the artwork page.
 
 The Worker does not store Pixiv images. Cloudflare may keep ordinary request logs for the Worker, including IP address and time, as part of running the service.
 

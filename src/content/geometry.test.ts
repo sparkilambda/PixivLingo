@@ -8,6 +8,7 @@ import {
   MIN_DRAW_PX,
   moveRect,
   pageAtPoint,
+  requestAnchorBesideLike,
   panelPosition,
   pixelsToRegion,
   rectFromPoints,
@@ -245,6 +246,23 @@ describe('panelPosition', () => {
       top: 12,
       width: 280,
     });
+  });
+});
+
+describe('request anchors', () => {
+  it('places the request cluster immediately left of Like', () => {
+    expect(
+      requestAnchorBesideLike(
+        { x: 634, y: 434, width: 44, height: 32 },
+        { width: 200, height: 32 },
+      ),
+    ).toEqual({ x: 426, y: 434 });
+    expect(
+      requestAnchorBesideLike(
+        { x: 634, y: 434, width: 44, height: 32 },
+        { width: 240, height: 160 },
+      ),
+    ).toEqual({ x: 386, y: 306 });
   });
 });
 

@@ -63,7 +63,8 @@ Disabled controls use reduced opacity and `cursor: default`. Every interactive e
 - **Candidate cards.** Each translation is a bordered card on `--pl-color-surface-raised`. The body shows the language chip, the text, and the author's display name, or the username when none is set. For a moderator, that name opens the author's profile. The footer holds thumbs-up and thumbs-down vote buttons with their counts, then Delete. A vote, delete, or sign-in error sits inside that card. A region-delete error sits under the panel header.
 - **Pagination.** When a region has more than 3 candidates, Previous and Next sit under the cards with "Page x of y". The shown translation is first on page 1.
 - **Study.** "Your sentence" is a dashed drop zone with a placeholder. Placed tiles use the accent border. "Word bank" tiles are raised chips with a stronger bottom border. **Check** is primary. **Clear** and **Show answer** are secondary. **Add translation** sits in a separated footer.
-- **Add region.** Fixed at the bottom left, above **Request translation**, using the surface, border, and panel shadow.
+- **Add region.** Fixed at the bottom left, using the surface, border, and panel shadow.
+- **Request translation.** Sits in Pixiv's Like bar, immediately left of Like, and uses that bar's text color and compact height. The language sits in 「」, then the count. It hides whenever that bar is hidden.
 - **Regions.** In Translation and Study, every region has a visible outline that strengthens on hover or focus. Region ids are not shown. Disabled draws nothing.
 - **Drawing.** The preview and pending box use `--pl-region-draw` and `--pl-region-pending`. The region editor keeps that preview, adds eight `--pl-region-draw` handles, and hides the original-text form while a redraw, move, or resize is in progress.
 

@@ -5,7 +5,7 @@
 
 ## What changed
 
-- In Translation and Study, **Add region** sits above **Request translation** at the bottom left, clear of Pixiv's back-to-top control. The button shows the request count for one language: the signed-in user's request language when they have one, otherwise the primary language from the popup.
+- In Translation and Study, **Add region** stays at the bottom left. **Request translation** sits in Pixiv's Like bar, immediately left of Like, and matches that bar's compact style. It hides whenever that bar is hidden. The button shows the request count for one language, with that language in 「」: the signed-in user's request language when they have one, otherwise the primary language from the popup.
 - Clicking the button opens a language picker. The user's languages come first. **Request** stores one request per user per artwork. Asking again in another language moves that request. **Remove request** clears it. After a successful request, the counter switches to the selected language.
 - A signed-out remote user still sees the count. Clicking the button asks them to sign in from the popup. Mock builds do not require sign-in.
 - Restricted users can still request, matching votes. Each user may change a request at most 60 times per rolling hour.
@@ -26,7 +26,7 @@
 
 1. `pnpm build`. Open `chrome://extensions`, enable Developer mode, and choose **Load unpacked**. Select `.output/chrome-mv3`.
 2. Open the popup, set **Translation**, and leave the language list as English, or put English first.
-3. Open `https://www.pixiv.net/en/artworks/127177883`. **Add region** should appear at the bottom left, with **Request translation** under it and the English count. Pixiv's back-to-top button should stay fully visible and clickable.
+3. Open `https://www.pixiv.net/en/artworks/127177883`. **Add region** should appear at the bottom left. **Request translation** should sit in the Like bar, immediately left of **Like**, with the English count, and match that bar's compact style. Like, bookmark, share, and more should stay fully visible and clickable. Scroll until the Like bar leaves the viewport: **Request translation** should hide with it, and should not stay floating on the artwork. Pixiv's back-to-top button should stay fully visible and clickable.
 4. While signed out, click **Request translation**. The page should say to sign in from the popup. The form should not open.
 5. Sign in from the popup and reload the artwork. Click **Request translation**. A language picker should open, with your languages first. Choose English and click **Request**. The button should read **Requested**, still show English, and the count should go up by one.
 6. Open the form again, choose another language such as Spanish, and click **Change request**. The counter should switch to Spanish and show that language's count. English should drop by one.

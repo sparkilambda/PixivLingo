@@ -455,7 +455,7 @@ describe('Overlay', () => {
     ).toBeNull();
   });
 
-  it('shows the request count next to Add region', () => {
+  it('shows the request count beside Like', () => {
     const onOpenRequest = vi.fn();
     render(
       <Overlay
@@ -463,6 +463,12 @@ describe('Overlay', () => {
         ui="translation"
         languages={['en']}
         pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        artworkFrame={{ x: 20, y: 10, width: 500, height: 400 }}
+        artworkLike={{
+          box: { x: 480, y: 416, width: 44, height: 32 },
+          background: 'rgba(31, 31, 31, 0.92)',
+          color: 'rgb(245, 245, 245)',
+        }}
         requestLanguage="en"
         requestCount={3}
         onStartDraw={() => undefined}
@@ -473,14 +479,34 @@ describe('Overlay', () => {
 
     const addRegion = screen.getByRole('button', { name: 'Add region' });
     const button = screen.getByRole('button', { name: /Request translation/ });
-    expect(
-      addRegion.compareDocumentPosition(button) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(button.textContent).toContain('English');
+    const cluster = button.parentElement;
+    expect(addRegion.parentElement).not.toBe(cluster);
+    expect(Number.parseFloat(cluster?.style.left ?? '')).toBeLessThan(480);
+    expect(cluster?.style.top).toBe('416px');
+    expect(button.className).toContain('is-bar');
+    expect(button.textContent).toContain('「English」');
     expect(button.textContent).toContain('3');
     fireEvent.click(button);
     expect(onOpenRequest).toHaveBeenCalledOnce();
+  });
+
+  it('hides the request control when the Like bar is missing', () => {
+    render(
+      <Overlay
+        regions={regions}
+        ui="translation"
+        pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        requestLanguage="en"
+        requestCount={3}
+        onStartDraw={() => undefined}
+        onCancelDraw={() => undefined}
+        onOpenRequest={() => undefined}
+      />,
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Request translation/ }),
+    ).toBeNull();
   });
 
   it('shows the sign-in message next to the request button', () => {
@@ -489,6 +515,11 @@ describe('Overlay', () => {
         regions={regions}
         ui="translation"
         pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
+        artworkLike={{
+          box: { x: 480, y: 416, width: 44, height: 32 },
+          background: 'rgba(31, 31, 31, 0.92)',
+          color: 'rgb(245, 245, 245)',
+        }}
         requestLanguage="en"
         requestCount={3}
         requestMessage="Sign in from the popup to request a translation."

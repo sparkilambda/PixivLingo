@@ -21,7 +21,7 @@ describe('RequestButton', () => {
 
     const button = screen.getByRole('button', { name: /Request translation/ });
     expect(button.getAttribute('aria-pressed')).toBe('false');
-    expect(button.textContent).toContain('English');
+    expect(button.textContent).toContain('「English」');
     expect(button.textContent).toContain('3');
   });
 
@@ -38,7 +38,7 @@ describe('RequestButton', () => {
 
     const button = screen.getByRole('button', { name: /Requested/ });
     expect(button.getAttribute('aria-pressed')).toBe('true');
-    expect(button.textContent).toContain('Español');
+    expect(button.textContent).toContain('「Español」');
     expect(button.textContent).toContain('2');
   });
 });

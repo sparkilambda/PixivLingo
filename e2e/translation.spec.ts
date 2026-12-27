@@ -212,6 +212,23 @@ test('requesting a language switches the counter, then removing it restores the 
   await expect(request).toContainText('English');
   await expect(request).toContainText('3');
 
+  const requestBox = await request.boundingBox();
+  const likeBox = await pixiv
+    .getByRole('button', { name: 'Like' })
+    .boundingBox();
+  const bookmarkBox = await pixiv
+    .getByRole('button', { name: 'Bookmark' })
+    .boundingBox();
+  const moreBox = await pixiv
+    .getByRole('button', { name: 'More' })
+    .boundingBox();
+  if (!requestBox || !likeBox || !bookmarkBox || !moreBox) {
+    throw new Error('Like-bar controls are missing a bounding box');
+  }
+  expect(requestBox.x + requestBox.width).toBeLessThanOrEqual(likeBox.x);
+  expect(requestBox.x + requestBox.width).toBeLessThanOrEqual(bookmarkBox.x);
+  expect(requestBox.x + requestBox.width).toBeLessThanOrEqual(moreBox.x);
+
   await request.click();
   const form = pixiv.getByRole('form', { name: 'Request translation' });
   await expect(form).toBeVisible();

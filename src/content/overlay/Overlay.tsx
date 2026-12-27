@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   DEFAULT_LANGUAGES,
   type LanguageCode,
@@ -14,6 +20,7 @@ import type {
 } from '../../lib/types';
 import {
   boxesDiffer,
+  requestAnchorBesideLike,
   regionToPixels,
   type PageBox,
   type Rect,
@@ -60,6 +67,12 @@ export type OverlayProps = {
   panelMessage?: PanelMessage | null;
   openRegionId?: string | null;
   pages?: readonly PageBox[];
+  artworkFrame?: Rect;
+  artworkLike?: {
+    box: Rect;
+    background: string;
+    color: string;
+  };
   drawing?: boolean;
   editor?: OverlayEditor | null;
   draft?: OverlayDraft | null;
@@ -109,6 +122,7 @@ export function Overlay({
   panelMessage = null,
   openRegionId = null,
   pages = [],
+  artworkLike,
   drawing = false,
   editor = null,
   draft = null,
@@ -157,7 +171,32 @@ export function Overlay({
   const onCancelSubmitRef = useRef(onCancelSubmit);
   const onCancelRequestRef = useRef(onCancelRequest);
   const requestButtonRef = useRef<HTMLDivElement>(null);
+  const [clusterSize, setClusterSize] = useState({ width: 200, height: 32 });
   const editorOpen = drawing || editor !== null;
+  const requestAnchor = artworkLike
+    ? requestAnchorBesideLike(artworkLike.box, clusterSize)
+    : null;
+
+  useLayoutEffect(() => {
+    const node = requestButtonRef.current;
+    if (!node) {
+      return;
+    }
+
+    const update = () => {
+      const rect = node.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) {
+        return;
+      }
+      setClusterSize({ width: rect.width, height: rect.height });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+    };
+  }, [editorOpen, requestFormOpen, requestMessage, pages.length]);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -432,21 +471,34 @@ export function Overlay({
         />
       ) : null}
       {interactive && pages.length > 0 && onStartDraw && onCancelDraw ? (
-        <div className="pixiv-lingo-page-actions" ref={requestButtonRef}>
+        <div className="pixiv-lingo-add-region-anchor">
           <AddRegionButton
             drawing={editorOpen}
             onStart={onStartDraw}
             onCancel={onCancelDraw}
           />
-          {!editorOpen && requestMessage && !requestFormOpen ? (
+        </div>
+      ) : null}
+      {interactive &&
+      pages.length > 0 &&
+      requestAnchor &&
+      !editorOpen &&
+      onOpenRequest ? (
+        <div
+          className="pixiv-lingo-request-cluster is-bar"
+          ref={requestButtonRef}
+          style={{
+            left: requestAnchor.x,
+            top: requestAnchor.y,
+            color: artworkLike?.color,
+          }}
+        >
+          {requestMessage && !requestFormOpen ? (
             <p className="pixiv-lingo-request-message" aria-live="polite">
               {requestMessage}
             </p>
           ) : null}
-          {!editorOpen &&
-          requestFormOpen &&
-          onSubmitRequest &&
-          onCancelRequest ? (
+          {requestFormOpen && onSubmitRequest && onCancelRequest ? (
             <RequestForm
               defaultLanguage={requestLanguage}
               preferredLanguages={languages}
@@ -457,15 +509,14 @@ export function Overlay({
               onCancel={onCancelRequest}
             />
           ) : null}
-          {!editorOpen && onOpenRequest ? (
-            <RequestButton
-              language={requestLanguage}
-              count={requestCount}
-              requested={requestMine !== null}
-              expanded={requestFormOpen}
-              onClick={onOpenRequest}
-            />
-          ) : null}
+          <RequestButton
+            language={requestLanguage}
+            count={requestCount}
+            requested={requestMine !== null}
+            expanded={requestFormOpen}
+            onBar
+            onClick={onOpenRequest}
+          />
         </div>
       ) : null}
       {editorOpen && onEditorChange ? (

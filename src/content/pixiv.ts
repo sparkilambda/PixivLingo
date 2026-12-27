@@ -79,6 +79,167 @@ function imageSource(image: HTMLImageElement): string {
   return image.currentSrc || image.getAttribute('src') || image.src;
 }
 
+function rectOf(element: Element): {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+} {
+  const rect = element.getBoundingClientRect();
+  return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+}
+
+// Guess: Pixiv centers each artwork page in a column wider than the image.
+// The nearest wider ancestor is that viewer. Hashed class names are unstable.
+export function artworkViewerBox(image: HTMLImageElement): {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+} {
+  const imageRect = rectOf(image);
+  let node = image.parentElement;
+
+  while (node) {
+    const rect = rectOf(node);
+    if (rect.width > imageRect.width + 8 && rect.x <= imageRect.x + 1) {
+      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+    }
+    node = node.parentElement;
+  }
+
+  return imageRect;
+}
+
+export type ArtworkLikeChrome = {
+  box: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
+  background: string;
+  color: string;
+};
+
+function isTransparent(color: string): boolean {
+  return color === 'transparent' || color === 'rgba(0, 0, 0, 0)';
+}
+
+const ACTION_GROUP_GAP_PX = 48;
+
+// Guess: Pixiv puts Like and the other artwork actions on the right of the
+// strip under the last page. Like is the leftmost of that group. Labels are
+// localized, so this uses position rather than text.
+export function findArtworkLikeButton(
+  lastImage: HTMLImageElement,
+  viewer: { x: number; y: number; width: number; height: number },
+): HTMLButtonElement | null {
+  const imageRect = rectOf(lastImage);
+  const candidates: { button: HTMLButtonElement; x: number; right: number }[] =
+    [];
+
+  for (const button of lastImage.ownerDocument.querySelectorAll('button')) {
+    const rect = rectOf(button);
+    if (rect.width < 8 || rect.height < 8 || rect.height > 40) {
+      continue;
+    }
+    // The Like bar sits under the last page, and Pixiv can stick it over the
+    // lower part of a tall image. Keep both placements.
+    if (rect.y + rect.height < imageRect.y) {
+      continue;
+    }
+    if (rect.y > imageRect.y + imageRect.height + 80) {
+      continue;
+    }
+    if (rect.x + rect.width < viewer.x || rect.x > viewer.x + viewer.width) {
+      continue;
+    }
+    candidates.push({
+      button,
+      x: rect.x,
+      right: rect.x + rect.width,
+    });
+  }
+
+  candidates.sort((left, right) => left.x - right.x);
+  const last = candidates[candidates.length - 1];
+  if (!last) {
+    return null;
+  }
+
+  let groupStart = candidates.length - 1;
+  while (groupStart > 0) {
+    const previous = candidates[groupStart - 1];
+    const current = candidates[groupStart];
+    if (!previous || !current) {
+      break;
+    }
+    if (current.x - previous.right > ACTION_GROUP_GAP_PX) {
+      break;
+    }
+    groupStart -= 1;
+  }
+
+  return candidates[groupStart]?.button ?? last.button;
+}
+
+export function artworkLikeChrome(
+  like: HTMLButtonElement,
+  viewer: { x: number; y: number; width: number; height: number },
+): ArtworkLikeChrome {
+  const color = getComputedStyle(like).color;
+  let background = 'transparent';
+  let node: HTMLElement | null = like.parentElement;
+
+  while (node) {
+    const rect = rectOf(node);
+    const fill = getComputedStyle(node).backgroundColor;
+    if (rect.width >= viewer.width - 8 && !isTransparent(fill)) {
+      background = fill;
+      break;
+    }
+    node = node.parentElement;
+  }
+
+  return { box: rectOf(like), background, color };
+}
+
+function isHidden(element: HTMLElement): boolean {
+  const style = getComputedStyle(element);
+  return (
+    style.display === 'none' ||
+    style.visibility === 'hidden' ||
+    style.opacity === '0'
+  );
+}
+
+/** True when Like is painted inside the viewport, including a stuck bar. */
+export function artworkLikeIsShown(like: HTMLButtonElement): boolean {
+  const rect = like.getBoundingClientRect();
+  if (rect.width < 8 || rect.height < 8) {
+    return false;
+  }
+  if (
+    rect.bottom <= 0 ||
+    rect.top >= window.innerHeight ||
+    rect.right <= 0 ||
+    rect.left >= window.innerWidth
+  ) {
+    return false;
+  }
+
+  let node: HTMLElement | null = like;
+  while (node) {
+    if (isHidden(node)) {
+      return false;
+    }
+    node = node.parentElement;
+  }
+
+  return true;
+}
+
 export function collectArtworkImages(
   root: ParentNode,
   illustId: string,

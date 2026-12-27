@@ -11,6 +11,7 @@ const translatedPage = {
       post: {
         title: 'Fixture morning',
         artistName: 'Fixture artist A',
+        artistId: '99',
         r18: false,
       },
       languages: ['en'],
@@ -21,6 +22,7 @@ const translatedPage = {
       post: {
         title: 'Fixture placeholder',
         artistName: 'Fixture artist C',
+        artistId: '42',
         r18: true,
       },
       languages: ['en'],
@@ -98,6 +100,7 @@ describe('Browse App', () => {
                   post: {
                     title: 'Fixture three pages',
                     artistName: 'Fixture artist B',
+                    artistId: '12',
                     r18: false,
                   },
                   languages: ['en'],
@@ -148,12 +151,21 @@ describe('Browse App', () => {
     vi.unstubAllGlobals();
   });
 
-  it('lists translated posts and hides R-18 thumbnails by default', async () => {
+  it('lists translated posts and never loads R-18 thumbnails', async () => {
     render(<App />);
     expect(
-      await screen.findByRole('link', { name: 'Fixture morning' }),
+      await screen.findByRole('link', { name: /^Fixture morning$/ }),
     ).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: 'Open Fixture morning' }),
+    ).toHaveProperty('href', 'https://www.pixiv.net/en/artworks/111');
+    expect(
+      screen.getByRole('link', { name: 'Fixture artist A' }),
+    ).toHaveProperty('href', 'https://www.pixiv.net/en/users/99');
     expect(screen.getByTestId('r18-placeholder')).toBeTruthy();
+    expect(
+      screen.queryByRole('checkbox', { name: 'Show R-18 thumbnails' }),
+    ).toBeNull();
     await vi.waitFor(() => {
       expect(fetch).toHaveBeenCalled();
     });
@@ -163,23 +175,9 @@ describe('Browse App', () => {
     expect(fetched.some((url) => url.includes('127177883'))).toBe(false);
   });
 
-  it('loads R-18 thumbnails after the toggle is turned on', async () => {
-    render(<App />);
-    await screen.findByRole('link', { name: 'Fixture placeholder' });
-    fireEvent.click(
-      screen.getByRole('checkbox', { name: 'Show R-18 thumbnails' }),
-    );
-    await vi.waitFor(() => {
-      const fetched = vi
-        .mocked(fetch)
-        .mock.calls.map((call) => fetchUrl(call[0]));
-      expect(fetched.some((url) => url.includes('127177883'))).toBe(true);
-    });
-  });
-
   it('switches tabs, searches, and loads more', async () => {
     render(<App />);
-    await screen.findByRole('link', { name: 'Fixture morning' });
+    await screen.findByRole('link', { name: /^Fixture morning$/ });
 
     fireEvent.click(screen.getByRole('tab', { name: 'Requested' }));
     expect(
@@ -187,7 +185,7 @@ describe('Browse App', () => {
     ).toBeTruthy();
 
     fireEvent.click(screen.getByRole('tab', { name: 'Translated' }));
-    await screen.findByRole('link', { name: 'Fixture morning' });
+    await screen.findByRole('link', { name: /^Fixture morning$/ });
     fireEvent.change(screen.getByRole('searchbox'), {
       target: { value: 'Fixture' },
     });
@@ -202,7 +200,7 @@ describe('Browse App', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
     expect(
-      await screen.findByRole('link', { name: 'Fixture three pages' }),
+      await screen.findByRole('link', { name: /^Fixture three pages$/ }),
     ).toBeTruthy();
   });
 });

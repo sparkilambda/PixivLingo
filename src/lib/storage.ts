@@ -67,7 +67,6 @@ export const KEYS = {
   mockReports: 'local:mockReports',
   mockRequests: 'local:mockRequests',
   mockPosts: 'local:mockPosts',
-  browseShowR18: 'local:browseShowR18',
 } as const;
 
 export const DEFAULT_MODE: Mode = 'translation';
@@ -85,7 +84,6 @@ export const DEFAULT_MOCK_DISPLAY_NAME: string | null = null;
 export const DEFAULT_MOCK_REPORTS: MockReport[] = [];
 export const DEFAULT_MOCK_REQUESTS: MockRequests = {};
 export const DEFAULT_MOCK_POSTS: MockPosts = {};
-export const DEFAULT_BROWSE_SHOW_R18 = false;
 
 export function parseMode(value: unknown): Mode {
   return oneOfMode(value) ? value : DEFAULT_MODE;
@@ -354,13 +352,6 @@ export const mockPostsItem = storage.defineItem<MockPosts>(KEYS.mockPosts, {
   fallback: DEFAULT_MOCK_POSTS,
 });
 
-export const browseShowR18Item = storage.defineItem<boolean>(
-  KEYS.browseShowR18,
-  {
-    fallback: DEFAULT_BROWSE_SHOW_R18,
-  },
-);
-
 export async function getMode(): Promise<Mode> {
   return parseMode(await modeItem.getValue());
 }
@@ -523,16 +514,4 @@ export async function getMockPosts(): Promise<MockPosts> {
 
 export async function setMockPosts(value: MockPosts): Promise<void> {
   await mockPostsItem.setValue(parseMockPosts(value));
-}
-
-export function parseBrowseShowR18(value: unknown): boolean {
-  return value === true;
-}
-
-export async function getBrowseShowR18(): Promise<boolean> {
-  return parseBrowseShowR18(await browseShowR18Item.getValue());
-}
-
-export async function setBrowseShowR18(value: boolean): Promise<void> {
-  await browseShowR18Item.setValue(parseBrowseShowR18(value));
 }

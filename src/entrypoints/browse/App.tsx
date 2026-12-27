@@ -11,11 +11,7 @@ import {
   requestBrowseTranslated,
   requestBrowseUntranslated,
 } from '../../lib/messages';
-import {
-  getBrowseShowR18,
-  getLanguages,
-  setBrowseShowR18,
-} from '../../lib/storage';
+import { getLanguages } from '../../lib/storage';
 import type {
   BrowseRegionEntry,
   BrowseRequestedEntry,
@@ -48,7 +44,6 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [showR18, setShowR18] = useState(false);
   const [translated, setTranslated] = useState<
     ListState<BrowseTranslatedEntry>
   >({ kind: 'loading' });
@@ -64,16 +59,13 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.all([getLanguages(), getBrowseShowR18()]).then(
-      ([languages, storedShowR18]) => {
-        if (cancelled) {
-          return;
-        }
-        setLanguage(languages[0] ?? 'en');
-        setShowR18(storedShowR18);
-        setReady(true);
-      },
-    );
+    void getLanguages().then((languages) => {
+      if (cancelled) {
+        return;
+      }
+      setLanguage(languages[0] ?? 'en');
+      setReady(true);
+    });
     return () => {
       cancelled = true;
     };
@@ -269,6 +261,7 @@ export default function App() {
         <label>
           Language
           <select
+            className="pl-input"
             value={tab === 'requested' ? (language ?? 'en') : (language ?? '')}
             onChange={(event) => {
               setLanguage(languageOrAny(event.target.value));
@@ -283,9 +276,10 @@ export default function App() {
           </select>
         </label>
         {tab === 'translated' ? (
-          <label>
+          <label className="browse-search">
             Search
             <input
+              className="pl-input"
               type="search"
               value={query}
               onChange={(event) => {
@@ -294,18 +288,6 @@ export default function App() {
             />
           </label>
         ) : null}
-        <label>
-          <input
-            type="checkbox"
-            checked={showR18}
-            onChange={(event) => {
-              const next = event.target.checked;
-              setShowR18(next);
-              void setBrowseShowR18(next);
-            }}
-          />
-          Show R-18 thumbnails
-        </label>
       </div>
       {current.kind === 'loading' ? <p>Loading…</p> : null}
       {current.kind === 'unavailable' ? (
@@ -321,7 +303,6 @@ export default function App() {
               key={entry.illustId}
               illustId={entry.illustId}
               post={entry.post}
-              showR18={showR18}
             >
               <p className="browse-meta">{entry.languages.join(', ')}</p>
             </PostCard>
@@ -335,7 +316,6 @@ export default function App() {
               key={entry.illustId}
               illustId={entry.illustId}
               post={entry.post}
-              showR18={showR18}
             >
               <p className="browse-meta">
                 {entry.count} {entry.count === 1 ? 'request' : 'requests'}
@@ -352,7 +332,6 @@ export default function App() {
               key={entry.candidateId}
               illustId={entry.illustId}
               post={entry.post}
-              showR18={showR18}
             >
               <p>{entry.text}</p>
               <p className="browse-meta">{entry.original}</p>
@@ -368,7 +347,6 @@ export default function App() {
               illustId={entry.illustId}
               post={entry.post}
               pageIndex={entry.pageIndex}
-              showR18={showR18}
             >
               <p>{entry.original}</p>
             </PostCard>
@@ -378,7 +356,7 @@ export default function App() {
       {current.kind === 'ready' && current.nextCursor ? (
         <button
           type="button"
-          className="pl-button"
+          className="pl-button browse-more"
           onClick={() => {
             void loadMore();
           }}

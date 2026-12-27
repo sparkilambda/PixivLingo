@@ -5,12 +5,10 @@ export function PostThumbnail({
   illustId,
   pageIndex = 0,
   r18,
-  showR18,
 }: {
   illustId: string;
   pageIndex?: number;
   r18: boolean;
-  showR18: boolean;
 }) {
   const tileRef = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(
@@ -18,11 +16,10 @@ export function PostThumbnail({
   );
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const hidden = r18 && !showR18;
 
   useEffect(() => {
     const node = tileRef.current;
-    if (!node || hidden) {
+    if (!node || r18) {
       return;
     }
     if (typeof IntersectionObserver === 'undefined') {
@@ -38,10 +35,10 @@ export function PostThumbnail({
     return () => {
       observer.disconnect();
     };
-  }, [hidden, illustId, pageIndex]);
+  }, [r18, illustId, pageIndex]);
 
   useEffect(() => {
-    if (!visible || hidden) {
+    if (!visible || r18) {
       return;
     }
     let cancelled = false;
@@ -61,9 +58,9 @@ export function PostThumbnail({
     return () => {
       cancelled = true;
     };
-  }, [hidden, illustId, pageIndex, visible]);
+  }, [r18, illustId, pageIndex, visible]);
 
-  if (hidden) {
+  if (r18) {
     return (
       <div className="browse-thumb-placeholder" data-testid="r18-placeholder">
         R-18

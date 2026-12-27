@@ -43,9 +43,18 @@ test('browses mock lists, filters, searches, and loads more', async ({
   await browse.goto(`chrome-extension://${extensionId}/browse.html`);
   await expect(browse.getByRole('heading', { name: 'Browse' })).toBeVisible();
   await expect(
-    browse.getByRole('link', { name: 'Fixture morning' }),
+    browse.getByRole('link', { name: 'Fixture morning', exact: true }),
   ).toBeVisible();
+  await expect(
+    browse.getByRole('link', { name: 'Open Fixture morning' }),
+  ).toHaveAttribute('href', 'https://www.pixiv.net/en/artworks/111');
+  await expect(
+    browse.getByRole('link', { name: 'Fixture artist A' }),
+  ).toHaveAttribute('href', 'https://www.pixiv.net/en/users/99');
   await expect(browse.getByTestId('r18-placeholder')).toBeVisible();
+  await expect(
+    browse.getByRole('checkbox', { name: 'Show R-18 thumbnails' }),
+  ).toHaveCount(0);
 
   await browse.getByRole('tab', { name: 'Requested' }).click();
   await expect(browse.getByText('3 requests')).toBeVisible();
@@ -62,15 +71,15 @@ test('browses mock lists, filters, searches, and loads more', async ({
   await browse.getByRole('tab', { name: 'Translated', exact: true }).click();
   await browse.getByLabel('Language').selectOption('pt');
   await expect(
-    browse.getByRole('link', { name: 'Fixture morning' }),
+    browse.getByRole('link', { name: 'Fixture morning', exact: true }),
   ).toBeVisible();
   await browse.getByLabel('Language').selectOption('en');
   await browse.getByRole('searchbox').fill('Fixture morning');
   await expect(
-    browse.getByRole('link', { name: 'Fixture three pages' }),
+    browse.getByRole('link', { name: 'Fixture three pages', exact: true }),
   ).toHaveCount(0);
   await expect(
-    browse.getByRole('link', { name: 'Fixture morning' }),
+    browse.getByRole('link', { name: 'Fixture morning', exact: true }),
   ).toBeVisible();
 
   await browse.getByRole('searchbox').fill('');

@@ -195,6 +195,41 @@ test('mock Translation panel does not offer moderator Edit', async ({
   ).toHaveCount(0);
 });
 
+test('requesting a language switches the counter, then removing it restores the primary language', async ({
+  context,
+  extensionId,
+}) => {
+  await routePixivFixtures(context, {
+    '/en/artworks/111': singleHtml,
+  });
+  await setLanguages(context, extensionId, ['en', 'es']);
+  await setMode(context, extensionId, 'Translation');
+
+  const pixiv = await context.newPage();
+  await pixiv.goto('https://www.pixiv.net/en/artworks/111');
+  const request = pixiv.getByRole('button', { name: /Request translation/ });
+  await expect(request).toBeVisible();
+  await expect(request).toContainText('English');
+  await expect(request).toContainText('3');
+
+  await request.click();
+  const form = pixiv.getByRole('form', { name: 'Request translation' });
+  await expect(form).toBeVisible();
+  await form.getByLabel('Language').selectOption('es');
+  await form.getByRole('button', { name: 'Request', exact: true }).click();
+
+  const requested = pixiv.getByRole('button', { name: /Requested/ });
+  await expect(requested).toBeVisible();
+  await expect(requested).toContainText('Español');
+  await expect(requested).toContainText('2');
+
+  await requested.click();
+  await pixiv.getByRole('button', { name: 'Remove request' }).click();
+  await expect(request).toBeVisible();
+  await expect(request).toContainText('English');
+  await expect(request).toContainText('3');
+});
+
 test('Study mode shows no tooltip on hover', async ({
   context,
   extensionId,

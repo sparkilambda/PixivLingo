@@ -10,6 +10,8 @@ describe('scheduled cleanup', () => {
       workerEnv.DB.prepare('DELETE FROM request_writes'),
       workerEnv.DB.prepare('DELETE FROM translation_requests'),
       workerEnv.DB.prepare('DELETE FROM display_name_changes'),
+      workerEnv.DB.prepare('DELETE FROM profile_changes'),
+      workerEnv.DB.prepare('DELETE FROM user_links'),
       workerEnv.DB.prepare('DELETE FROM reports'),
       workerEnv.DB.prepare('DELETE FROM sessions'),
       workerEnv.DB.prepare('DELETE FROM sign_in_failures'),
@@ -67,6 +69,25 @@ describe('scheduled cleanup', () => {
 
     const changes = await workerEnv.DB.prepare(
       `SELECT at FROM display_name_changes ORDER BY at`,
+    ).all<{ at: string }>();
+    expect(changes.results.map((row) => row.at)).toEqual([
+      '2026-12-21T23:30:00.000Z',
+    ]);
+  });
+
+  it('deletes profile changes older than an hour', async () => {
+    await workerEnv.DB.batch([
+      workerEnv.DB.prepare(
+        `INSERT INTO profile_changes (user_id, at) VALUES
+          ('user-clean', '2026-12-21T22:00:00.000Z'),
+          ('user-clean', '2026-12-21T23:30:00.000Z')`,
+      ),
+    ]);
+
+    await cleanupExpired(workerEnv, Date.parse('2026-12-22T00:00:00.000Z'));
+
+    const changes = await workerEnv.DB.prepare(
+      `SELECT at FROM profile_changes ORDER BY at`,
     ).all<{ at: string }>();
     expect(changes.results.map((row) => row.at)).toEqual([
       '2026-12-21T23:30:00.000Z',

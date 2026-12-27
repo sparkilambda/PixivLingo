@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sha256Hex } from '../src/crypto';
 import worker from '../src/index';
-import { PROFILE_ACTIVITY_LIMIT } from '../src/profile';
+import {
+  PROFILE_ACTIVITY_LIMIT,
+  PROFILE_CHANGE_RATE_LIMIT,
+} from '../src/profile';
 import {
   getWorkerEnv,
   readJson,
@@ -36,6 +39,24 @@ async function getProfile(
   return fetchWorker(`/v1/users/${userId}/profile`, { headers });
 }
 
+async function patchProfile(
+  userId: string,
+  body: unknown,
+  token: string | null,
+): Promise<Response> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return fetchWorker(`/v1/users/${userId}/profile`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify(body),
+  });
+}
+
 async function seed(): Promise<void> {
   const authorHash = await sha256Hex(AUTHOR_TOKEN);
   const otherHash = await sha256Hex(OTHER_TOKEN);
@@ -44,6 +65,8 @@ async function seed(): Promise<void> {
     workerEnv.DB.prepare('DELETE FROM request_writes'),
     workerEnv.DB.prepare('DELETE FROM translation_requests'),
     workerEnv.DB.prepare('DELETE FROM display_name_changes'),
+    workerEnv.DB.prepare('DELETE FROM profile_changes'),
+    workerEnv.DB.prepare('DELETE FROM user_links'),
     workerEnv.DB.prepare('DELETE FROM vote_writes'),
     workerEnv.DB.prepare('DELETE FROM votes'),
     workerEnv.DB.prepare('DELETE FROM moderation_actions'),
@@ -106,6 +129,11 @@ describe('profile API', () => {
       joinedAt: '2026-01-01T00:00:00.000Z',
       counts: { regions: 2, translations: 2 },
       restriction: null,
+      bio: null,
+      links: [],
+      visibility: 'private',
+      hideActivity: false,
+      activityHidden: false,
       activity: [
         {
           kind: 'translation',
@@ -155,25 +183,25 @@ describe('profile API', () => {
     expect(body.counts).toEqual({ regions: 2, translations: 2 });
   });
 
-  it('forbids another signed-in user from reading a profile', async () => {
+  it('returns a private profile error to another signed-in user', async () => {
     const response = await getProfile('user-author', OTHER_TOKEN);
 
     expect(response.status).toBe(403);
-    expect(await readJson(response)).toEqual({ error: 'forbidden' });
+    expect(await readJson(response)).toEqual({ error: 'profile_private' });
   });
 
-  it('forbids a regular user from probing an unknown id', async () => {
+  it('returns 404 for an unknown id', async () => {
     const response = await getProfile('missing-user', OTHER_TOKEN);
 
-    expect(response.status).toBe(403);
-    expect(await readJson(response)).toEqual({ error: 'forbidden' });
+    expect(response.status).toBe(404);
+    expect(await readJson(response)).toEqual({ error: 'not_found' });
   });
 
-  it('rejects a signed-out caller', async () => {
+  it('returns a private profile error to a signed-out caller', async () => {
     const response = await getProfile('user-author', null);
 
-    expect(response.status).toBe(401);
-    expect(await readJson(response)).toEqual({ error: 'unauthorized' });
+    expect(response.status).toBe(403);
+    expect(await readJson(response)).toEqual({ error: 'profile_private' });
   });
 
   it('returns 404 when a moderator asks for an unknown user', async () => {
@@ -181,6 +209,42 @@ describe('profile API', () => {
 
     expect(response.status).toBe(404);
     expect(await readJson(response)).toEqual({ error: 'not_found' });
+  });
+
+  it('lets a signed-out visitor read a public profile', async () => {
+    await workerEnv.DB.prepare(
+      `UPDATE users SET profile_visibility = 'public' WHERE id = 'user-author'`,
+    ).run();
+
+    const response = await getProfile('user-author', null);
+    const body = readRecord(await readJson(response));
+
+    expect(response.status).toBe(200);
+    expect(body.username).toBe('user_author');
+    expect(body.visibility).toBe('public');
+    expect(body.activityHidden).toBe(false);
+    expect(readRecordList(body.activity).length).toBeGreaterThan(0);
+  });
+
+  it('omits activity on a public profile with hide_activity', async () => {
+    await workerEnv.DB.prepare(
+      `UPDATE users
+       SET profile_visibility = 'public', hide_activity = 1
+       WHERE id = 'user-author'`,
+    ).run();
+
+    const visitor = readRecord(
+      await readJson(await getProfile('user-author', OTHER_TOKEN)),
+    );
+    expect(visitor.activity).toEqual([]);
+    expect(visitor.activityHidden).toBe(true);
+    expect(visitor.counts).toEqual({ regions: 2, translations: 2 });
+
+    const owner = readRecord(
+      await readJson(await getProfile('user-author', AUTHOR_TOKEN)),
+    );
+    expect(readRecordList(owner.activity).length).toBeGreaterThan(0);
+    expect(owner.activityHidden).toBe(false);
   });
 
   it('omits deleted rows from counts and activity', async () => {
@@ -237,5 +301,127 @@ describe('profile API', () => {
       regions: 2 + PROFILE_ACTIVITY_LIMIT + 3,
       translations: 2,
     });
+  });
+});
+
+describe('profile update API', () => {
+  beforeEach(async () => {
+    await seed();
+  });
+
+  it('lets the owner set a bio, mixed links, and privacy', async () => {
+    const response = await patchProfile(
+      'user-author',
+      {
+        bio: 'Translator',
+        links: [
+          'https://twitter.com/Example_1?s=20',
+          'https://example.com/about',
+        ],
+        visibility: 'public',
+        hideActivity: true,
+      },
+      AUTHOR_TOKEN,
+    );
+    const body = readRecord(await readJson(response));
+
+    expect(response.status).toBe(200);
+    expect(body.bio).toBe('Translator');
+    expect(body.visibility).toBe('public');
+    expect(body.hideActivity).toBe(true);
+    expect(body.links).toEqual([
+      { url: 'https://x.com/Example_1', platform: 'x' },
+      { url: 'https://example.com/about', platform: null },
+    ]);
+  });
+
+  it('rejects a bad link with its index', async () => {
+    const response = await patchProfile(
+      'user-author',
+      { links: ['https://example.com', 'https://bit.ly/abcd'] },
+      AUTHOR_TOKEN,
+    );
+
+    expect(response.status).toBe(400);
+    expect(await readJson(response)).toEqual({
+      error: 'invalid_link',
+      index: 1,
+    });
+  });
+
+  it('rejects a bio that contains a URL', async () => {
+    const response = await patchProfile(
+      'user-author',
+      { bio: 'see https://example.com' },
+      AUTHOR_TOKEN,
+    );
+
+    expect(response.status).toBe(400);
+    expect(await readJson(response)).toEqual({ error: 'invalid_bio' });
+  });
+
+  it('rejects more than 20 links', async () => {
+    const links = Array.from(
+      { length: 21 },
+      (_, index) => `https://example.com/${index}`,
+    );
+    const response = await patchProfile('user-author', { links }, AUTHOR_TOKEN);
+
+    expect(response.status).toBe(400);
+    expect(await readJson(response)).toEqual({ error: 'too_many_links' });
+  });
+
+  it('forbids another user from updating a profile', async () => {
+    const response = await patchProfile(
+      'user-author',
+      { bio: 'Nope' },
+      OTHER_TOKEN,
+    );
+
+    expect(response.status).toBe(403);
+    expect(await readJson(response)).toEqual({ error: 'forbidden' });
+  });
+
+  it('lets a restricted user change privacy but not bio or links', async () => {
+    await workerEnv.DB.prepare(
+      `UPDATE users SET banned_at = '2026-12-22T00:00:00.000Z' WHERE id = 'user-author'`,
+    ).run();
+
+    const privacy = await patchProfile(
+      'user-author',
+      { visibility: 'public' },
+      AUTHOR_TOKEN,
+    );
+    expect(privacy.status).toBe(200);
+
+    const bio = await patchProfile(
+      'user-author',
+      { bio: 'Nope' },
+      AUTHOR_TOKEN,
+    );
+    expect(bio.status).toBe(403);
+    expect(await readJson(bio)).toEqual({
+      error: 'restricted',
+      until: 'permanent',
+    });
+  });
+
+  it('rate-limits bio and link edits', async () => {
+    const now = new Date().toISOString();
+    for (let index = 0; index < PROFILE_CHANGE_RATE_LIMIT; index += 1) {
+      await workerEnv.DB.prepare(
+        `INSERT INTO profile_changes (user_id, at) VALUES ('user-author', ?)`,
+      )
+        .bind(now)
+        .run();
+    }
+
+    const response = await patchProfile(
+      'user-author',
+      { bio: 'Later' },
+      AUTHOR_TOKEN,
+    );
+    expect(response.status).toBe(429);
+    expect(await readJson(response)).toEqual({ error: 'rate_limited' });
   });
 });

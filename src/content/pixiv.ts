@@ -111,60 +111,38 @@ export function artworkViewerBox(image: HTMLImageElement): {
   return imageRect;
 }
 
-export type ArtworkLikeChrome = {
-  box: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  };
-  background: string;
+export type ArtworkLikeTarget = {
+  element: HTMLButtonElement;
   color: string;
 };
 
-function isTransparent(color: string): boolean {
-  return color === 'transparent' || color === 'rgba(0, 0, 0, 0)';
-}
-
 const ACTION_GROUP_GAP_PX = 48;
 
-// Guess: Pixiv puts Like and the other artwork actions on the right of the
-// strip under the last page. Like is the leftmost of that group. Labels are
-// localized, so this uses position rather than text.
-export function findArtworkLikeButton(
-  lastImage: HTMLImageElement,
-  viewer: { x: number; y: number; width: number; height: number },
-): HTMLButtonElement | null {
-  const imageRect = rectOf(lastImage);
-  const candidates: { button: HTMLButtonElement; x: number; right: number }[] =
-    [];
+type LikeCandidate = {
+  button: HTMLButtonElement | null;
+  x: number;
+  right: number;
+};
 
-  for (const button of lastImage.ownerDocument.querySelectorAll('button')) {
-    const rect = rectOf(button);
-    if (rect.width < 8 || rect.height < 8 || rect.height > 40) {
-      continue;
+function inStickyBar(element: Element): boolean {
+  let node: Element | null = element;
+  while (node) {
+    if (
+      node instanceof HTMLElement &&
+      getComputedStyle(node).position === 'sticky'
+    ) {
+      return true;
     }
-    // The Like bar sits under the last page, and Pixiv can stick it over the
-    // lower part of a tall image. Keep both placements.
-    if (rect.y + rect.height < imageRect.y) {
-      continue;
-    }
-    if (rect.y > imageRect.y + imageRect.height + 80) {
-      continue;
-    }
-    if (rect.x + rect.width < viewer.x || rect.x > viewer.x + viewer.width) {
-      continue;
-    }
-    candidates.push({
-      button,
-      x: rect.x,
-      right: rect.x + rect.width,
-    });
+    node = node.parentElement;
   }
+  return false;
+}
 
+function leftmostButtonOfRightmostGroup(
+  candidates: LikeCandidate[],
+): HTMLButtonElement | null {
   candidates.sort((left, right) => left.x - right.x);
-  const last = candidates[candidates.length - 1];
-  if (!last) {
+  if (candidates.length === 0) {
     return null;
   }
 
@@ -181,63 +159,147 @@ export function findArtworkLikeButton(
     groupStart -= 1;
   }
 
-  return candidates[groupStart]?.button ?? last.button;
+  for (let index = groupStart; index < candidates.length; index += 1) {
+    const button = candidates[index]?.button;
+    if (button) {
+      return button;
+    }
+  }
+
+  return null;
 }
 
-export function artworkLikeChrome(
-  like: HTMLButtonElement,
+function compactControl(
+  element: Element,
   viewer: { x: number; y: number; width: number; height: number },
-): ArtworkLikeChrome {
-  const color = getComputedStyle(like).color;
-  let background = 'transparent';
-  let node: HTMLElement | null = like.parentElement;
+): LikeCandidate | null {
+  const rect = rectOf(element);
+  if (rect.width < 8 || rect.height < 8 || rect.height > 40) {
+    return null;
+  }
+  if (rect.x + rect.width < viewer.x || rect.x > viewer.x + viewer.width) {
+    return null;
+  }
 
-  while (node) {
-    const rect = rectOf(node);
-    const fill = getComputedStyle(node).backgroundColor;
-    if (rect.width >= viewer.width - 8 && !isTransparent(fill)) {
-      background = fill;
-      break;
+  return {
+    button: element instanceof HTMLButtonElement ? element : null,
+    x: rect.x,
+    right: rect.x + rect.width,
+  };
+}
+
+// Guess: Pixiv puts Like and the other artwork actions on the right of the
+// strip under the last page. Like is the leftmost of that group. Labels are
+// localized, so this uses position rather than text. The strip is sticky, so
+// it can sit far below the image once the page has scrolled. After a bookmark,
+// Pixiv swaps the heart button for a link, so that link still counts as part
+// of the group.
+export function findArtworkLikeButton(
+  lastImage: HTMLImageElement,
+  viewer: { x: number; y: number; width: number; height: number },
+): HTMLButtonElement | null {
+  const imageRect = rectOf(lastImage);
+  const sticky: LikeCandidate[] = [];
+  const nearby: LikeCandidate[] = [];
+
+  for (const button of lastImage.ownerDocument.querySelectorAll('button')) {
+    const candidate = compactControl(button, viewer);
+    if (!candidate) {
+      continue;
     }
-    node = node.parentElement;
+
+    if (inStickyBar(button)) {
+      sticky.push(candidate);
+      continue;
+    }
+
+    const rect = rectOf(button);
+    // The Like bar sits under the last page, and Pixiv can stick it over the
+    // lower part of a tall image. Keep both placements.
+    if (rect.y + rect.height < imageRect.y) {
+      continue;
+    }
+    if (rect.y > imageRect.y + imageRect.height + 80) {
+      continue;
+    }
+    nearby.push(candidate);
   }
 
-  return { box: rectOf(like), background, color };
-}
-
-function isHidden(element: HTMLElement): boolean {
-  const style = getComputedStyle(element);
-  return (
-    style.display === 'none' ||
-    style.visibility === 'hidden' ||
-    style.opacity === '0'
-  );
-}
-
-/** True when Like is painted inside the viewport, including a stuck bar. */
-export function artworkLikeIsShown(like: HTMLButtonElement): boolean {
-  const rect = like.getBoundingClientRect();
-  if (rect.width < 8 || rect.height < 8) {
-    return false;
+  for (const link of lastImage.ownerDocument.querySelectorAll('a')) {
+    if (!inStickyBar(link)) {
+      continue;
+    }
+    const candidate = compactControl(link, viewer);
+    if (candidate) {
+      sticky.push(candidate);
+    }
   }
+
+  return leftmostButtonOfRightmostGroup(sticky.length > 0 ? sticky : nearby);
+}
+
+let cachedLikeImage: HTMLImageElement | null = null;
+let cachedLikeButton: HTMLButtonElement | null = null;
+
+export function clearArtworkLikeCache(): void {
+  cachedLikeImage = null;
+  cachedLikeButton = null;
+}
+
+/** Keep the Like node found for this page so scroll paints do not re-search. */
+export function artworkLikeButtonFor(
+  lastImage: HTMLImageElement,
+  viewer: { x: number; y: number; width: number; height: number },
+): HTMLButtonElement | null {
   if (
-    rect.bottom <= 0 ||
-    rect.top >= window.innerHeight ||
-    rect.right <= 0 ||
-    rect.left >= window.innerWidth
+    cachedLikeImage === lastImage &&
+    cachedLikeButton?.isConnected &&
+    artworkLikeSlot(cachedLikeButton)
   ) {
-    return false;
+    return cachedLikeButton;
   }
 
-  let node: HTMLElement | null = like;
-  while (node) {
-    if (isHidden(node)) {
-      return false;
-    }
-    node = node.parentElement;
+  cachedLikeImage = lastImage;
+  cachedLikeButton = findArtworkLikeButton(lastImage, viewer);
+  return cachedLikeButton;
+}
+
+export function artworkLikeTarget(like: HTMLButtonElement): ArtworkLikeTarget {
+  const bar = like.closest('section') ?? like.parentElement;
+  const colorSource = bar instanceof HTMLElement ? bar : like;
+  // Like turns blue after it is pressed. The bar keeps the resting text color.
+  return { element: like, color: getComputedStyle(colorSource).color };
+}
+
+export type ArtworkLikeSlot = {
+  bar: HTMLElement;
+  anchor: HTMLElement;
+  reverse: boolean;
+};
+
+function barIsReversed(bar: HTMLElement): boolean {
+  return getComputedStyle(bar).flexDirection.includes('reverse');
+}
+
+/** Slot the request host so it sits visually left of Like. */
+export function artworkLikeSlot(
+  like: HTMLButtonElement,
+): ArtworkLikeSlot | null {
+  const bar = like.closest('section') ?? like.parentElement;
+  if (!(bar instanceof HTMLElement)) {
+    return null;
   }
 
-  return true;
+  let anchor: HTMLElement = like;
+  while (anchor.parentElement && anchor.parentElement !== bar) {
+    anchor = anchor.parentElement;
+  }
+
+  if (anchor.parentElement !== bar) {
+    return null;
+  }
+
+  return { bar, anchor, reverse: barIsReversed(bar) };
 }
 
 export function collectArtworkImages(

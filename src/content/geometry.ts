@@ -330,19 +330,6 @@ export function panelPosition(
   };
 }
 
-export const PAGE_ACTION_GAP_PX = 8;
-
-/** Place the request cluster immediately left of Pixiv's Like control. */
-export function requestAnchorBesideLike(
-  like: Rect,
-  cluster: Size,
-): { x: number; y: number } {
-  return {
-    x: like.x - PAGE_ACTION_GAP_PX - cluster.width,
-    y: like.y + like.height - cluster.height,
-  };
-}
-
 /** Pair each region with the tracked image for its page. Missing pages are skipped. */
 export function layoutRegions(
   regions: readonly TextRegion[],

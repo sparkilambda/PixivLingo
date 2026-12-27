@@ -5,10 +5,24 @@ import { wilsonLowerBound } from '../../lib/ranking';
 import type { Votes } from '../../lib/storage';
 import type { TranslationCandidate } from '../../lib/types';
 import { Overlay } from './Overlay';
+import { removeRequestHost } from './request-host';
 
 afterEach(() => {
   cleanup();
+  removeRequestHost();
+  document.getElementById('like-bar')?.remove();
 });
+
+function mountLikeBar(): HTMLButtonElement {
+  const bar = document.createElement('div');
+  bar.id = 'like-bar';
+  const like = document.createElement('button');
+  like.id = 'like';
+  like.textContent = 'Like';
+  bar.append(like);
+  document.body.append(bar);
+  return like;
+}
 
 const regions = [
   {
@@ -456,6 +470,7 @@ describe('Overlay', () => {
   });
 
   it('shows the request count beside Like', () => {
+    const like = mountLikeBar();
     const onOpenRequest = vi.fn();
     render(
       <Overlay
@@ -463,10 +478,8 @@ describe('Overlay', () => {
         ui="translation"
         languages={['en']}
         pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
-        artworkFrame={{ x: 20, y: 10, width: 500, height: 400 }}
         artworkLike={{
-          box: { x: 480, y: 416, width: 44, height: 32 },
-          background: 'rgba(31, 31, 31, 0.92)',
+          element: like,
           color: 'rgb(245, 245, 245)',
         }}
         requestLanguage="en"
@@ -478,16 +491,44 @@ describe('Overlay', () => {
     );
 
     const addRegion = screen.getByRole('button', { name: 'Add region' });
-    const button = screen.getByRole('button', { name: /Request translation/ });
-    const cluster = button.parentElement;
-    expect(addRegion.parentElement).not.toBe(cluster);
-    expect(Number.parseFloat(cluster?.style.left ?? '')).toBeLessThan(480);
-    expect(cluster?.style.top).toBe('416px');
+    const host = document.querySelector('pixiv-lingo-request');
+    const button = host?.shadowRoot?.querySelector('.pixiv-lingo-request');
+    if (!(button instanceof HTMLButtonElement)) {
+      throw new Error('request button is missing from the Like bar');
+    }
+    expect(addRegion.parentElement).not.toBe(button.parentElement);
+    expect(host?.nextElementSibling).toBe(like);
+    expect(host?.parentElement?.id).toBe('like-bar');
     expect(button.className).toContain('is-bar');
     expect(button.textContent).toContain('「English」');
     expect(button.textContent).toContain('3');
     fireEvent.click(button);
     expect(onOpenRequest).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the same request host across overlay updates', () => {
+    const like = mountLikeBar();
+    const props = {
+      regions,
+      ui: 'translation' as const,
+      languages: ['en'] as const,
+      pages: [{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }],
+      artworkLike: {
+        element: like,
+        color: 'rgb(245, 245, 245)',
+      },
+      requestLanguage: 'en' as const,
+      onStartDraw: () => undefined,
+      onCancelDraw: () => undefined,
+      onOpenRequest: () => undefined,
+    };
+    const { rerender } = render(<Overlay {...props} requestCount={3} />);
+    const host = document.querySelector('pixiv-lingo-request');
+    expect(host?.nextElementSibling).toBe(like);
+
+    rerender(<Overlay {...props} requestCount={4} />);
+    expect(document.querySelector('pixiv-lingo-request')).toBe(host);
+    expect(host?.nextElementSibling).toBe(like);
   });
 
   it('hides the request control when the Like bar is missing', () => {
@@ -510,14 +551,14 @@ describe('Overlay', () => {
   });
 
   it('shows the sign-in message next to the request button', () => {
+    const like = mountLikeBar();
     render(
       <Overlay
         regions={regions}
         ui="translation"
         pages={[{ pageIndex: 0, box: { x: 0, y: 0, width: 400, height: 400 } }]}
         artworkLike={{
-          box: { x: 480, y: 416, width: 44, height: 32 },
-          background: 'rgba(31, 31, 31, 0.92)',
+          element: like,
           color: 'rgb(245, 245, 245)',
         }}
         requestLanguage="en"

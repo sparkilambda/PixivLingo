@@ -21,8 +21,11 @@
       }
 
       #like-bar {
+        position: sticky;
+        bottom: 0;
         display: flex;
-        justify-content: flex-end;
+        flex-direction: row-reverse;
+        justify-content: flex-start;
         align-items: center;
         gap: 13px;
         height: 48px;
@@ -59,12 +62,12 @@
       </div>
       <button type="button" id="show-all">Show all</button>
       <div id="like-bar">
-        <button type="button" id="like">Like</button>
         <button
           type="button"
-          id="bookmark"
+          id="more"
           class="icon"
-          aria-label="Bookmark"
+          aria-label="More"
+          aria-haspopup="true"
         ></button>
         <button
           type="button"
@@ -74,11 +77,11 @@
         ></button>
         <button
           type="button"
-          id="more"
+          id="bookmark"
           class="icon"
-          aria-label="More"
-          aria-haspopup="true"
+          aria-label="Bookmark"
         ></button>
+        <button type="button" id="like">Like</button>
       </div>
     </div>
     <script>

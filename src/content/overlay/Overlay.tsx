@@ -4,7 +4,9 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
+import { createPortal } from 'react-dom';
 import {
   DEFAULT_LANGUAGES,
   type LanguageCode,
@@ -20,7 +22,6 @@ import type {
 } from '../../lib/types';
 import {
   boxesDiffer,
-  requestAnchorBesideLike,
   regionToPixels,
   type PageBox,
   type Rect,
@@ -29,6 +30,14 @@ import type { RegionEditorDraft, RegionEditorTarget } from '../interaction';
 import { AddRegionButton } from './AddRegionButton';
 import { RequestButton } from './RequestButton';
 import { RequestForm } from './RequestForm';
+import {
+  ensureRequestHost,
+  getRequestHostSnapshot,
+  removeRequestHost,
+  requestHostButton,
+  requestHostContains,
+  subscribeRequestHost,
+} from './request-host';
 import { DrawLayer, type DrawnRegion } from './DrawLayer';
 import { RegionEditorForm } from './RegionEditorForm';
 import { RegionHotspot } from './RegionHotspot';
@@ -69,8 +78,7 @@ export type OverlayProps = {
   pages?: readonly PageBox[];
   artworkFrame?: Rect;
   artworkLike?: {
-    box: Rect;
-    background: string;
+    element: HTMLButtonElement;
     color: string;
   };
   drawing?: boolean;
@@ -170,33 +178,62 @@ export function Overlay({
   const onCancelDrawRef = useRef(onCancelDraw);
   const onCancelSubmitRef = useRef(onCancelSubmit);
   const onCancelRequestRef = useRef(onCancelRequest);
-  const requestButtonRef = useRef<HTMLDivElement>(null);
-  const [clusterSize, setClusterSize] = useState({ width: 200, height: 32 });
   const editorOpen = drawing || editor !== null;
-  const requestAnchor = artworkLike
-    ? requestAnchorBesideLike(artworkLike.box, clusterSize)
-    : null;
+  const requestMount = useSyncExternalStore(
+    subscribeRequestHost,
+    getRequestHostSnapshot,
+    getRequestHostSnapshot,
+  );
+  const requestPopupRef = useRef<HTMLDivElement>(null);
+  const requestMessageRef = useRef<HTMLParagraphElement>(null);
+  const likeElement = artworkLike?.element;
+  const likeColor = artworkLike?.color;
+  const showRequest =
+    interactive &&
+    pages.length > 0 &&
+    Boolean(likeElement) &&
+    !editorOpen &&
+    Boolean(onOpenRequest);
 
   useLayoutEffect(() => {
-    const node = requestButtonRef.current;
-    if (!node) {
+    return () => {
+      removeRequestHost();
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!showRequest || !likeElement || !likeColor) {
+      removeRequestHost();
       return;
     }
 
-    const update = () => {
-      const rect = node.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) {
+    ensureRequestHost(likeElement, likeColor);
+  }, [showRequest, likeElement, likeColor]);
+
+  useLayoutEffect(() => {
+    if (!requestFormOpen && !requestMessage) {
+      return;
+    }
+
+    const place = () => {
+      const button = requestHostButton();
+      const popup = requestPopupRef.current ?? requestMessageRef.current;
+      if (!button || !popup) {
         return;
       }
-      setClusterSize({ width: rect.width, height: rect.height });
+      const rect = button.getBoundingClientRect();
+      popup.style.left = `${rect.x + Math.max(rect.width, 1)}px`;
+      popup.style.top = `${rect.y}px`;
     };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(node);
+
+    place();
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
     return () => {
-      observer.disconnect();
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
     };
-  }, [editorOpen, requestFormOpen, requestMessage, pages.length]);
+  }, [requestMount, requestFormOpen, requestMessage]);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -277,10 +314,7 @@ export function Overlay({
       if (requestForm && path.includes(requestForm)) {
         return;
       }
-      const requestButton = layerRef.current?.querySelector(
-        '.pixiv-lingo-request',
-      );
-      if (requestButton && path.includes(requestButton)) {
+      if (path.some((node) => requestHostContains(node))) {
         return;
       }
       if (requestFormOpen) {
@@ -313,9 +347,7 @@ export function Overlay({
     const wasOpen = previousFormOpen.current;
     previousFormOpen.current = requestFormOpen;
     if (wasOpen && !requestFormOpen) {
-      requestButtonRef.current
-        ?.querySelector<HTMLButtonElement>('.pixiv-lingo-request')
-        ?.focus();
+      requestHostButton()?.focus();
     }
   }, [requestFormOpen]);
 
@@ -479,43 +511,42 @@ export function Overlay({
           />
         </div>
       ) : null}
-      {interactive &&
-      pages.length > 0 &&
-      requestAnchor &&
-      !editorOpen &&
-      onOpenRequest ? (
-        <div
-          className="pixiv-lingo-request-cluster is-bar"
-          ref={requestButtonRef}
-          style={{
-            left: requestAnchor.x,
-            top: requestAnchor.y,
-            color: artworkLike?.color,
-          }}
+      {showRequest && requestMount && onOpenRequest
+        ? createPortal(
+            <RequestButton
+              language={requestLanguage}
+              count={requestCount}
+              requested={requestMine !== null}
+              expanded={requestFormOpen}
+              onBar
+              onClick={onOpenRequest}
+            />,
+            requestMount.container,
+          )
+        : null}
+      {showRequest && requestMount && requestMessage && !requestFormOpen ? (
+        <p
+          ref={requestMessageRef}
+          className="pixiv-lingo-request-message"
+          aria-live="polite"
         >
-          {requestMessage && !requestFormOpen ? (
-            <p className="pixiv-lingo-request-message" aria-live="polite">
-              {requestMessage}
-            </p>
-          ) : null}
-          {requestFormOpen && onSubmitRequest && onCancelRequest ? (
-            <RequestForm
-              defaultLanguage={requestLanguage}
-              preferredLanguages={languages}
-              mine={requestMine}
-              error={requestMessage}
-              submitting={requestPending}
-              onSubmit={onSubmitRequest}
-              onCancel={onCancelRequest}
-            />
-          ) : null}
-          <RequestButton
-            language={requestLanguage}
-            count={requestCount}
-            requested={requestMine !== null}
-            expanded={requestFormOpen}
-            onBar
-            onClick={onOpenRequest}
+          {requestMessage}
+        </p>
+      ) : null}
+      {showRequest &&
+      requestMount &&
+      requestFormOpen &&
+      onSubmitRequest &&
+      onCancelRequest ? (
+        <div ref={requestPopupRef} className="pixiv-lingo-request-popup">
+          <RequestForm
+            defaultLanguage={requestLanguage}
+            preferredLanguages={languages}
+            mine={requestMine}
+            error={requestMessage}
+            submitting={requestPending}
+            onSubmit={onSubmitRequest}
+            onCancel={onCancelRequest}
           />
         </div>
       ) : null}

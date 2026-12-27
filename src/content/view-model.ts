@@ -6,10 +6,10 @@ import {
 } from './actions/request';
 import { layoutRegions } from './geometry';
 import {
-  artworkLikeChrome,
-  artworkLikeIsShown,
+  artworkLikeButtonFor,
+  artworkLikeTarget,
   artworkViewerBox,
-  findArtworkLikeButton,
+  clearArtworkLikeCache,
 } from './pixiv';
 import {
   isDrawing,
@@ -28,14 +28,13 @@ function artworkLikeOf(tracked: readonly TrackedImage[]) {
   const first = tracked[0];
   const last = tracked[tracked.length - 1];
   if (!first || !last) {
+    clearArtworkLikeCache();
     return undefined;
   }
 
   const frame = artworkViewerBox(first.element);
-  const like = findArtworkLikeButton(last.element, frame);
-  return like && artworkLikeIsShown(like)
-    ? artworkLikeChrome(like, frame)
-    : undefined;
+  const like = artworkLikeButtonFor(last.element, frame);
+  return like ? artworkLikeTarget(like) : undefined;
 }
 
 export type OverlayHandlers = {

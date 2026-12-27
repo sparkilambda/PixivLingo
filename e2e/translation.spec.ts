@@ -211,6 +211,10 @@ test('requesting a language switches the counter, then removing it restores the 
   await expect(request).toBeVisible();
   await expect(request).toContainText('English');
   await expect(request).toContainText('3');
+  await expect(pixiv.locator('pixiv-lingo-request')).toHaveCount(1);
+  await expect(
+    pixiv.locator('#like-bar > #like + pixiv-lingo-request'),
+  ).toHaveCount(1);
 
   const requestBox = await request.boundingBox();
   const likeBox = await pixiv
@@ -228,6 +232,24 @@ test('requesting a language switches the counter, then removing it restores the 
   expect(requestBox.x + requestBox.width).toBeLessThanOrEqual(likeBox.x);
   expect(requestBox.x + requestBox.width).toBeLessThanOrEqual(bookmarkBox.x);
   expect(requestBox.x + requestBox.width).toBeLessThanOrEqual(moreBox.x);
+
+  await pixiv.setViewportSize({ width: 800, height: 500 });
+  await pixiv.evaluate(() => window.scrollTo(0, 400));
+  await expect(
+    pixiv.locator('#like-bar > #like + pixiv-lingo-request'),
+  ).toHaveCount(1);
+  const scrolledRequest = await request.boundingBox();
+  const scrolledLike = await pixiv
+    .getByRole('button', { name: 'Like' })
+    .boundingBox();
+  if (!scrolledRequest || !scrolledLike) {
+    throw new Error(
+      'Like-bar controls are missing a bounding box after scroll',
+    );
+  }
+  expect(scrolledRequest.x + scrolledRequest.width).toBeLessThanOrEqual(
+    scrolledLike.x,
+  );
 
   await request.click();
   const form = pixiv.getByRole('form', { name: 'Request translation' });

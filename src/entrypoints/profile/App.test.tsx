@@ -111,8 +111,9 @@ describe('Profile App', () => {
     expect(screen.getByText('@you')).toBeTruthy();
     expect(screen.getByText('Local mock account')).toBeTruthy();
     expect(screen.getByText('1 region')).toBeTruthy();
-    expect(screen.getByLabelText('Display name')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Edit profile' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Edit profile' })).toBeTruthy();
+    expect(screen.queryByLabelText('Display name')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Edit profile' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
   });
 
@@ -146,8 +147,54 @@ describe('Profile App', () => {
       'href',
       'https://x.com/reader',
     );
+    expect(screen.queryByText('https://x.com/reader')).toBeNull();
     expect(screen.queryByLabelText('Display name')).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Edit profile' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit profile' })).toBeNull();
+  });
+
+  it('shows profile link names in one row', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the profile page awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message: unknown) => {
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(null);
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
+      }
+      return Promise.resolve({
+        ok: true,
+        value: {
+          ...ownProfile,
+          visibility: 'public',
+          links: [
+            { url: 'https://x.com/one', platform: 'x' },
+            { url: 'https://x.com/two', platform: 'x' },
+            { url: 'https://www.youtube.com/@Studio', platform: 'youtube' },
+            { url: 'https://example.com/', platform: null },
+          ],
+        },
+      });
+    });
+
+    render(<App source="remote" />);
+
+    expect(await screen.findByRole('heading', { name: 'reader' })).toBeTruthy();
+    const links = screen.getAllByRole('link').filter((node) => {
+      const href = node.getAttribute('href') ?? '';
+      return (
+        href.startsWith('https://x.com/') ||
+        href.startsWith('https://www.youtube.com/') ||
+        href.startsWith('https://example.com/')
+      );
+    });
+    expect(links.map((node) => node.textContent)).toEqual([
+      'X',
+      'X',
+      'YouTube',
+      'example.com',
+    ]);
   });
 
   it('shows a private profile', async () => {
@@ -310,7 +357,8 @@ describe('Profile App', () => {
     expect(
       screen.queryByRole('button', { name: 'Clear bio and links' }),
     ).toBeNull();
-    expect(screen.getByLabelText('Display name')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Edit profile' })).toBeTruthy();
+    expect(screen.queryByLabelText('Display name')).toBeNull();
   });
 
   it('lets the owner save a display name', async () => {
@@ -338,6 +386,9 @@ describe('Profile App', () => {
 
     render(<App source="remote" />);
 
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Edit profile' }),
+    );
     const input = await screen.findByLabelText('Display name');
     fireEvent.change(input, { target: { value: 'Public Name' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -372,6 +423,9 @@ describe('Profile App', () => {
 
     render(<App source="remote" />);
 
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Edit profile' }),
+    );
     fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
     expect(await screen.findByText('That display name is taken.')).toBeTruthy();
   });
@@ -402,6 +456,9 @@ describe('Profile App', () => {
 
     render(<App source="remote" />);
 
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Edit profile' }),
+    );
     fireEvent.change(await screen.findByLabelText('Bio'), {
       target: { value: 'Draws cats.' },
     });
@@ -410,6 +467,8 @@ describe('Profile App', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(screen.getByText(/https:\/\/x.com\/Example_1/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Move up' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Drag X' })).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Public profile'));
     fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
     await vi.waitFor(() => {

@@ -5,7 +5,6 @@ import {
   isNormalizedProfileLink,
   normalizeProfileLink,
   PROFILE_LINK_MAX,
-  profileLinkLabel,
 } from '../../lib/profile-links';
 import type {
   ProfileLink,
@@ -13,6 +12,7 @@ import type {
   ProfileVisibility,
   UserProfile,
 } from '../../lib/types';
+import { ProfileLinkList } from './ProfileLinkList';
 
 export function profileUpdateErrorMessage(
   code: ProfileUpdateErrorCode,
@@ -54,9 +54,11 @@ function linkErrorMessage(code: string): string {
 export function ProfileEditForm({
   profile,
   onSaved,
+  onCancel,
 }: {
   profile: UserProfile;
   onSaved: () => Promise<void> | void;
+  onCancel: () => void;
 }) {
   const [bio, setBio] = useState(profile.bio ?? '');
   const [links, setLinks] = useState<ProfileLink[]>(profile.links);
@@ -86,22 +88,6 @@ export function ProfileEditForm({
     }
     setLinks([...links, { url: parsed.url, platform: parsed.platform }]);
     setDraftLink('');
-  };
-
-  const moveLink = (index: number, direction: -1 | 1) => {
-    const next = index + direction;
-    if (next < 0 || next >= links.length) {
-      return;
-    }
-    const copy = [...links];
-    const current = copy[index];
-    const swap = copy[next];
-    if (!current || !swap) {
-      return;
-    }
-    copy[index] = swap;
-    copy[next] = current;
-    setLinks(copy);
   };
 
   const save = async () => {
@@ -184,46 +170,7 @@ export function ProfileEditForm({
             {linkError}
           </p>
         ) : null}
-        <ul className="profile-link-list">
-          {links.map((link, index) => (
-            <li key={link.url}>
-              <span>
-                {profileLinkLabel(link)} {link.url}
-              </span>
-              <div className="profile-actions">
-                <button
-                  type="button"
-                  className="pl-button"
-                  disabled={index === 0}
-                  onClick={() => {
-                    moveLink(index, -1);
-                  }}
-                >
-                  Move up
-                </button>
-                <button
-                  type="button"
-                  className="pl-button"
-                  disabled={index === links.length - 1}
-                  onClick={() => {
-                    moveLink(index, 1);
-                  }}
-                >
-                  Move down
-                </button>
-                <button
-                  type="button"
-                  className="pl-button"
-                  onClick={() => {
-                    setLinks(links.filter((_, item) => item !== index));
-                  }}
-                >
-                  Remove
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <ProfileLinkList links={links} onChange={setLinks} />
       </div>
       <label className="profile-toggle">
         <input
@@ -252,6 +199,14 @@ export function ProfileEditForm({
           disabled={busy}
         >
           Save profile
+        </button>
+        <button
+          type="button"
+          className="pl-button"
+          disabled={busy}
+          onClick={onCancel}
+        >
+          Cancel
         </button>
       </div>
       {error ? (

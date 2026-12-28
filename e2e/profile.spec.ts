@@ -37,6 +37,7 @@ test('shows the mock profile after a local submission', async ({
   await profile.goto(`chrome-extension://${extensionId}/profile.html?user=you`);
   await expect(profile.getByRole('heading', { name: 'you' })).toBeVisible();
   await expect(profile.getByText('@you')).toBeVisible();
+  await profile.getByRole('button', { name: 'Edit profile' }).click();
   await profile.getByLabel('Display name').fill('Reader');
   await profile.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(profile.getByRole('heading', { name: 'Reader' })).toBeVisible();
@@ -67,8 +68,9 @@ test('edits the mock profile and opens a private fixture author', async ({
   const profile = await context.newPage();
   await profile.goto(`chrome-extension://${extensionId}/profile.html?user=you`);
   await expect(
-    profile.getByRole('heading', { name: 'Edit profile' }),
+    profile.getByRole('button', { name: 'Edit profile' }),
   ).toBeVisible();
+  await profile.getByRole('button', { name: 'Edit profile' }).click();
   await profile.getByLabel('Bio').fill('Draws cats.');
   await profile
     .getByLabel('Add a link')
@@ -80,13 +82,21 @@ test('edits the mock profile and opens a private fixture author', async ({
   await expect(profile.getByText('https://studio.example.com/')).toBeVisible();
   await profile.getByLabel('Public profile').check();
   await profile.getByRole('button', { name: 'Save profile' }).click();
-  await expect(profile.getByLabel('Bio')).toHaveValue('Draws cats.');
-  await expect(profile.getByLabel('Public profile')).toBeChecked();
+  await expect(profile.getByText('Draws cats.')).toBeVisible();
+  await expect(
+    profile.getByRole('link', { name: 'X', exact: true }),
+  ).toBeVisible();
+  await expect(
+    profile.getByRole('link', { name: 'studio.example.com' }),
+  ).toBeVisible();
   await profile.reload();
-  await expect(profile.getByLabel('Bio')).toHaveValue('Draws cats.');
-  await expect(profile.getByText('https://x.com/Example_1')).toBeVisible();
-  await expect(profile.getByText('https://studio.example.com/')).toBeVisible();
-  await expect(profile.getByLabel('Public profile')).toBeChecked();
+  await expect(profile.getByText('Draws cats.')).toBeVisible();
+  await expect(
+    profile.getByRole('link', { name: 'X', exact: true }),
+  ).toHaveAttribute('href', 'https://x.com/Example_1');
+  await expect(
+    profile.getByRole('link', { name: 'studio.example.com' }),
+  ).toHaveAttribute('href', 'https://studio.example.com/');
 
   const pixiv = await context.newPage();
   await pixiv.goto('https://www.pixiv.net/en/artworks/111');

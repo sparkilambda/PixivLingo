@@ -175,6 +175,7 @@ export default function App({
   const [works, setWorks] = useState<WorksState>({ kind: 'idle' });
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   const reload = async () => {
     const next = await loadPage(source);
@@ -297,26 +298,43 @@ export default function App({
       <h1>{heading}</h1>
       <p className="profile-meta">@{profile.username}</p>
       <p className="profile-meta">{joined}</p>
-      {ownProfile ? (
-        <DisplayNameForm
-          displayName={profile.displayName}
-          onSaved={async () => {
-            await reload();
-          }}
-        />
+      {ownProfile && !editing ? (
+        <div className="profile-actions">
+          <button
+            type="button"
+            className="pl-button"
+            onClick={() => {
+              setEditing(true);
+            }}
+          >
+            Edit profile
+          </button>
+        </div>
       ) : null}
-      {ownProfile ? (
-        <ProfileEditForm
-          profile={profile}
-          onSaved={async () => {
-            await reload();
-          }}
-        />
+      {ownProfile && editing ? (
+        <>
+          <DisplayNameForm
+            displayName={profile.displayName}
+            onSaved={async () => {
+              await reload();
+            }}
+          />
+          <ProfileEditForm
+            profile={profile}
+            onSaved={async () => {
+              await reload();
+              setEditing(false);
+            }}
+            onCancel={() => {
+              setEditing(false);
+            }}
+          />
+        </>
       ) : null}
-      {ownProfile ? null : profile.bio ? (
+      {editing ? null : profile.bio ? (
         <p className="profile-bio">{profile.bio}</p>
       ) : null}
-      {ownProfile || profile.links.length === 0 ? null : (
+      {editing || profile.links.length === 0 ? null : (
         <ul className="profile-links">
           {profile.links.map((link) => (
             <li key={link.url}>
@@ -327,7 +345,6 @@ export default function App({
               >
                 {profileLinkLabel(link)}
               </a>
-              <span className="profile-meta"> {link.url}</span>
             </li>
           ))}
         </ul>

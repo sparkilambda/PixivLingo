@@ -95,16 +95,22 @@ body {
   white-space: pre-wrap;
 }
 
-.profile-links,
-.profile-link-list {
+.profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pl-space-3);
   margin: var(--pl-space-3) 0;
   padding: 0;
   list-style: none;
 }
 
-.profile-links li,
-.profile-link-list li {
-  margin: 0 0 var(--pl-space-2);
+.profile-link-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pl-space-1);
+  margin: var(--pl-space-3) 0;
+  padding: 0;
+  list-style: none;
 }
 
 .profile-links a {

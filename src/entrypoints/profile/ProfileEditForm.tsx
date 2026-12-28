@@ -1,18 +1,42 @@
 import { useState } from 'react';
 import { BIO_MAX, parseBio } from '../../lib/bio';
-import { sendUpdateProfile } from '../../lib/messages';
+import { parseDisplayNameInput } from '../../lib/display-name';
+import { sendSetDisplayName, sendUpdateProfile } from '../../lib/messages';
 import {
   isNormalizedProfileLink,
   normalizeProfileLink,
   PROFILE_LINK_MAX,
 } from '../../lib/profile-links';
 import type {
+  DisplayNameErrorCode,
   ProfileLink,
   ProfileUpdateErrorCode,
   ProfileVisibility,
   UserProfile,
 } from '../../lib/types';
 import { ProfileLinkList } from './ProfileLinkList';
+
+export function displayNameErrorMessage(code: DisplayNameErrorCode): string {
+  if (code === 'taken') {
+    return 'That display name is taken.';
+  }
+  if (code === 'invalid') {
+    return 'That display name is invalid.';
+  }
+  if (code === 'rate_limited') {
+    return 'Too many changes, try later.';
+  }
+  if (code === 'restricted') {
+    return 'You cannot change your display name while restricted.';
+  }
+  if (code === 'unauthorized') {
+    return 'Sign in from the PixivLingo popup to change your display name.';
+  }
+  if (code === 'forbidden') {
+    return 'You cannot change this display name.';
+  }
+  return 'Could not save the display name. Try again.';
+}
 
 export function profileUpdateErrorMessage(
   code: ProfileUpdateErrorCode,
@@ -60,6 +84,7 @@ export function ProfileEditForm({
   onSaved: () => Promise<void> | void;
   onCancel: () => void;
 }) {
+  const [displayName, setDisplayName] = useState(profile.displayName ?? '');
   const [bio, setBio] = useState(profile.bio ?? '');
   const [links, setLinks] = useState<ProfileLink[]>(profile.links);
   const [draftLink, setDraftLink] = useState('');
@@ -71,37 +96,78 @@ export function ProfileEditForm({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const addLink = () => {
+  const addLink = (value = draftLink) => {
     setLinkError(null);
     if (links.length >= PROFILE_LINK_MAX) {
       setLinkError('A profile can have at most 20 links.');
-      return;
+      return false;
     }
-    const parsed = normalizeProfileLink(draftLink);
+    const parsed = normalizeProfileLink(value);
     if (!isNormalizedProfileLink(parsed)) {
       setLinkError(linkErrorMessage(parsed.error));
-      return;
+      return false;
     }
     if (links.some((link) => link.url === parsed.url)) {
       setLinkError('That link is already on the profile.');
-      return;
+      return false;
     }
     setLinks([...links, { url: parsed.url, platform: parsed.platform }]);
     setDraftLink('');
+    return true;
   };
 
   const save = async () => {
     setBusy(true);
     setError(null);
+    const parsedName = parseDisplayNameInput(displayName);
+    if (!parsedName.ok) {
+      setBusy(false);
+      setError(displayNameErrorMessage('invalid'));
+      return;
+    }
     const parsedBio = parseBio(bio);
     if (!parsedBio.ok) {
       setBusy(false);
       setError(profileUpdateErrorMessage('invalid_bio'));
       return;
     }
+    let nextLinks = links;
+    if (draftLink.trim().length > 0) {
+      if (nextLinks.length >= PROFILE_LINK_MAX) {
+        setBusy(false);
+        setLinkError('A profile can have at most 20 links.');
+        return;
+      }
+      const parsed = normalizeProfileLink(draftLink);
+      if (!isNormalizedProfileLink(parsed)) {
+        setBusy(false);
+        setLinkError(linkErrorMessage(parsed.error));
+        return;
+      }
+      if (nextLinks.some((link) => link.url === parsed.url)) {
+        setBusy(false);
+        setLinkError('That link is already on the profile.');
+        return;
+      }
+      nextLinks = [
+        ...nextLinks,
+        { url: parsed.url, platform: parsed.platform },
+      ];
+      setLinks(nextLinks);
+      setDraftLink('');
+    }
+    if (parsedName.name !== profile.displayName) {
+      const nameResponse = await sendSetDisplayName(parsedName.name);
+      if (!nameResponse.ok) {
+        setBusy(false);
+        setError(displayNameErrorMessage(nameResponse.error));
+        return;
+      }
+      setDisplayName(nameResponse.value.displayName ?? '');
+    }
     const response = await sendUpdateProfile({
       bio: parsedBio.bio,
-      links: links.map((link) => link.url),
+      links: nextLinks.map((link) => link.url),
       visibility,
       hideActivity,
     });
@@ -127,6 +193,18 @@ export function ProfileEditForm({
     >
       <h2>Edit profile</h2>
       <label className="profile-edit-label">
+        Display name
+        <input
+          className="pl-input"
+          type="text"
+          value={displayName}
+          autoComplete="nickname"
+          onChange={(event) => {
+            setDisplayName(event.target.value);
+          }}
+        />
+      </label>
+      <label className="profile-edit-label">
         Bio
         <textarea
           className="pl-input"
@@ -150,6 +228,12 @@ export function ProfileEditForm({
             value={draftLink}
             onChange={(event) => {
               setDraftLink(event.target.value);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                addLink();
+              }
             }}
           />
         </label>

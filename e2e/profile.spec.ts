@@ -39,7 +39,7 @@ test('shows the mock profile after a local submission', async ({
   await expect(profile.getByText('@you')).toBeVisible();
   await profile.getByRole('button', { name: 'Edit profile' }).click();
   await profile.getByLabel('Display name').fill('Reader');
-  await profile.getByRole('button', { name: 'Save', exact: true }).click();
+  await profile.getByRole('button', { name: 'Save profile' }).click();
   await expect(profile.getByRole('heading', { name: 'Reader' })).toBeVisible();
   await pixiv.reload();
   await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
@@ -75,7 +75,7 @@ test('edits the mock profile and opens a private fixture author', async ({
   await profile
     .getByLabel('Add a link')
     .fill('https://twitter.com/Example_1?s=20');
-  await profile.getByRole('button', { name: 'Add' }).click();
+  await profile.getByLabel('Add a link').press('Enter');
   await expect(profile.getByText('https://x.com/Example_1')).toBeVisible();
   await profile.getByLabel('Add a link').fill('https://studio.example.com/');
   await profile.getByRole('button', { name: 'Add' }).click();

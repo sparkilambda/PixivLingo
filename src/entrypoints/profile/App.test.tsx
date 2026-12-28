@@ -362,6 +362,7 @@ describe('Profile App', () => {
   });
 
   it('lets the owner save a display name', async () => {
+    let savedName: string | null = null;
     const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
     // The Promise overload is the one the profile page awaits.
     // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
@@ -370,6 +371,7 @@ describe('Profile App', () => {
         return Promise.resolve(session('user-1', 'reader', 'user'));
       }
       if (isMessage(message, 'setDisplayName')) {
+        savedName = 'Public Name';
         return Promise.resolve({
           ok: true,
           value: { displayName: 'Public Name' },
@@ -380,7 +382,7 @@ describe('Profile App', () => {
       }
       return Promise.resolve({
         ok: true,
-        value: { ...ownProfile, displayName: 'Public Name' },
+        value: { ...ownProfile, displayName: savedName },
       });
     });
 
@@ -391,7 +393,7 @@ describe('Profile App', () => {
     );
     const input = await screen.findByLabelText('Display name');
     fireEvent.change(input, { target: { value: 'Public Name' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
     await vi.waitFor(() => {
       expect(sendMessage).toHaveBeenCalledWith({
         type: 'setDisplayName',
@@ -426,7 +428,10 @@ describe('Profile App', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'Edit profile' }),
     );
-    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    fireEvent.change(await screen.findByLabelText('Display name'), {
+      target: { value: 'Taken Name' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
     expect(await screen.findByText('That display name is taken.')).toBeTruthy();
   });
 
@@ -465,8 +470,11 @@ describe('Profile App', () => {
     fireEvent.change(screen.getByLabelText('Add a link'), {
       target: { value: 'https://twitter.com/Example_1?s=20' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.keyDown(screen.getByLabelText('Add a link'), { key: 'Enter' });
     expect(screen.getByText(/https:\/\/x.com\/Example_1/)).toBeTruthy();
+    expect(sendMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'updateProfile' }),
+    );
     expect(screen.queryByRole('button', { name: 'Move up' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Drag X' })).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Public profile'));

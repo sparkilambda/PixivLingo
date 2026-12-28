@@ -17,7 +17,6 @@ import type {
   UserProfile,
 } from '../../lib/types';
 import { PostCard } from '../browse/PostCard';
-import { DisplayNameForm } from './DisplayNameForm';
 import { ModeratorSections } from './ModeratorSections';
 import { ProfileEditForm } from './ProfileEditForm';
 
@@ -295,11 +294,9 @@ export default function App({
 
   return (
     <main className="profile-page">
-      <h1>{heading}</h1>
-      <p className="profile-meta">@{profile.username}</p>
-      <p className="profile-meta">{joined}</p>
-      {ownProfile && !editing ? (
-        <div className="profile-actions">
+      <div className="profile-header">
+        <h1>{heading}</h1>
+        {ownProfile && !editing ? (
           <button
             type="button"
             className="pl-button"
@@ -309,27 +306,21 @@ export default function App({
           >
             Edit profile
           </button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
+      <p className="profile-meta">@{profile.username}</p>
+      <p className="profile-meta">{joined}</p>
       {ownProfile && editing ? (
-        <>
-          <DisplayNameForm
-            displayName={profile.displayName}
-            onSaved={async () => {
-              await reload();
-            }}
-          />
-          <ProfileEditForm
-            profile={profile}
-            onSaved={async () => {
-              await reload();
-              setEditing(false);
-            }}
-            onCancel={() => {
-              setEditing(false);
-            }}
-          />
-        </>
+        <ProfileEditForm
+          profile={profile}
+          onSaved={async () => {
+            await reload();
+            setEditing(false);
+          }}
+          onCancel={() => {
+            setEditing(false);
+          }}
+        />
       ) : null}
       {editing ? null : profile.bio ? (
         <p className="profile-bio">{profile.bio}</p>

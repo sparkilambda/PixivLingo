@@ -16,8 +16,16 @@ body {
   padding: var(--pl-space-4);
 }
 
+.profile-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--pl-space-3);
+}
+
 .profile-page h1 {
   margin: 0 0 var(--pl-space-3);
+  min-width: 0;
   font: var(--pl-font-lg);
 }
 
@@ -78,16 +86,6 @@ body {
 .profile-error {
   margin: var(--pl-space-2) 0 0;
   color: var(--pl-color-danger);
-}
-
-.profile-display-name {
-  margin: var(--pl-space-3) 0;
-}
-
-.profile-display-name-label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pl-space-1);
 }
 
 .profile-bio {

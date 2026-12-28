@@ -43,7 +43,7 @@ The production and tester manifests request `storage`, `declarativeNetRequest`, 
 
 Certify limited use. The extension collects:
 
-- Personally identifiable information: email address, username, and display name.
+- Personally identifiable information: email address, username, display name, bio, and profile links.
 - Authentication information: password at sign-in or sign-up, and the session token.
 - Website content: original Japanese text and translations submitted from an artwork, plus report reasons, notes, suggested region edits, translation requests, and the artwork title, artist name, artist id, and R-18 status.
 - Web history: the artwork id of the Pixiv page the user is viewing, sent so the Worker can return that post's regions, and the artwork ids of thumbnails visible on Pixiv listing pages, sent so the Worker can mark which of those artworks have translations.
@@ -55,7 +55,7 @@ The extension does not collect health, financial, location, or personal communic
 The Firefox manifest already declares these required categories:
 
 - `authenticationInfo`: username, password, and session token.
-- `personallyIdentifyingInfo`: email address and display name.
+- `personallyIdentifyingInfo`: email address, display name, bio, and profile links.
 - `browsingActivity`: the Pixiv artwork id of the page being viewed, and the artwork ids of thumbnails visible on listing pages.
 - `websiteContent`: original Japanese text, submitted translations, report notes, suggested region edits, translation requests, and saved artwork title, artist name, artist id, and R-18 status.
 

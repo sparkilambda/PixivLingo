@@ -5,6 +5,9 @@ import type {
   ModerationLogResponse,
   ModerationResponse,
   ProfileResponse,
+  ProfileUpdateResponse,
+  ProfileWorksResponse,
+  ClearProfileResponse,
   RateResponse,
   ReportPageResponse,
   BrowseRecentResponse,
@@ -30,6 +33,7 @@ import type {
   RegionChanges,
   ReportAction,
   ReportDraft,
+  ProfileUpdate,
   RestrictionKind,
   TextRegion,
   TranslationCandidate,
@@ -91,6 +95,22 @@ export type GetProfileRequest = {
 export type SetDisplayNameRequest = {
   type: 'setDisplayName';
   displayName: string | null;
+};
+
+export type UpdateProfileRequest = {
+  type: 'updateProfile';
+  changes: ProfileUpdate;
+};
+
+export type ListProfileWorksRequest = {
+  type: 'listProfileWorks';
+  userId: string;
+  cursor?: string | null;
+};
+
+export type ClearProfileRequest = {
+  type: 'clearProfile';
+  userId: string;
 };
 
 export type CreateReportRequest = {
@@ -184,6 +204,9 @@ export type ProviderRequest =
   | RestrictUserRequest
   | GetProfileRequest
   | SetDisplayNameRequest
+  | UpdateProfileRequest
+  | ListProfileWorksRequest
+  | ClearProfileRequest
   | CreateReportRequest
   | ListReportsRequest
   | ResolveReportRequest
@@ -218,6 +241,9 @@ export type ProviderResponse =
   | RateResponse
   | ModerationResponse
   | ProfileResponse
+  | ProfileUpdateResponse
+  | ProfileWorksResponse
+  | ClearProfileResponse
   | DisplayNameResponse
   | CreateReportResponse
   | ReportPageResponse
@@ -245,6 +271,9 @@ export type {
   ModerationLogResponse,
   ModerationResponse,
   ProfileResponse,
+  ProfileUpdateResponse,
+  ProfileWorksResponse,
+  ClearProfileResponse,
   RateResponse,
   ReportPageResponse,
   BrowseRecentResponse,

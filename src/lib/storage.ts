@@ -41,6 +41,13 @@ export type MockRequests = Record<string, LanguageCode>;
 
 export type MockPosts = Record<string, PostMeta>;
 
+export type MockProfile = {
+  bio: string | null;
+  links: { url: string; platform: string | null }[];
+  visibility: 'private' | 'public';
+  hideActivity: boolean;
+};
+
 export type MockReport = {
   id: string;
   kind: 'translation' | 'region_edit';
@@ -67,6 +74,7 @@ export const KEYS = {
   mockReports: 'local:mockReports',
   mockRequests: 'local:mockRequests',
   mockPosts: 'local:mockPosts',
+  mockProfile: 'local:mockProfile',
 } as const;
 
 export const DEFAULT_MODE: Mode = 'translation';
@@ -84,6 +92,12 @@ export const DEFAULT_MOCK_DISPLAY_NAME: string | null = null;
 export const DEFAULT_MOCK_REPORTS: MockReport[] = [];
 export const DEFAULT_MOCK_REQUESTS: MockRequests = {};
 export const DEFAULT_MOCK_POSTS: MockPosts = {};
+export const DEFAULT_MOCK_PROFILE: MockProfile = {
+  bio: null,
+  links: [],
+  visibility: 'private',
+  hideActivity: false,
+};
 
 export function parseMode(value: unknown): Mode {
   return oneOfMode(value) ? value : DEFAULT_MODE;
@@ -352,6 +366,13 @@ export const mockPostsItem = storage.defineItem<MockPosts>(KEYS.mockPosts, {
   fallback: DEFAULT_MOCK_POSTS,
 });
 
+export const mockProfileItem = storage.defineItem<MockProfile>(
+  KEYS.mockProfile,
+  {
+    fallback: DEFAULT_MOCK_PROFILE,
+  },
+);
+
 export async function getMode(): Promise<Mode> {
   return parseMode(await modeItem.getValue());
 }
@@ -514,4 +535,36 @@ export async function getMockPosts(): Promise<MockPosts> {
 
 export async function setMockPosts(value: MockPosts): Promise<void> {
   await mockPostsItem.setValue(parseMockPosts(value));
+}
+
+export function parseMockProfile(value: unknown): MockProfile {
+  if (!isRecord(value)) {
+    return { ...DEFAULT_MOCK_PROFILE, links: [] };
+  }
+  const links: MockProfile['links'] = [];
+  if (Array.isArray(value.links)) {
+    for (const entry of value.links) {
+      if (
+        isRecord(entry) &&
+        typeof entry.url === 'string' &&
+        (entry.platform === null || typeof entry.platform === 'string')
+      ) {
+        links.push({ url: entry.url, platform: entry.platform });
+      }
+    }
+  }
+  return {
+    bio: typeof value.bio === 'string' ? value.bio : null,
+    links,
+    visibility: value.visibility === 'public' ? 'public' : 'private',
+    hideActivity: value.hideActivity === true,
+  };
+}
+
+export async function getMockProfile(): Promise<MockProfile> {
+  return parseMockProfile(await mockProfileItem.getValue());
+}
+
+export async function setMockProfile(value: MockProfile): Promise<void> {
+  await mockProfileItem.setValue(parseMockProfile(value));
 }

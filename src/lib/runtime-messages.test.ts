@@ -110,6 +110,11 @@ describe('replyToMessage', () => {
         joinedAt: null,
         counts: { regions: 0, translations: 0 },
         restriction: null,
+        bio: null,
+        links: [],
+        visibility: 'private',
+        hideActivity: false,
+        activityHidden: false,
         activity: [],
       },
     });

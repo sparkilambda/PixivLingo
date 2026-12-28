@@ -11,6 +11,9 @@ import type {
   DisplayNameResult,
   ModerationErrorCode,
   ProfileErrorCode,
+  ProfileUpdate,
+  ProfileUpdateErrorCode,
+  ProfileWorksPage,
   RateErrorCode,
   RateResult,
   ReportAction,
@@ -50,6 +53,20 @@ export type ModerationResponse =
   { ok: true } | { ok: false; error: ModerationErrorCode };
 
 export type ProfileResponse = Result<UserProfile, ProfileErrorCode>;
+
+export type ProfileUpdateResponse =
+  | { ok: true; value: UserProfile }
+  | {
+      ok: false;
+      error: ProfileUpdateErrorCode;
+      until?: string;
+      index?: number;
+    };
+
+export type ProfileWorksResponse = Result<ProfileWorksPage, ProfileErrorCode>;
+
+export type ClearProfileResponse =
+  { ok: true } | { ok: false; error: ModerationErrorCode };
 
 export type DisplayNameResponse =
   | { ok: true; value: DisplayNameResult }
@@ -103,6 +120,12 @@ export interface TranslationProvider {
     kind: RestrictionKind | null,
   ): Promise<ModerationResponse>;
   getProfile(userId: string): Promise<ProfileResponse>;
+  updateProfile(changes: ProfileUpdate): Promise<ProfileUpdateResponse>;
+  listProfileWorks(
+    userId: string,
+    cursor?: string | null,
+  ): Promise<ProfileWorksResponse>;
+  clearProfile(userId: string): Promise<ClearProfileResponse>;
   setDisplayName(name: string | null): Promise<DisplayNameResponse>;
   createReport(draft: ReportDraft): Promise<CreateReportResponse>;
   listReports(cursor?: string | null): Promise<ReportPageResponse>;

@@ -11,8 +11,10 @@ import {
   isExtensionPageOnlyMessage,
   isExtensionPageSender,
   isEditRegionRequest,
+  isClearProfileRequest,
   isGetProfileRequest,
   isGetRegionsRequest,
+  isListProfileWorksRequest,
   isGetRequestsRequest,
   isGetTranslatedIllustsRequest,
   isGetTranslationsRequest,
@@ -27,6 +29,7 @@ import {
   isResolveReportRequest,
   isSetDisplayNameRequest,
   isSetRequestRequest,
+  isUpdateProfileRequest,
   isSubmitRequest,
 } from './messages';
 import { AuthClient } from './auth';
@@ -216,6 +219,18 @@ describe('profile messages', () => {
       isOpenProfileRequest({ type: 'openProfile', userId: 'user-1' }),
     ).toBe(true);
     expect(isGetProfileRequest({ type: 'getProfile' })).toBe(false);
+    expect(
+      isUpdateProfileRequest({
+        type: 'updateProfile',
+        changes: { bio: 'Hello', visibility: 'public' },
+      }),
+    ).toBe(true);
+    expect(
+      isListProfileWorksRequest({ type: 'listProfileWorks', userId: 'user-1' }),
+    ).toBe(true);
+    expect(
+      isClearProfileRequest({ type: 'clearProfile', userId: 'user-1' }),
+    ).toBe(true);
     expect(isOpenProfileRequest({ type: 'openProfile', userId: '' })).toBe(
       false,
     );
@@ -225,6 +240,9 @@ describe('profile messages', () => {
     expect(isExtensionPageOnlyMessage({ type: 'getProfile' })).toBe(true);
     expect(isExtensionPageOnlyMessage({ type: 'restrictUser' })).toBe(true);
     expect(isExtensionPageOnlyMessage({ type: 'setDisplayName' })).toBe(true);
+    expect(isExtensionPageOnlyMessage({ type: 'updateProfile' })).toBe(true);
+    expect(isExtensionPageOnlyMessage({ type: 'listProfileWorks' })).toBe(true);
+    expect(isExtensionPageOnlyMessage({ type: 'clearProfile' })).toBe(true);
     expect(isExtensionPageOnlyMessage({ type: 'authGetSession' })).toBe(true);
     expect(isExtensionPageOnlyMessage({ type: 'openProfile' })).toBe(false);
     expect(isExtensionPageOnlyMessage({ type: 'getRegions' })).toBe(false);
@@ -517,6 +535,10 @@ describe('handleMessage', () => {
         Promise.resolve({ ok: false, error: 'unavailable' }),
       restrictUser: () => Promise.resolve({ ok: false, error: 'unavailable' }),
       getProfile: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      updateProfile: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      listProfileWorks: () =>
+        Promise.resolve({ ok: false, error: 'unavailable' }),
+      clearProfile: () => Promise.resolve({ ok: false, error: 'unavailable' }),
       setDisplayName: () =>
         Promise.resolve({ ok: false, error: 'unavailable' }),
       createReport: () => Promise.resolve({ ok: false, error: 'unavailable' }),
@@ -681,6 +703,11 @@ describe('handleMessage', () => {
         joinedAt: null,
         counts: { regions: 0, translations: 0 },
         restriction: null,
+        bio: null,
+        links: [],
+        visibility: 'private',
+        hideActivity: false,
+        activityHidden: false,
         activity: [],
       },
     });

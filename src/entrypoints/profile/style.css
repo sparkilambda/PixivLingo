@@ -11,13 +11,21 @@ body {
 
 .profile-page {
   box-sizing: border-box;
-  max-width: 40rem;
+  max-width: 44rem;
   margin: 0 auto;
   padding: var(--pl-space-4);
 }
 
+.profile-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--pl-space-3);
+}
+
 .profile-page h1 {
   margin: 0 0 var(--pl-space-3);
+  min-width: 0;
   font: var(--pl-font-lg);
 }
 
@@ -80,12 +88,116 @@ body {
   color: var(--pl-color-danger);
 }
 
-.profile-display-name {
+.profile-bio {
   margin: var(--pl-space-3) 0;
+  white-space: pre-wrap;
 }
 
-.profile-display-name-label {
+.profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pl-space-3);
+  margin: var(--pl-space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-link-list {
   display: flex;
   flex-direction: column;
   gap: var(--pl-space-1);
+  margin: var(--pl-space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-links a {
+  color: var(--pl-color-accent);
+}
+
+.profile-edit {
+  margin: var(--pl-space-3) 0;
+}
+
+.profile-edit-label,
+.profile-toggle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pl-space-1);
+  margin: var(--pl-space-2) 0;
+}
+
+.profile-toggle {
+  flex-direction: row;
+  align-items: center;
+}
+
+.profile-links-editor {
+  margin: var(--pl-space-3) 0;
+}
+
+.browse-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pl-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.browse-card {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: var(--pl-space-3);
+  padding: var(--pl-space-3);
+  border: 1px solid var(--pl-color-border);
+  border-radius: var(--pl-radius-md);
+}
+
+.browse-thumb-link {
+  display: block;
+  width: 6rem;
+  height: 6rem;
+}
+
+.browse-thumb,
+.browse-thumb-placeholder {
+  width: 6rem;
+  height: 6rem;
+  object-fit: cover;
+  border-radius: var(--pl-radius-md);
+  background: var(--pl-color-surface-raised);
+}
+
+.browse-thumb-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--pl-color-text-muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.browse-card h2 {
+  margin: 0 0 0.25rem;
+  font: var(--pl-font);
+}
+
+.browse-card a {
+  color: var(--pl-color-accent);
+}
+
+.browse-meta {
+  margin: 0 0 var(--pl-space-2);
+  color: var(--pl-color-text-muted);
+}
+
+.browse-r18 {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.35rem;
+  border-radius: 0.25rem;
+  background: var(--pl-color-danger);
+  color: var(--pl-color-accent-text);
+  font-size: 0.75rem;
 }

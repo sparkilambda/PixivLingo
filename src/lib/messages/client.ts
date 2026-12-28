@@ -18,6 +18,7 @@ import {
   DISPLAY_NAME_ERROR_CODES,
   MODERATION_ERROR_CODES,
   PROFILE_ERROR_CODES,
+  PROFILE_UPDATE_ERROR_CODES,
   RATE_ERROR_CODES,
   REPORT_ERROR_CODES,
   REQUEST_ERROR_CODES,
@@ -25,6 +26,8 @@ import {
   type DisplayNameErrorCode,
   type ModerationErrorCode,
   type ProfileErrorCode,
+  type ProfileUpdate,
+  type ProfileUpdateErrorCode,
   type RateErrorCode,
   type RegionChanges,
   type ReportAction,
@@ -53,8 +56,10 @@ import type {
   DeleteRegionRequest,
   EditRegionRequest,
   DisplayNameResponse,
+  ClearProfileRequest,
   GetProfileRequest,
   GetRegionsRequest,
+  ListProfileWorksRequest,
   GetRequestsRequest,
   GetTranslatedIllustsRequest,
   GetTranslationsRequest,
@@ -64,6 +69,9 @@ import type {
   ModerationResponse,
   OpenProfileRequest,
   ProfileResponse,
+  ProfileUpdateResponse,
+  ProfileWorksResponse,
+  ClearProfileResponse,
   ReportPageResponse,
   BrowseRecentResponse,
   BrowseRequestedResponse,
@@ -76,6 +84,7 @@ import type {
   ResolveReportResponse,
   SetDisplayNameRequest,
   SetRequestRequest,
+  UpdateProfileRequest,
   BrowseRecentRequest,
   BrowseRequestedRequest,
   BrowseTranslatedRequest,
@@ -343,6 +352,99 @@ export async function requestProfile(userId: string): Promise<ProfileResponse> {
       userId,
     } satisfies GetProfileRequest);
     return parseProfileResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+function isProfileUpdateErrorCode(
+  value: unknown,
+): value is ProfileUpdateErrorCode {
+  return oneOf(PROFILE_UPDATE_ERROR_CODES, value);
+}
+
+function parseProfileUpdateResponse(value: unknown): ProfileUpdateResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    const error = isProfileUpdateErrorCode(value.error)
+      ? value.error
+      : 'unavailable';
+    if (error === 'restricted' && typeof value.until === 'string') {
+      return { ok: false, error, until: value.until };
+    }
+    if (
+      (error === 'invalid_link' || error === 'duplicate_link') &&
+      typeof value.index === 'number'
+    ) {
+      return { ok: false, error, index: value.index };
+    }
+    return { ok: false, error };
+  }
+  const profile = parseUserProfile(value.value);
+  if (!profile) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: profile };
+}
+
+export async function sendUpdateProfile(
+  changes: ProfileUpdate,
+): Promise<ProfileUpdateResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'updateProfile',
+      changes,
+    } satisfies UpdateProfileRequest);
+    return parseProfileUpdateResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+function parseProfileWorksResponse(value: unknown): ProfileWorksResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    return {
+      ok: false,
+      error: isProfileErrorCode(value.error) ? value.error : 'unavailable',
+    };
+  }
+  const page = parseBrowseTranslatedPage(value.value);
+  if (!page) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return { ok: true, value: page };
+}
+
+export async function requestProfileWorks(
+  userId: string,
+  cursor?: string | null,
+): Promise<ProfileWorksResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'listProfileWorks',
+      userId,
+      cursor,
+    } satisfies ListProfileWorksRequest);
+    return parseProfileWorksResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+export async function sendClearProfile(
+  userId: string,
+): Promise<ClearProfileResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'clearProfile',
+      userId,
+    } satisfies ClearProfileRequest);
+    return parseModerationResponse(response);
   } catch {
     return { ok: false, error: 'unavailable' };
   }

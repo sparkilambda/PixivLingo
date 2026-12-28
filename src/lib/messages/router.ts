@@ -13,8 +13,10 @@ import {
   isDeleteCandidateRequest,
   isDeleteRegionRequest,
   isEditRegionRequest,
+  isClearProfileRequest,
   isGetProfileRequest,
   isGetRegionsRequest,
+  isListProfileWorksRequest,
   isGetRequestsRequest,
   isGetTranslatedIllustsRequest,
   isGetTranslationsRequest,
@@ -25,6 +27,7 @@ import {
   isRestrictUserRequest,
   isSetDisplayNameRequest,
   isSetRequestRequest,
+  isUpdateProfileRequest,
   isSubmitRequest,
   isBrowseRecentRequest,
   isBrowseRequestedRequest,
@@ -41,6 +44,9 @@ const EXTENSION_PAGE_MESSAGE_TYPES = new Set([
   'getProfile',
   'restrictUser',
   'setDisplayName',
+  'updateProfile',
+  'listProfileWorks',
+  'clearProfile',
   'listReports',
   'resolveReport',
   'listModerationLog',
@@ -170,6 +176,18 @@ export async function handleMessage(
 
   if (isSetDisplayNameRequest(message)) {
     return provider.setDisplayName(message.displayName);
+  }
+
+  if (isUpdateProfileRequest(message)) {
+    return provider.updateProfile(message.changes);
+  }
+
+  if (isListProfileWorksRequest(message)) {
+    return provider.listProfileWorks(message.userId, message.cursor);
+  }
+
+  if (isClearProfileRequest(message)) {
+    return provider.clearProfile(message.userId);
   }
 
   if (isCreateReportRequest(message)) {

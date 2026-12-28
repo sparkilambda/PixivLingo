@@ -5,7 +5,12 @@ import { corsPreflight, withCors } from './cors';
 import type { Env } from './env';
 import { error, isNumericId, methodNotAllowed } from './http';
 import { putDisplayName } from './display-name';
-import { getProfile } from './profile';
+import {
+  clearProfileAbout,
+  getProfile,
+  listProfileWorks,
+  patchProfile,
+} from './profile';
 import { getRegions, getTranslations, parsePreviewLanguages } from './regions';
 import {
   deleteCandidate,
@@ -246,13 +251,51 @@ const ROUTES: Route[] = [
   {
     method: 'GET',
     pattern: /^\/v1\/users\/([^/]+)\/profile$/,
-    auth: 'user',
+    auth: 'none',
+    readsUser: true,
     handle: ({ env, params, user }) => {
       const userId = requireParam(params[0]);
       if (userId instanceof Response) {
         return userId;
       }
-      return getProfile(env, userId, signedIn(user));
+      return getProfile(env, userId, user);
+    },
+  },
+  {
+    method: 'PATCH',
+    pattern: /^\/v1\/users\/([^/]+)\/profile$/,
+    auth: 'user',
+    handle: ({ request, env, params, user }) => {
+      const userId = requireParam(params[0]);
+      if (userId instanceof Response) {
+        return userId;
+      }
+      return patchProfile(request, env, userId, signedIn(user));
+    },
+  },
+  {
+    method: 'GET',
+    pattern: /^\/v1\/users\/([^/]+)\/works$/,
+    auth: 'none',
+    readsUser: true,
+    handle: ({ request, env, params, user }) => {
+      const userId = requireParam(params[0]);
+      if (userId instanceof Response) {
+        return userId;
+      }
+      return listProfileWorks(request, env, userId, user);
+    },
+  },
+  {
+    method: 'DELETE',
+    pattern: /^\/v1\/users\/([^/]+)\/about$/,
+    auth: 'moderator',
+    handle: ({ env, params, user }) => {
+      const userId = requireParam(params[0]);
+      if (userId instanceof Response) {
+        return userId;
+      }
+      return clearProfileAbout(env, userId, signedIn(user));
     },
   },
   {

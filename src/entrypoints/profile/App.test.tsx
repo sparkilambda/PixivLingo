@@ -13,6 +13,11 @@ const ownProfile: UserProfile = {
   joinedAt: '2026-01-01T00:00:00.000Z',
   counts: { regions: 1, translations: 2 },
   restriction: null,
+  bio: null,
+  links: [],
+  visibility: 'private',
+  hideActivity: false,
+  activityHidden: false,
   activity: [
     {
       kind: 'translation',
@@ -26,20 +31,49 @@ const ownProfile: UserProfile = {
   ],
 };
 
+const emptyWorks = {
+  ok: true as const,
+  value: { entries: [], nextCursor: null },
+};
+
 function setSearch(search: string): void {
   window.history.replaceState({}, '', `/profile.html${search}`);
+}
+
+function isMessage(
+  message: unknown,
+  type: string,
+): message is { type: string } {
+  return (
+    typeof message === 'object' &&
+    message !== null &&
+    'type' in message &&
+    message.type === type
+  );
+}
+
+function session(userId: string, username: string, role: 'user' | 'moderator') {
+  return {
+    userId,
+    username,
+    email: `${username}@example.com`,
+    expiresAt: '2027-01-01T00:00:00.000Z',
+    role,
+  };
 }
 
 describe('Profile App', () => {
   beforeEach(() => {
     fakeBrowser.reset();
     setSearch('?user=user-1');
+    vi.stubGlobal('IntersectionObserver', undefined);
   });
 
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
   });
 
   it('shows the mock profile for the local user', async () => {
@@ -47,8 +81,11 @@ describe('Profile App', () => {
     const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
     // The Promise overload is the one the profile page awaits.
     // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
-    sendMessage.mockImplementation(() =>
-      Promise.resolve({
+    sendMessage.mockImplementation((message: unknown) => {
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
+      }
+      return Promise.resolve({
         ok: true,
         value: {
           id: 'you',
@@ -58,10 +95,15 @@ describe('Profile App', () => {
           joinedAt: null,
           counts: { regions: 1, translations: 0 },
           restriction: null,
+          bio: null,
+          links: [],
+          visibility: 'private',
+          hideActivity: false,
+          activityHidden: false,
           activity: [],
         },
-      }),
-    );
+      });
+    });
 
     render(<App source="mock" />);
 
@@ -69,52 +111,143 @@ describe('Profile App', () => {
     expect(screen.getByText('@you')).toBeTruthy();
     expect(screen.getByText('Local mock account')).toBeTruthy();
     expect(screen.getByText('1 region')).toBeTruthy();
-    expect(screen.getByLabelText('Display name')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Edit profile' })).toBeTruthy();
+    expect(screen.queryByLabelText('Display name')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Edit profile' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
   });
 
-  it('asks a signed-out remote viewer to sign in', async () => {
-    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
-    // The Promise overload is the one the profile page awaits.
-    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
-    sendMessage.mockImplementation(() => Promise.resolve(null));
-
-    render(<App source="remote" />);
-
-    expect(
-      await screen.findByText(
-        'Sign in from the PixivLingo popup to view this profile.',
-      ),
-    ).toBeTruthy();
-  });
-
-  it('shows a forbidden profile', async () => {
+  it('lets a signed-out visitor open a public profile', async () => {
     const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
     // The Promise overload is the one the profile page awaits.
     // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
     sendMessage.mockImplementation((message: unknown) => {
-      if (
-        typeof message === 'object' &&
-        message !== null &&
-        'type' in message &&
-        message.type === 'authGetSession'
-      ) {
-        return Promise.resolve({
-          userId: 'user-2',
-          username: 'other',
-          email: 'other@example.com',
-          expiresAt: '2027-01-01T00:00:00.000Z',
-          role: 'user',
-        });
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(null);
       }
-      return Promise.resolve({ ok: false, error: 'forbidden' });
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
+      }
+      return Promise.resolve({
+        ok: true,
+        value: {
+          ...ownProfile,
+          visibility: 'public',
+          bio: 'Draws cats.',
+          links: [{ url: 'https://x.com/reader', platform: 'x' }],
+        },
+      });
     });
 
     render(<App source="remote" />);
 
+    expect(await screen.findByRole('heading', { name: 'reader' })).toBeTruthy();
+    expect(screen.getByText('Draws cats.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'X' })).toHaveProperty(
+      'href',
+      'https://x.com/reader',
+    );
+    expect(screen.queryByText('https://x.com/reader')).toBeNull();
+    expect(screen.queryByLabelText('Display name')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit profile' })).toBeNull();
+  });
+
+  it('shows profile link names in one row', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the profile page awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message: unknown) => {
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(null);
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
+      }
+      return Promise.resolve({
+        ok: true,
+        value: {
+          ...ownProfile,
+          visibility: 'public',
+          links: [
+            { url: 'https://x.com/one', platform: 'x' },
+            { url: 'https://x.com/two', platform: 'x' },
+            { url: 'https://www.youtube.com/@Studio', platform: 'youtube' },
+            { url: 'https://example.com/', platform: null },
+          ],
+        },
+      });
+    });
+
+    render(<App source="remote" />);
+
+    expect(await screen.findByRole('heading', { name: 'reader' })).toBeTruthy();
+    const links = screen.getAllByRole('link').filter((node) => {
+      const href = node.getAttribute('href') ?? '';
+      return (
+        href.startsWith('https://x.com/') ||
+        href.startsWith('https://www.youtube.com/') ||
+        href.startsWith('https://example.com/')
+      );
+    });
+    expect(links.map((node) => node.textContent)).toEqual([
+      'X',
+      'X',
+      'YouTube',
+      'example.com',
+    ]);
+  });
+
+  it('shows a private profile', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the profile page awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message: unknown) => {
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(session('user-2', 'other', 'user'));
+      }
+      return Promise.resolve({ ok: false, error: 'private' });
+    });
+
+    render(<App source="remote" />);
+
+    expect(await screen.findByText('This profile is private.')).toBeTruthy();
+  });
+
+  it('hides activity and works when the profile asks for that', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the profile page awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message: unknown) => {
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(null);
+      }
+      return Promise.resolve({
+        ok: true,
+        value: {
+          ...ownProfile,
+          visibility: 'public',
+          hideActivity: true,
+          activityHidden: true,
+          activity: [],
+        },
+      });
+    });
+
+    render(<App source="remote" />);
+
+    expect(await screen.findByRole('heading', { name: 'reader' })).toBeTruthy();
     expect(
-      await screen.findByText('You cannot view this profile.'),
+      screen.getByText('Activity and translated works are hidden.'),
     ).toBeTruthy();
+    expect(
+      screen.queryByRole('heading', { name: 'Recent activity' }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole('heading', { name: 'Translated works' }),
+    ).toBeNull();
+    expect(sendMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'listProfileWorks' }),
+    );
   });
 
   it('shows a missing profile', async () => {
@@ -122,19 +255,8 @@ describe('Profile App', () => {
     // The Promise overload is the one the profile page awaits.
     // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
     sendMessage.mockImplementation((message: unknown) => {
-      if (
-        typeof message === 'object' &&
-        message !== null &&
-        'type' in message &&
-        message.type === 'authGetSession'
-      ) {
-        return Promise.resolve({
-          userId: 'user-mod',
-          username: 'mod',
-          email: 'mod@example.com',
-          expiresAt: '2027-01-01T00:00:00.000Z',
-          role: 'moderator',
-        });
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(session('user-mod', 'mod', 'moderator'));
       }
       return Promise.resolve({ ok: false, error: 'not_found' });
     });
@@ -149,27 +271,14 @@ describe('Profile App', () => {
     // The Promise overload is the one the profile page awaits.
     // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
     sendMessage.mockImplementation((message: unknown) => {
-      if (
-        typeof message === 'object' &&
-        message !== null &&
-        'type' in message &&
-        message.type === 'authGetSession'
-      ) {
-        return Promise.resolve({
-          userId: 'user-mod',
-          username: 'mod',
-          email: 'mod@example.com',
-          expiresAt: '2027-01-01T00:00:00.000Z',
-          role: 'moderator',
-        });
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(session('user-mod', 'mod', 'moderator'));
       }
-      if (
-        typeof message === 'object' &&
-        message !== null &&
-        'type' in message &&
-        message.type === 'restrictUser'
-      ) {
+      if (isMessage(message, 'restrictUser')) {
         return Promise.resolve({ ok: true });
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
       }
       return Promise.resolve({ ok: true, value: ownProfile });
     });
@@ -197,19 +306,11 @@ describe('Profile App', () => {
     // The Promise overload is the one the profile page awaits.
     // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
     sendMessage.mockImplementation((message: unknown) => {
-      if (
-        typeof message === 'object' &&
-        message !== null &&
-        'type' in message &&
-        message.type === 'authGetSession'
-      ) {
-        return Promise.resolve({
-          userId: 'user-mod',
-          username: 'mod',
-          email: 'mod@example.com',
-          expiresAt: '2027-01-01T00:00:00.000Z',
-          role: 'moderator',
-        });
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(session('user-mod', 'mod', 'moderator'));
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
       }
       return Promise.resolve({
         ok: true,
@@ -230,19 +331,11 @@ describe('Profile App', () => {
     // The Promise overload is the one the profile page awaits.
     // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
     sendMessage.mockImplementation((message: unknown) => {
-      if (
-        typeof message === 'object' &&
-        message !== null &&
-        'type' in message &&
-        message.type === 'authGetSession'
-      ) {
-        return Promise.resolve({
-          userId: 'user-mod',
-          username: 'mod',
-          email: 'mod@example.com',
-          expiresAt: '2027-01-01T00:00:00.000Z',
-          role: 'moderator',
-        });
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(session('user-mod', 'mod', 'moderator'));
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
       }
       return Promise.resolve({
         ok: true,
@@ -251,6 +344,7 @@ describe('Profile App', () => {
           id: 'user-mod',
           username: 'mod',
           role: 'moderator',
+          moderation: { deleted: [], restrictions: [] },
         },
       });
     });
@@ -260,50 +354,46 @@ describe('Profile App', () => {
     expect(await screen.findByRole('heading', { name: 'mod' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Lift' })).toBeNull();
-    expect(screen.getByLabelText('Display name')).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: 'Clear bio and links' }),
+    ).toBeNull();
+    expect(screen.getByRole('button', { name: 'Edit profile' })).toBeTruthy();
+    expect(screen.queryByLabelText('Display name')).toBeNull();
   });
 
   it('lets the owner save a display name', async () => {
+    let savedName: string | null = null;
     const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
     // The Promise overload is the one the profile page awaits.
     // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
     sendMessage.mockImplementation((message: unknown) => {
-      if (
-        typeof message === 'object' &&
-        message !== null &&
-        'type' in message &&
-        message.type === 'authGetSession'
-      ) {
-        return Promise.resolve({
-          userId: 'user-1',
-          username: 'reader',
-          email: 'reader@example.com',
-          expiresAt: '2027-01-01T00:00:00.000Z',
-          role: 'user',
-        });
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(session('user-1', 'reader', 'user'));
       }
-      if (
-        typeof message === 'object' &&
-        message !== null &&
-        'type' in message &&
-        message.type === 'setDisplayName'
-      ) {
+      if (isMessage(message, 'setDisplayName')) {
+        savedName = 'Public Name';
         return Promise.resolve({
           ok: true,
           value: { displayName: 'Public Name' },
         });
       }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
+      }
       return Promise.resolve({
         ok: true,
-        value: { ...ownProfile, displayName: 'Public Name' },
+        value: { ...ownProfile, displayName: savedName },
       });
     });
 
     render(<App source="remote" />);
 
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Edit profile' }),
+    );
     const input = await screen.findByLabelText('Display name');
     fireEvent.change(input, { target: { value: 'Public Name' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
     await vi.waitFor(() => {
       expect(sendMessage).toHaveBeenCalledWith({
         type: 'setDisplayName',
@@ -321,34 +411,187 @@ describe('Profile App', () => {
     // The Promise overload is the one the profile page awaits.
     // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
     sendMessage.mockImplementation((message: unknown) => {
-      if (
-        typeof message === 'object' &&
-        message !== null &&
-        'type' in message &&
-        message.type === 'authGetSession'
-      ) {
-        return Promise.resolve({
-          userId: 'user-1',
-          username: 'reader',
-          email: 'reader@example.com',
-          expiresAt: '2027-01-01T00:00:00.000Z',
-          role: 'user',
-        });
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(session('user-1', 'reader', 'user'));
       }
-      if (
-        typeof message === 'object' &&
-        message !== null &&
-        'type' in message &&
-        message.type === 'setDisplayName'
-      ) {
+      if (isMessage(message, 'setDisplayName')) {
         return Promise.resolve({ ok: false, error: 'taken' });
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
       }
       return Promise.resolve({ ok: true, value: ownProfile });
     });
 
     render(<App source="remote" />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Edit profile' }),
+    );
+    fireEvent.change(await screen.findByLabelText('Display name'), {
+      target: { value: 'Taken Name' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
     expect(await screen.findByText('That display name is taken.')).toBeTruthy();
+  });
+
+  it('lets the owner add a reformatted X link and save the profile', async () => {
+    let saved: UserProfile = { ...ownProfile };
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the profile page awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message: unknown) => {
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(session('user-1', 'reader', 'user'));
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
+      }
+      if (isMessage(message, 'updateProfile')) {
+        saved = {
+          ...ownProfile,
+          bio: 'Draws cats.',
+          links: [{ url: 'https://x.com/Example_1', platform: 'x' }],
+          visibility: 'public',
+        };
+        return Promise.resolve({ ok: true, value: saved });
+      }
+      return Promise.resolve({ ok: true, value: saved });
+    });
+
+    render(<App source="remote" />);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Edit profile' }),
+    );
+    fireEvent.change(await screen.findByLabelText('Bio'), {
+      target: { value: 'Draws cats.' },
+    });
+    fireEvent.change(screen.getByLabelText('Add a link'), {
+      target: { value: 'https://twitter.com/Example_1?s=20' },
+    });
+    fireEvent.keyDown(screen.getByLabelText('Add a link'), { key: 'Enter' });
+    expect(screen.getByText(/https:\/\/x.com\/Example_1/)).toBeTruthy();
+    expect(sendMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'updateProfile' }),
+    );
+    expect(screen.queryByRole('button', { name: 'Move up' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Drag X' })).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Public profile'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
+    await vi.waitFor(() => {
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: 'updateProfile',
+        changes: {
+          bio: 'Draws cats.',
+          links: ['https://x.com/Example_1'],
+          visibility: 'public',
+          hideActivity: false,
+        },
+      });
+    });
+  });
+
+  it('shows translated works with the R-18 placeholder', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the profile page awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message: unknown) => {
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(null);
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve({
+          ok: true,
+          value: {
+            entries: [
+              {
+                illustId: '127177883',
+                post: {
+                  title: 'Fixture placeholder',
+                  artistName: 'Fixture artist C',
+                  artistId: '42',
+                  r18: true,
+                },
+                languages: ['en'],
+                lastTranslatedAt: '2026-12-20T00:00:00.000Z',
+              },
+            ],
+            nextCursor: null,
+          },
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        value: { ...ownProfile, visibility: 'public' },
+      });
+    });
+
+    render(<App source="remote" />);
+
+    expect(
+      await screen.findByRole('link', { name: 'Fixture placeholder' }),
+    ).toBeTruthy();
+    expect(screen.getByTestId('r18-placeholder')).toBeTruthy();
+  });
+
+  it('shows moderator lists and can clear another user bio and links', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the profile page awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message: unknown) => {
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(session('user-mod', 'mod', 'moderator'));
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
+      }
+      if (isMessage(message, 'clearProfile')) {
+        return Promise.resolve({ ok: true });
+      }
+      return Promise.resolve({
+        ok: true,
+        value: {
+          ...ownProfile,
+          bio: 'Spam site',
+          links: [{ url: 'https://example.com/', platform: null }],
+          moderation: {
+            deleted: [
+              {
+                kind: 'translation',
+                id: 'c-del',
+                illustId: '111',
+                text: 'Removed text',
+                deletedAt: '2026-12-21T00:00:00.000Z',
+                deletedBy: 'Author',
+              },
+            ],
+            restrictions: [
+              {
+                action: 'timeout',
+                until: '2026-12-22T00:00:00.000Z',
+                createdAt: '2026-12-21T00:00:00.000Z',
+                moderator: { id: 'user-mod', name: 'mod' },
+              },
+            ],
+          },
+        },
+      });
+    });
+
+    render(<App source="remote" />);
+
+    expect(await screen.findByText('Removed text')).toBeTruthy();
+    expect(screen.getByText('Author')).toBeTruthy();
+    expect(screen.getByText('Time out')).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Clear bio and links' }),
+    );
+    await vi.waitFor(() => {
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: 'clearProfile',
+        userId: 'user-1',
+      });
+    });
   });
 });

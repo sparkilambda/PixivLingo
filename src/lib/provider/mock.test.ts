@@ -508,6 +508,11 @@ describe('MockProvider', () => {
         joinedAt: null,
         counts: { regions: 1, translations: 1 },
         restriction: null,
+        bio: null,
+        links: [],
+        visibility: 'private',
+        hideActivity: false,
+        activityHidden: false,
         activity: [
           {
             kind: 'translation',
@@ -531,12 +536,36 @@ describe('MockProvider', () => {
     });
     await expect(mock.getProfile('someone-else')).resolves.toEqual({
       ok: false,
-      error: 'not_found',
+      error: 'private',
     });
   });
 
   it('returns empty knowledge', async () => {
     expect(await provider.getKnowledge()).toEqual({ entries: [] });
+  });
+
+  it('stores mock profile settings for the local user', async () => {
+    const mock = new MockProvider();
+    await expect(
+      mock.updateProfile({
+        bio: 'Hello',
+        links: ['https://twitter.com/Example_1?s=20'],
+        visibility: 'public',
+        hideActivity: true,
+      }),
+    ).resolves.toMatchObject({
+      ok: true,
+      value: {
+        bio: 'Hello',
+        links: [{ url: 'https://x.com/Example_1', platform: 'x' }],
+        visibility: 'public',
+        hideActivity: true,
+      },
+    });
+    await expect(mock.clearProfile('you')).resolves.toEqual({
+      ok: false,
+      error: 'unsupported',
+    });
   });
 
   it('sets a mock display name and shows it on later reads', async () => {

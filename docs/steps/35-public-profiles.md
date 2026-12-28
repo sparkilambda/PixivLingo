@@ -1,7 +1,7 @@
 # Step 35: Public profiles and privacy
 
 - Branch: `step/35-public-profiles`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

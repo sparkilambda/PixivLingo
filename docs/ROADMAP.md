@@ -672,6 +672,9 @@ Not scheduled. Do not open a branch for these.
 - Showing translation-request counts on Pixiv listing thumbnails.
 - Mastodon profile links. Instance hosts vary, so a Mastodon URL is accepted only as a custom website and is shown by its hostname.
 - Reporting a user's bio or profile links.
+- Follower and following lists.
+- Badges next to author names in Translation panels.
+- Following from a Translation panel.
 
 ## Open items
 

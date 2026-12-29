@@ -109,6 +109,7 @@ describe('replyToMessage', () => {
         role: 'user',
         joinedAt: null,
         counts: { regions: 0, translations: 0 },
+        badges: [],
         restriction: null,
         bio: null,
         links: [],

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { moderationErrorMessage } from '../../content/messages';
+import { badgeLabel } from '../../lib/badges';
 import { PROVIDER_SOURCE, type ProviderSource } from '../../lib/build-flags';
 import { languageLabel } from '../../lib/languages';
 import {
@@ -310,6 +311,15 @@ export default function App({
       </div>
       <p className="profile-meta">@{profile.username}</p>
       <p className="profile-meta">{joined}</p>
+      {profile.badges.length === 0 ? null : (
+        <ul className="profile-badges">
+          {profile.badges.map((badge) => (
+            <li key={badge} className="pl-chip">
+              {badgeLabel(badge)}
+            </li>
+          ))}
+        </ul>
+      )}
       {ownProfile && editing ? (
         <ProfileEditForm
           profile={profile}

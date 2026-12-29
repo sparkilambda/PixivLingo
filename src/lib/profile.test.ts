@@ -8,6 +8,7 @@ const profile = {
   role: 'user',
   joinedAt: '2026-01-01T00:00:00.000Z',
   counts: { regions: 1, translations: 1 },
+  badges: ['first_region', 'first_translation'],
   restriction: null,
   bio: null,
   links: [],
@@ -42,6 +43,8 @@ describe('parseUserProfile', () => {
       }),
     ).toBeNull();
     expect(parseUserProfile({ ...profile, visibility: 'friends' })).toBeNull();
+    expect(parseUserProfile({ ...profile, badges: ['unknown'] })).toBeNull();
+    expect(parseUserProfile({ ...profile, badges: undefined })).toBeNull();
   });
 
   it('accepts moderator lists', () => {

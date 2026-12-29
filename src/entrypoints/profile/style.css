@@ -34,6 +34,15 @@ body {
   color: var(--pl-color-text-muted);
 }
 
+.profile-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pl-space-2);
+  margin: 0 0 var(--pl-space-3);
+  padding: 0;
+  list-style: none;
+}
+
 .profile-counts {
   display: flex;
   gap: var(--pl-space-4);

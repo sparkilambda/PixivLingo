@@ -507,6 +507,7 @@ describe('MockProvider', () => {
         role: 'user',
         joinedAt: null,
         counts: { regions: 1, translations: 1 },
+        badges: ['first_region', 'first_translation'],
         restriction: null,
         bio: null,
         links: [],

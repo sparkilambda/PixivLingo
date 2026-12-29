@@ -8,6 +8,7 @@ import type {
 import { isLanguageCode, type LanguageCode } from '../languages';
 import { parsePostMeta, type PostMeta } from '../posts';
 import { rankCandidates, wilsonLowerBound } from '../ranking';
+import { deriveBadges } from '../badges';
 import { parseDisplayNameInput } from '../display-name';
 import { parseBio } from '../bio';
 import { normalizeProfileLinks } from '../profile-links';
@@ -788,6 +789,11 @@ export class MockProvider implements TranslationProvider {
           regions: stored.regions.length,
           translations: stored.candidates.length,
         },
+        badges: deriveBadges({
+          role: 'user',
+          regions: stored.regions.length,
+          translations: stored.candidates.length,
+        }),
         restriction: null,
         activity: activity.reverse().slice(0, PROFILE_ACTIVITY_LIMIT),
         bio: settings.bio,

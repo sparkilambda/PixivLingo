@@ -1,3 +1,4 @@
+import { deriveBadges } from '../../src/lib/badges';
 import { parseBio } from '../../src/lib/bio';
 import { isRecord, oneOf, parseRole } from '../../src/lib/guards';
 import { parsePostMeta } from '../../src/lib/posts';
@@ -218,6 +219,11 @@ export async function buildProfileResponse(
     role: parseRole(user.role),
     joinedAt: user.created_at,
     counts,
+    badges: deriveBadges({
+      role: parseRole(user.role),
+      regions: counts.regions,
+      translations: counts.translations,
+    }),
     restriction: privileged && until ? { until } : null,
     activity,
     bio: user.bio,

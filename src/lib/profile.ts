@@ -1,3 +1,4 @@
+import { isBadgeId, type BadgeId } from './badges';
 import { isRecord, oneOf, parseRole } from './guards';
 import {
   PROFILE_ACTIVITY_KINDS,
@@ -129,6 +130,7 @@ export function parseUserProfile(value: unknown): UserProfile | null {
     (value.joinedAt !== null && typeof value.joinedAt !== 'string') ||
     typeof value.counts.regions !== 'number' ||
     typeof value.counts.translations !== 'number' ||
+    !Array.isArray(value.badges) ||
     !Array.isArray(value.activity) ||
     (value.bio !== null && typeof value.bio !== 'string') ||
     !Array.isArray(value.links) ||
@@ -148,6 +150,14 @@ export function parseUserProfile(value: unknown): UserProfile | null {
       return null;
     }
     restriction = { until: value.restriction.until };
+  }
+
+  const badges: BadgeId[] = [];
+  for (const entry of value.badges) {
+    if (!isBadgeId(entry)) {
+      return null;
+    }
+    badges.push(entry);
   }
 
   const activity: ProfileActivity[] = [];
@@ -187,6 +197,7 @@ export function parseUserProfile(value: unknown): UserProfile | null {
       regions: value.counts.regions,
       translations: value.counts.translations,
     },
+    badges,
     restriction,
     activity,
     bio: value.bio,

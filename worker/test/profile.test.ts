@@ -128,6 +128,7 @@ describe('profile API', () => {
       role: 'user',
       joinedAt: '2026-01-01T00:00:00.000Z',
       counts: { regions: 2, translations: 2 },
+      badges: ['first_region', 'first_translation'],
       restriction: null,
       bio: null,
       links: [],
@@ -181,6 +182,7 @@ describe('profile API', () => {
     expect(response.status).toBe(200);
     expect(body.username).toBe('user_author');
     expect(body.counts).toEqual({ regions: 2, translations: 2 });
+    expect(body.badges).toEqual(['first_region', 'first_translation']);
   });
 
   it('returns a private profile error to another signed-in user', async () => {
@@ -239,6 +241,7 @@ describe('profile API', () => {
     expect(visitor.activity).toEqual([]);
     expect(visitor.activityHidden).toBe(true);
     expect(visitor.counts).toEqual({ regions: 2, translations: 2 });
+    expect(visitor.badges).toEqual(['first_region', 'first_translation']);
 
     const owner = readRecord(
       await readJson(await getProfile('user-author', AUTHOR_TOKEN)),
@@ -253,6 +256,7 @@ describe('profile API', () => {
     const activity = readRecordList(body.activity);
 
     expect(body.counts).toEqual({ regions: 2, translations: 2 });
+    expect(body.badges).toEqual(['first_region', 'first_translation']);
     expect(activity.map((item) => item.id)).toEqual([
       '333-c-later',
       '333-r-later',
@@ -301,6 +305,25 @@ describe('profile API', () => {
       regions: 2 + PROFILE_ACTIVITY_LIMIT + 3,
       translations: 2,
     });
+  });
+
+  it('derives badges from counts and role on a public profile', async () => {
+    await workerEnv.DB.prepare(
+      `UPDATE users SET profile_visibility = 'public' WHERE id = 'user-author'`,
+    ).run();
+
+    const author = readRecord(
+      await readJson(await getProfile('user-author', null)),
+    );
+    expect(author.badges).toEqual(['first_region', 'first_translation']);
+
+    await workerEnv.DB.prepare(
+      `UPDATE users SET profile_visibility = 'public' WHERE id = 'user-mod'`,
+    ).run();
+    const moderator = readRecord(
+      await readJson(await getProfile('user-mod', null)),
+    );
+    expect(moderator.badges).toEqual(['moderator']);
   });
 });
 

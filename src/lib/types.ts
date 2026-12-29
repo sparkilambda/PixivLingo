@@ -1,3 +1,4 @@
+import type { BadgeId } from './badges';
 import type { LanguageCode } from './languages';
 import type { PostMeta } from './posts';
 
@@ -196,6 +197,7 @@ export type UserProfile = {
   role: Role;
   joinedAt: string | null;
   counts: { regions: number; translations: number };
+  badges: BadgeId[];
   restriction: { until: string } | null;
   activity: ProfileActivity[];
   bio: string | null;

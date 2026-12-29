@@ -9,6 +9,8 @@ import type { PostMeta } from '../posts';
 import type {
   DisplayNameErrorCode,
   DisplayNameResult,
+  FollowErrorCode,
+  FollowResult,
   ModerationErrorCode,
   ProfileErrorCode,
   ProfileUpdate,
@@ -68,6 +70,10 @@ export type ProfileWorksResponse = Result<ProfileWorksPage, ProfileErrorCode>;
 export type ClearProfileResponse =
   { ok: true } | { ok: false; error: ModerationErrorCode };
 
+export type FollowResponse =
+  | { ok: true; value: FollowResult }
+  | { ok: false; error: FollowErrorCode; until?: string };
+
 export type DisplayNameResponse =
   | { ok: true; value: DisplayNameResult }
   | { ok: false; error: DisplayNameErrorCode; until?: string };
@@ -126,6 +132,7 @@ export interface TranslationProvider {
     cursor?: string | null,
   ): Promise<ProfileWorksResponse>;
   clearProfile(userId: string): Promise<ClearProfileResponse>;
+  setFollow(userId: string, follow: boolean): Promise<FollowResponse>;
   setDisplayName(name: string | null): Promise<DisplayNameResponse>;
   createReport(draft: ReportDraft): Promise<CreateReportResponse>;
   listReports(cursor?: string | null): Promise<ReportPageResponse>;

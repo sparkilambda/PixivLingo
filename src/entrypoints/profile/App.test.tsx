@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { browser } from 'wxt/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +17,38 @@ const ownProfile: UserProfile = {
   displayName: null,
   role: 'user',
   joinedAt: '2026-01-01T00:00:00.000Z',
-  counts: { regions: 1, translations: 2 },
+  counts: {
+    regions: 1,
+    translations: 2,
+    followers: 3,
+    following: 4,
+  },
+  achievements: [
+    {
+      id: 'translations',
+      level: 1,
+      history: [
+        {
+          level: 1,
+          unlockedAt: '2026-12-20T00:00:00.000Z',
+          illustId: '111',
+        },
+      ],
+    },
+    {
+      id: 'regions',
+      level: 1,
+      history: [
+        {
+          level: 1,
+          unlockedAt: '2026-12-19T00:00:00.000Z',
+          illustId: '111',
+        },
+      ],
+    },
+  ],
+  tags: [],
+  viewerFollows: null,
   restriction: null,
   bio: null,
   links: [],
@@ -93,7 +130,27 @@ describe('Profile App', () => {
           displayName: null,
           role: 'user',
           joinedAt: null,
-          counts: { regions: 1, translations: 0 },
+          counts: {
+            regions: 1,
+            translations: 0,
+            followers: 0,
+            following: 0,
+          },
+          achievements: [
+            {
+              id: 'regions',
+              level: 1,
+              history: [
+                {
+                  level: 1,
+                  unlockedAt: '2026-12-26T00:00:00.000Z',
+                  illustId: '111',
+                },
+              ],
+            },
+          ],
+          tags: [],
+          viewerFollows: null,
           restriction: null,
           bio: null,
           links: [],
@@ -111,10 +168,16 @@ describe('Profile App', () => {
     expect(screen.getByText('@you')).toBeTruthy();
     expect(screen.getByText('Local mock account')).toBeTruthy();
     expect(screen.getByText('1 region')).toBeTruthy();
+    expect(screen.getByText('0 followers')).toBeTruthy();
+    expect(screen.getByText('0 following')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Region finder, level 1' }),
+    ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Edit profile' })).toBeTruthy();
     expect(screen.queryByLabelText('Display name')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Edit profile' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Follow' })).toBeNull();
   });
 
   it('lets a signed-out visitor open a public profile', async () => {
@@ -150,6 +213,7 @@ describe('Profile App', () => {
     expect(screen.queryByText('https://x.com/reader')).toBeNull();
     expect(screen.queryByLabelText('Display name')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Edit profile' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Follow' })).toBeNull();
   });
 
   it('shows profile link names in one row', async () => {
@@ -250,6 +314,68 @@ describe('Profile App', () => {
     );
   });
 
+  it('opens an achievement card with title, description, and history', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the profile page awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message: unknown) => {
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(null);
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
+      }
+      return Promise.resolve({
+        ok: true,
+        value: { ...ownProfile, visibility: 'public' },
+      });
+    });
+
+    render(<App source="remote" />);
+
+    const badge = await screen.findByRole('button', {
+      name: 'Translator, level 1',
+    });
+    fireEvent.focus(badge);
+    const card = screen.getByRole('tooltip');
+    expect(within(card).getByText(/Translator/)).toBeTruthy();
+    expect(within(card).getByText('Added translations.')).toBeTruthy();
+    expect(within(card).getByText(/Level 1 unlocked on/)).toBeTruthy();
+    expect(
+      within(card).getByRole('link', { name: 'Artwork 111' }),
+    ).toBeTruthy();
+  });
+
+  it('shows the moderator tag next to the name', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the profile page awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message: unknown) => {
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(null);
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
+      }
+      return Promise.resolve({
+        ok: true,
+        value: {
+          ...ownProfile,
+          role: 'moderator',
+          visibility: 'public',
+          tags: ['moderator'],
+        },
+      });
+    });
+
+    render(<App source="remote" />);
+
+    expect(await screen.findByText('Moderator')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Translator, level 1' }),
+    ).toBeTruthy();
+  });
+
   it('shows a missing profile', async () => {
     const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
     // The Promise overload is the one the profile page awaits.
@@ -286,6 +412,7 @@ describe('Profile App', () => {
     render(<App source="remote" />);
 
     expect(await screen.findByRole('heading', { name: 'reader' })).toBeTruthy();
+    expect(screen.queryByText('Moderator')).toBeNull();
     expect(screen.queryByLabelText('Display name')).toBeNull();
     expect(screen.getByRole('link', { name: 'Artwork 111' })).toHaveProperty(
       'href',
@@ -299,6 +426,101 @@ describe('Profile App', () => {
         kind: 'ban',
       });
     });
+  });
+
+  it('lets a signed-in user follow and unfollow another profile', async () => {
+    let following = false;
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the profile page awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message: unknown) => {
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(session('user-2', 'other', 'user'));
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
+      }
+      if (isMessage(message, 'setFollow')) {
+        following =
+          typeof message === 'object' &&
+          message !== null &&
+          'follow' in message &&
+          message.follow === true;
+        return Promise.resolve({
+          ok: true,
+          value: { following: following ? 1 : 0, followers: following ? 1 : 0 },
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        value: {
+          ...ownProfile,
+          visibility: 'public',
+          viewerFollows: following,
+          counts: {
+            ...ownProfile.counts,
+            followers: following ? 4 : 3,
+          },
+        },
+      });
+    });
+
+    render(<App source="remote" />);
+
+    expect(await screen.findByRole('button', { name: 'Follow' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Follow' }));
+    await vi.waitFor(() => {
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: 'setFollow',
+        userId: 'user-1',
+        follow: true,
+      });
+    });
+    expect(
+      await screen.findByRole('button', { name: 'Following' }),
+    ).toBeTruthy();
+    expect(screen.getByText('4 followers')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Following' }));
+    await vi.waitFor(() => {
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: 'setFollow',
+        userId: 'user-1',
+        follow: false,
+      });
+    });
+    expect(await screen.findByRole('button', { name: 'Follow' })).toBeTruthy();
+  });
+
+  it('shows a follow error when the Worker refuses', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the profile page awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message: unknown) => {
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(session('user-2', 'other', 'user'));
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
+      }
+      if (isMessage(message, 'setFollow')) {
+        return Promise.resolve({ ok: false, error: 'too_many_follows' });
+      }
+      return Promise.resolve({
+        ok: true,
+        value: {
+          ...ownProfile,
+          visibility: 'public',
+          viewerFollows: false,
+        },
+      });
+    });
+
+    render(<App source="remote" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Follow' }));
+    expect(
+      await screen.findByText('You can follow at most 1,000 people.'),
+    ).toBeTruthy();
   });
 
   it('shows Lift when the profile is already restricted', async () => {

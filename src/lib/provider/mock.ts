@@ -8,6 +8,8 @@ import type {
 import { isLanguageCode, type LanguageCode } from '../languages';
 import { parsePostMeta, type PostMeta } from '../posts';
 import { rankCandidates, wilsonLowerBound } from '../ranking';
+import { ACHIEVEMENTS, levelsReached } from '../achievements';
+import { deriveTags } from '../tags';
 import { parseDisplayNameInput } from '../display-name';
 import { parseBio } from '../bio';
 import { normalizeProfileLinks } from '../profile-links';
@@ -46,6 +48,7 @@ import type {
   BrowseUntranslatedPage,
   ProfileActivity,
   ProfileUpdate,
+  UserAchievement,
   RegionChanges,
   ReportAction,
   ReportDraft,
@@ -74,6 +77,7 @@ import type {
   ProfileUpdateResponse,
   ProfileWorksResponse,
   ClearProfileResponse,
+  FollowResponse,
   RateResponse,
   ReadResult,
   ReportPageResponse,
@@ -304,6 +308,37 @@ export function createStorageProfileStore(): ProfileStore {
 
 const FIXTURE_AT = '2026-12-20T00:00:00.000Z';
 const LOCAL_AT = '2026-12-26T00:00:00.000Z';
+
+function mockAchievements(
+  stored: MockSubmissions,
+  regionById: Map<string, TextRegion>,
+): UserAchievement[] {
+  const achievements: UserAchievement[] = [];
+  for (const definition of ACHIEVEMENTS) {
+    const count =
+      definition.id === 'regions'
+        ? stored.regions.length
+        : stored.candidates.length;
+    const reached = levelsReached(definition, count);
+    if (reached.length === 0) {
+      continue;
+    }
+    achievements.push({
+      id: definition.id,
+      level: reached[reached.length - 1] ?? 0,
+      history: reached.map((level) => {
+        const threshold = definition.levels[level - 1] ?? 1;
+        const illustId =
+          definition.id === 'regions'
+            ? (stored.regions[threshold - 1]?.illustId ?? null)
+            : (regionById.get(stored.candidates[threshold - 1]?.regionId ?? '')
+                ?.illustId ?? null);
+        return { level, unlockedAt: LOCAL_AT, illustId };
+      }),
+    });
+  }
+  return achievements;
+}
 
 function pageAfterCursor<T>(
   items: T[],
@@ -787,7 +822,12 @@ export class MockProvider implements TranslationProvider {
         counts: {
           regions: stored.regions.length,
           translations: stored.candidates.length,
+          followers: 0,
+          following: 0,
         },
+        achievements: mockAchievements(stored, regionById),
+        tags: deriveTags('user'),
+        viewerFollows: null,
         restriction: null,
         activity: activity.reverse().slice(0, PROFILE_ACTIVITY_LIMIT),
         bio: settings.bio,
@@ -902,6 +942,12 @@ export class MockProvider implements TranslationProvider {
 
   clearProfile(userId: string): Promise<ClearProfileResponse> {
     void userId;
+    return Promise.resolve({ ok: false, error: 'unsupported' });
+  }
+
+  setFollow(userId: string, follow: boolean): Promise<FollowResponse> {
+    void userId;
+    void follow;
     return Promise.resolve({ ok: false, error: 'unsupported' });
   }
 

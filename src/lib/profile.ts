@@ -1,12 +1,20 @@
+import {
+  ACHIEVEMENTS,
+  isAchievementId,
+  type AchievementId,
+} from './achievements';
 import { isRecord, oneOf, parseRole } from './guards';
+import { isProfileTag, type ProfileTag } from './tags';
 import {
   PROFILE_ACTIVITY_KINDS,
   PROFILE_VISIBILITIES,
+  type AchievementHistoryEntry,
   type DeletedContribution,
   type ProfileActivity,
   type ProfileLink,
   type ProfileModeration,
   type RestrictionEvent,
+  type UserAchievement,
   type UserProfile,
 } from './types';
 
@@ -118,6 +126,53 @@ function parseModeration(value: unknown): ProfileModeration | null {
   return { deleted, restrictions };
 }
 
+function parseHistoryEntry(value: unknown): AchievementHistoryEntry | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  if (
+    typeof value.level !== 'number' ||
+    !Number.isInteger(value.level) ||
+    value.level < 1 ||
+    typeof value.unlockedAt !== 'string' ||
+    (value.illustId !== null && typeof value.illustId !== 'string')
+  ) {
+    return null;
+  }
+  return {
+    level: value.level,
+    unlockedAt: value.unlockedAt,
+    illustId: value.illustId,
+  };
+}
+
+function parseAchievement(value: unknown): UserAchievement | null {
+  if (!isRecord(value) || !isAchievementId(value.id)) {
+    return null;
+  }
+  if (
+    typeof value.level !== 'number' ||
+    !Number.isInteger(value.level) ||
+    value.level < 1 ||
+    !Array.isArray(value.history)
+  ) {
+    return null;
+  }
+  const definition = ACHIEVEMENTS.find((entry) => entry.id === value.id);
+  if (!definition || value.level > definition.levels.length) {
+    return null;
+  }
+  const history: AchievementHistoryEntry[] = [];
+  for (const entry of value.history) {
+    const parsed = parseHistoryEntry(entry);
+    if (!parsed || parsed.level > definition.levels.length) {
+      return null;
+    }
+    history.push(parsed);
+  }
+  return { id: value.id, level: value.level, history };
+}
+
 export function parseUserProfile(value: unknown): UserProfile | null {
   if (!isRecord(value) || !isRecord(value.counts)) {
     return null;
@@ -129,6 +184,12 @@ export function parseUserProfile(value: unknown): UserProfile | null {
     (value.joinedAt !== null && typeof value.joinedAt !== 'string') ||
     typeof value.counts.regions !== 'number' ||
     typeof value.counts.translations !== 'number' ||
+    typeof value.counts.followers !== 'number' ||
+    typeof value.counts.following !== 'number' ||
+    !Array.isArray(value.achievements) ||
+    !Array.isArray(value.tags) ||
+    (value.viewerFollows !== null &&
+      typeof value.viewerFollows !== 'boolean') ||
     !Array.isArray(value.activity) ||
     (value.bio !== null && typeof value.bio !== 'string') ||
     !Array.isArray(value.links) ||
@@ -148,6 +209,25 @@ export function parseUserProfile(value: unknown): UserProfile | null {
       return null;
     }
     restriction = { until: value.restriction.until };
+  }
+
+  const achievements: UserAchievement[] = [];
+  const seen = new Set<AchievementId>();
+  for (const entry of value.achievements) {
+    const parsed = parseAchievement(entry);
+    if (!parsed || seen.has(parsed.id)) {
+      return null;
+    }
+    seen.add(parsed.id);
+    achievements.push(parsed);
+  }
+
+  const tags: ProfileTag[] = [];
+  for (const entry of value.tags) {
+    if (!isProfileTag(entry)) {
+      return null;
+    }
+    tags.push(entry);
   }
 
   const activity: ProfileActivity[] = [];
@@ -186,7 +266,12 @@ export function parseUserProfile(value: unknown): UserProfile | null {
     counts: {
       regions: value.counts.regions,
       translations: value.counts.translations,
+      followers: value.counts.followers,
+      following: value.counts.following,
     },
+    achievements,
+    tags,
+    viewerFollows: value.viewerFollows,
     restriction,
     activity,
     bio: value.bio,

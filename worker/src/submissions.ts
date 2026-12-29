@@ -7,6 +7,7 @@ import { parseBox } from './box';
 import { randomId } from './crypto';
 import type { Env } from './env';
 import { error, json, nowIso, readJsonBody } from './http';
+import { unlockStatements } from './achievements';
 import { restrictedResponse, restrictionUntil } from './moderation';
 import { parseOptionalPost, upsertPostStatement } from './posts';
 
@@ -141,6 +142,9 @@ export async function createRegion(
   if (post) {
     statements.push(upsertPostStatement(env, illustId, post, stamped));
   }
+  statements.push(
+    ...unlockStatements(env, user.id, 'regions', regionId, stamped),
+  );
   await env.DB.batch(statements);
 
   return json({ regionId }, 201);
@@ -182,21 +186,23 @@ export async function createTranslation(
   }
 
   const candidateId = randomId();
-  await env.DB.prepare(
-    `INSERT INTO candidates
-      (id, region_id, language, text, author_id, created_at, flags)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  )
-    .bind(
+  const stamped = nowIso();
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO candidates
+        (id, region_id, language, text, author_id, created_at, flags)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(
       candidateId,
       regionId,
       language,
       text,
       user.id,
-      nowIso(),
+      stamped,
       JSON.stringify(mergeFlags(flags, text, 'translation')),
-    )
-    .run();
+    ),
+    ...unlockStatements(env, user.id, 'translations', candidateId, stamped),
+  ]);
 
   return json({ regionId, candidateId }, 201);
 }

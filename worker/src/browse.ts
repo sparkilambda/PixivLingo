@@ -13,6 +13,7 @@ import {
   type BrowseUntranslatedPage,
   type PostMeta,
 } from '../../src/lib/types';
+import type { ResolvedSession } from './auth';
 import type { Env } from './env';
 import { error, json } from './http';
 
@@ -88,24 +89,85 @@ export function placeholders(count: number): string {
   return Array.from({ length: count }, () => '?').join(', ');
 }
 
+type FollowFilter = {
+  followerId: string;
+  seeHidden: boolean;
+};
+
+const FOLLOWED_AUTHORS = `c.author_id IN (
+  SELECT f.followee_id FROM follows f JOIN users u ON u.id = f.followee_id
+  WHERE f.follower_id = ?
+    AND (? = 1 OR (u.profile_visibility = 'public' AND u.hide_activity = 0))
+)`;
+
+function parseFollowing(value: string | null): boolean | undefined {
+  if (value === null || value === '') {
+    return false;
+  }
+  if (value === '1') {
+    return true;
+  }
+  return undefined;
+}
+
+function followFilterFor(
+  request: Request,
+  caller: ResolvedSession | null,
+): FollowFilter | Response | null {
+  const following = parseFollowing(
+    new URL(request.url).searchParams.get('following'),
+  );
+  if (following === undefined) {
+    return error('invalid', 400);
+  }
+  if (!following) {
+    return null;
+  }
+  if (!caller) {
+    return error('unauthorized', 401);
+  }
+  return {
+    followerId: caller.id,
+    seeHidden: caller.role === 'moderator',
+  };
+}
+
+function pushFollowFilter(
+  filters: string[],
+  binds: (string | number)[],
+  follow: FollowFilter | null,
+): void {
+  if (!follow) {
+    return;
+  }
+  filters.push(FOLLOWED_AUTHORS);
+  binds.push(follow.followerId, follow.seeHidden ? 1 : 0);
+}
+
 /** Non-deleted translation languages for each illust that has any. */
 export async function languagesByIllust(
   env: Env,
   illustIds: string[],
+  follow: FollowFilter | null = null,
 ): Promise<Map<string, LanguageCode[]>> {
   const map = new Map<string, LanguageCode[]>();
   if (illustIds.length === 0) {
     return map;
   }
+  const filters = [
+    `r.illust_id IN (${placeholders(illustIds.length)})`,
+    'c.deleted_at IS NULL',
+    'r.deleted_at IS NULL',
+  ];
+  const binds: (string | number)[] = [...illustIds];
+  pushFollowFilter(filters, binds, follow);
   const rows = await env.DB.prepare(
     `SELECT DISTINCT r.illust_id, c.language
      FROM candidates c
      JOIN regions r ON r.id = c.region_id
-     WHERE r.illust_id IN (${placeholders(illustIds.length)})
-       AND c.deleted_at IS NULL
-       AND r.deleted_at IS NULL`,
+     WHERE ${filters.join(' AND ')}`,
   )
-    .bind(...illustIds)
+    .bind(...binds)
     .all<{ illust_id: string; language: string }>();
   for (const row of rows.results) {
     if (!isLanguageCode(row.language)) {
@@ -126,6 +188,7 @@ export async function languagesByIllust(
 export async function listTranslated(
   request: Request,
   env: Env,
+  caller: ResolvedSession | null = null,
 ): Promise<Response> {
   const url = new URL(request.url);
   const language = optionalLanguage(url.searchParams.get('language'));
@@ -142,6 +205,10 @@ export async function listTranslated(
   if (cursorValue && !cursor) {
     return error('invalid', 400);
   }
+  const follow = followFilterFor(request, caller);
+  if (follow instanceof Response) {
+    return follow;
+  }
 
   const pattern = query.length > 0 ? likePattern(query) : null;
   const limit = BROWSE_PAGE_SIZE + 1;
@@ -157,6 +224,7 @@ export async function listTranslated(
     );
     binds.push(pattern, pattern);
   }
+  pushFollowFilter(filters, binds, follow);
 
   const grouped = `SELECT
       r.illust_id AS illust_id,
@@ -192,6 +260,7 @@ export async function listTranslated(
   const languages = await languagesByIllust(
     env,
     pageRows.map((row) => row.illust_id),
+    follow,
   );
   const entries: BrowseTranslatedEntry[] = pageRows.map((row) => ({
     illustId: row.illust_id,
@@ -297,6 +366,7 @@ export async function listRequested(
 export async function listRecent(
   request: Request,
   env: Env,
+  caller: ResolvedSession | null = null,
 ): Promise<Response> {
   const url = new URL(request.url);
   const language = optionalLanguage(url.searchParams.get('language'));
@@ -308,6 +378,10 @@ export async function listRecent(
   if (cursorValue && !cursor) {
     return error('invalid', 400);
   }
+  const follow = followFilterFor(request, caller);
+  if (follow instanceof Response) {
+    return follow;
+  }
 
   const limit = BROWSE_PAGE_SIZE + 1;
   const filters: string[] = ['c.deleted_at IS NULL', 'r.deleted_at IS NULL'];
@@ -316,6 +390,7 @@ export async function listRecent(
     filters.push('c.language = ?');
     binds.push(language);
   }
+  pushFollowFilter(filters, binds, follow);
   if (cursor) {
     filters.push('(c.created_at < ? OR (c.created_at = ? AND c.id < ?))');
     binds.push(cursor.at, cursor.at, cursor.id);

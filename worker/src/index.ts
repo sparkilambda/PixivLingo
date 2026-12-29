@@ -5,6 +5,7 @@ import { corsPreflight, withCors } from './cors';
 import type { Env } from './env';
 import { error, isNumericId, methodNotAllowed } from './http';
 import { putDisplayName } from './display-name';
+import { deleteFollow, putFollow } from './follows';
 import {
   clearProfileAbout,
   getProfile,
@@ -82,7 +83,8 @@ const ROUTES: Route[] = [
     method: 'GET',
     pattern: /^\/v1\/browse\/translated$/,
     auth: 'none',
-    handle: ({ request, env }) => listTranslated(request, env),
+    readsUser: true,
+    handle: ({ request, env, user }) => listTranslated(request, env, user),
   },
   {
     method: 'GET',
@@ -94,7 +96,8 @@ const ROUTES: Route[] = [
     method: 'GET',
     pattern: /^\/v1\/browse\/recent$/,
     auth: 'none',
-    handle: ({ request, env }) => listRecent(request, env),
+    readsUser: true,
+    handle: ({ request, env, user }) => listRecent(request, env, user),
   },
   {
     method: 'GET',
@@ -296,6 +299,30 @@ const ROUTES: Route[] = [
         return userId;
       }
       return clearProfileAbout(env, userId, signedIn(user));
+    },
+  },
+  {
+    method: 'PUT',
+    pattern: /^\/v1\/users\/([^/]+)\/follow$/,
+    auth: 'user',
+    handle: ({ env, params, user }) => {
+      const userId = requireParam(params[0]);
+      if (userId instanceof Response) {
+        return userId;
+      }
+      return putFollow(env, userId, signedIn(user));
+    },
+  },
+  {
+    method: 'DELETE',
+    pattern: /^\/v1\/users\/([^/]+)\/follow$/,
+    auth: 'user',
+    handle: ({ env, params, user }) => {
+      const userId = requireParam(params[0]);
+      if (userId instanceof Response) {
+        return userId;
+      }
+      return deleteFollow(env, userId, signedIn(user));
     },
   },
   {

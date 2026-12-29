@@ -6,6 +6,7 @@ import {
   type LanguageCode,
 } from '../../lib/languages';
 import {
+  requestAuthSession,
   requestBrowseRecent,
   requestBrowseRequested,
   requestBrowseTranslated,
@@ -42,6 +43,9 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('translated');
   const [language, setLanguage] = useState<LanguageCode | null>(null);
   const [ready, setReady] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [followingOnly, setFollowingOnly] = useState(false);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [translated, setTranslated] = useState<
@@ -66,6 +70,13 @@ export default function App() {
       setLanguage(languages[0] ?? 'en');
       setReady(true);
     });
+    void requestAuthSession().then((session) => {
+      if (cancelled) {
+        return;
+      }
+      setSignedIn(session !== null);
+      setSessionReady(true);
+    });
     return () => {
       cancelled = true;
     };
@@ -80,8 +91,10 @@ export default function App() {
     };
   }, [query]);
 
+  const following = signedIn && followingOnly;
+
   useEffect(() => {
-    if (!ready) {
+    if (!ready || !sessionReady) {
       return;
     }
     let cancelled = false;
@@ -92,6 +105,7 @@ export default function App() {
         const result = await requestBrowseTranslated({
           language,
           q: debouncedQuery,
+          following,
         });
         if (cancelled) {
           return;
@@ -129,7 +143,7 @@ export default function App() {
       }
       if (tab === 'recent') {
         setRecent({ kind: 'loading' });
-        const result = await requestBrowseRecent({ language });
+        const result = await requestBrowseRecent({ language, following });
         if (cancelled) {
           return;
         }
@@ -164,7 +178,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [debouncedQuery, language, ready, tab]);
+  }, [debouncedQuery, following, language, ready, sessionReady, tab]);
 
   async function loadMore(): Promise<void> {
     if (tab === 'translated' && translated.kind === 'ready') {
@@ -172,6 +186,7 @@ export default function App() {
         language,
         q: debouncedQuery,
         cursor: translated.nextCursor,
+        following,
       });
       if (!result.ok) {
         return;
@@ -202,6 +217,7 @@ export default function App() {
       const result = await requestBrowseRecent({
         language,
         cursor: recent.nextCursor,
+        following,
       });
       if (!result.ok) {
         return;
@@ -286,6 +302,18 @@ export default function App() {
                 setQuery(event.target.value);
               }}
             />
+          </label>
+        ) : null}
+        {signedIn && (tab === 'translated' || tab === 'recent') ? (
+          <label className="browse-following">
+            <input
+              type="checkbox"
+              checked={followingOnly}
+              onChange={(event) => {
+                setFollowingOnly(event.target.checked);
+              }}
+            />
+            From people I follow
           </label>
         ) : null}
       </div>

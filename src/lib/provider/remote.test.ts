@@ -497,7 +497,10 @@ describe('RemoteProvider', () => {
       displayName: null,
       role: 'user',
       joinedAt: '2026-01-01T00:00:00.000Z',
-      counts: { regions: 0, translations: 0 },
+      counts: { regions: 0, translations: 0, followers: 0, following: 0 },
+      achievements: [],
+      tags: [],
+      viewerFollows: null,
       restriction: null,
       bio: null,
       links: [],
@@ -591,7 +594,10 @@ describe('RemoteProvider', () => {
       displayName: null,
       role: 'user',
       joinedAt: '2026-01-01T00:00:00.000Z',
-      counts: { regions: 0, translations: 0 },
+      counts: { regions: 0, translations: 0, followers: 0, following: 0 },
+      achievements: [],
+      tags: [],
+      viewerFollows: false,
       restriction: null,
       bio: 'Hello',
       links: [],
@@ -657,6 +663,52 @@ describe('RemoteProvider', () => {
       'http://localhost:8787/v1/users/user-2/restriction',
       expect.objectContaining({ method: 'DELETE' }),
     );
+  });
+
+  it('follows and unfollows with the bearer token', async () => {
+    const fetchImpl = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      void input;
+      if (init?.method === 'DELETE') {
+        return Promise.resolve(jsonResponse({ following: 0, followers: 0 }));
+      }
+      return Promise.resolve(jsonResponse({ following: 1, followers: 1 }));
+    });
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      fetchImpl,
+    );
+
+    await expect(provider.setFollow('user-2', true)).resolves.toEqual({
+      ok: true,
+      value: { following: 1, followers: 1 },
+    });
+    await expect(provider.setFollow('user-2', false)).resolves.toEqual({
+      ok: true,
+      value: { following: 0, followers: 0 },
+    });
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      1,
+      'http://localhost:8787/v1/users/user-2/follow',
+      expect.objectContaining({ method: 'PUT' }),
+    );
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      2,
+      'http://localhost:8787/v1/users/user-2/follow',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
+
+  it('maps follow error statuses', async () => {
+    const provider = new RemoteProvider(
+      'http://localhost:8787',
+      () => Promise.resolve('session-token'),
+      () => Promise.resolve(jsonResponse({ error: 'profile_private' }, 403)),
+    );
+    await expect(provider.setFollow('user-2', true)).resolves.toEqual({
+      ok: false,
+      error: 'private',
+    });
   });
 
   it('sets a display name and maps error statuses', async () => {
@@ -920,6 +972,24 @@ describe('RemoteProvider', () => {
     ).resolves.toEqual({ ok: true, value: page });
     expect(fetchImpl).toHaveBeenCalledWith(
       'http://localhost:8787/v1/browse/translated?language=en&q=Fixture',
+      expect.anything(),
+    );
+    await expect(
+      provider.browseTranslated({ following: true }),
+    ).resolves.toEqual({ ok: true, value: page });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8787/v1/browse/translated?following=1',
+      expect.anything(),
+    );
+    fetchImpl.mockImplementation(() =>
+      Promise.resolve(jsonResponse({ entries: [], nextCursor: null })),
+    );
+    await expect(provider.browseRecent({ following: true })).resolves.toEqual({
+      ok: true,
+      value: { entries: [], nextCursor: null },
+    });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8787/v1/browse/recent?following=1',
       expect.anything(),
     );
   });

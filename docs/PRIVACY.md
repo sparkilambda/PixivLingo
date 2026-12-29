@@ -1,6 +1,6 @@
 # PixivLingo privacy policy
 
-Last updated: 2026-12-27
+Last updated: 2026-12-29
 
 PixivLingo is a browser extension that shows translations on Pixiv artwork pages and uses those translations for Japanese study. This policy describes what the extension stores on the device and what it sends to the PixivLingo API.
 
@@ -39,6 +39,8 @@ When the mode is Translation or Study, the background worker calls the PixivLing
 - A display name, when the signed-in user sets one.
 - A bio, profile links, and privacy settings, when the signed-in user edits their profile.
 - A user id, when anyone opens a profile. Signed-out visitors can open a public profile.
+- A user id, when a signed-in user follows or unfollows that user.
+- `following=1`, when a signed-in user filters Browse to people they follow.
 - A report reason, optional note, and, for a suggested region edit, the suggested original text or box, when a signed-in user reports a translation or suggests an edit.
 - The artwork id and the requested language, when a signed-in user asks for an artwork to be translated.
 - The artwork title, artist name, artist id, and R-18 status read from the artwork page, when a signed-in user adds a region or requests a translation.
@@ -63,6 +65,8 @@ Cloudflare D1 stores:
 - Translation requests: the user, the artwork id, and the requested language.
 - Request-write timestamps, used for the hourly limit.
 - Post metadata: the artwork id, title, artist name, artist id, and R-18 status saved from the artwork page.
+- Follow relationships: the follower, the followee, and the time of the follow.
+- Achievement unlocks: the user, the achievement, the level, the unlock time, and the source contribution id.
 
 The Worker does not store Pixiv images. Cloudflare may keep ordinary request logs for the Worker, including IP address and time, as part of running the service.
 
@@ -78,6 +82,8 @@ The Worker does not store Pixiv images. Cloudflare may keep ordinary request log
 
 - Regions, translations, vote counts, translation-request counts, Browse lists, saved post metadata, and public display names (or the username when no display name is set) are returned to anyone using the extension.
 - A private profile is visible only to that user and to moderators. A public profile is visible to anyone using the extension, including signed-out visitors. If the owner hides activity, a public viewer does not see recent activity or translated works. The profile response does not include the email address.
+- Follower and following counts, profile tags, and achievements are visible whenever the profile is visible, including a public profile with activity hidden. Achievement history shows unlock dates to every viewer who can see the profile. Artwork links in that history are shown only to the owner, a moderator, or a public viewer when activity is shown. The Worker does not publish a follower or following list.
+- A signed-in user can follow only a profile they can see. The Browse "From people I follow" filter includes translations by followed users whose profile is public with activity shown. Moderators see translations from everyone they follow.
 - Moderators can see every profile in full, including deleted contributions and restriction history. They can see restriction state, remove regions or translations, clear a user's bio and links, and review reports and the moderation log.
 
 ## Retention and deletion

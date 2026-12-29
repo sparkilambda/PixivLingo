@@ -1,4 +1,6 @@
+import type { AchievementId } from './achievements';
 import type { LanguageCode } from './languages';
+import type { ProfileTag } from './tags';
 import type { PostMeta } from './posts';
 
 export type { PostMeta };
@@ -189,13 +191,33 @@ export type ProfileModeration = {
   restrictions: RestrictionEvent[];
 };
 
+export type AchievementHistoryEntry = {
+  level: number;
+  unlockedAt: string;
+  illustId: string | null;
+};
+
+export type UserAchievement = {
+  id: AchievementId;
+  level: number;
+  history: AchievementHistoryEntry[];
+};
+
 export type UserProfile = {
   id: string;
   username: string;
   displayName: string | null;
   role: Role;
   joinedAt: string | null;
-  counts: { regions: number; translations: number };
+  counts: {
+    regions: number;
+    translations: number;
+    followers: number;
+    following: number;
+  };
+  achievements: UserAchievement[];
+  tags: ProfileTag[];
+  viewerFollows: boolean | null;
   restriction: { until: string } | null;
   activity: ProfileActivity[];
   bio: string | null;
@@ -260,6 +282,25 @@ export type ProfileUpdateErrorCode =
   (typeof PROFILE_UPDATE_ERROR_CODES)[number];
 
 export type ProfileErrorCode = (typeof PROFILE_ERROR_CODES)[number];
+
+export const FOLLOW_ERROR_CODES = [
+  'unauthorized',
+  'forbidden',
+  'private',
+  'invalid',
+  'too_many_follows',
+  'restricted',
+  'not_found',
+  'unsupported',
+  'unavailable',
+] as const;
+
+export type FollowErrorCode = (typeof FOLLOW_ERROR_CODES)[number];
+
+export type FollowResult = {
+  following: number;
+  followers: number;
+};
 
 export const REPORT_REASONS = ['wrong', 'offensive', 'spam', 'other'] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];

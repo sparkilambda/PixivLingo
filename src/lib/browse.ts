@@ -17,6 +17,7 @@ export type BrowseTranslatedQuery = {
   language?: LanguageCode | null;
   q?: string;
   cursor?: string | null;
+  following?: boolean;
 };
 
 export type BrowseRequestedQuery = {
@@ -27,6 +28,7 @@ export type BrowseRequestedQuery = {
 export type BrowseRecentQuery = {
   language?: LanguageCode | null;
   cursor?: string | null;
+  following?: boolean;
 };
 
 export type BrowseUntranslatedQuery = {

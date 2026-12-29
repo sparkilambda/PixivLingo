@@ -1,3 +1,4 @@
+import { deriveTags } from '../../src/lib/tags';
 import { parseBio } from '../../src/lib/bio';
 import { isRecord, oneOf, parseRole } from '../../src/lib/guards';
 import { parsePostMeta } from '../../src/lib/posts';
@@ -17,6 +18,8 @@ import type { ResolvedSession, SessionUser } from './auth';
 import { languagesByIllust } from './browse';
 import type { Env } from './env';
 import { error, json, nowIso, readJsonBody } from './http';
+import { loadProfileAchievements } from './achievements';
+import { followCounts, isFollowing } from './follows';
 import {
   auditStatement,
   restrictedResponse,
@@ -32,11 +35,11 @@ export const DELETED_CONTRIBUTIONS_LIMIT = 50;
 const PROFILE_CHANGE_RATE_WINDOW_MS = 60 * 60 * 1000;
 
 const PROFILE_VISIBILITIES = ['private', 'public'] as const;
-type ProfileVisibility = (typeof PROFILE_VISIBILITIES)[number];
+export type ProfileVisibility = (typeof PROFILE_VISIBILITIES)[number];
 
-type ViewerLevel = 'owner' | 'moderator' | 'public' | 'private';
+export type ViewerLevel = 'owner' | 'moderator' | 'public' | 'private';
 
-type UserRow = {
+export type UserRow = {
   id: string;
   username: string;
   display_name: string | null;
@@ -68,7 +71,7 @@ type LinkRow = {
   platform: string | null;
 };
 
-function viewerLevel(
+export function viewerLevel(
   caller: SessionUser | null,
   userId: string,
   visibility: ProfileVisibility,
@@ -97,11 +100,14 @@ function toActivity(row: ActivityRow): ProfileActivity {
   };
 }
 
-function parseVisibility(value: string): ProfileVisibility {
+export function parseVisibility(value: string): ProfileVisibility {
   return oneOf(PROFILE_VISIBILITIES, value) ? value : 'private';
 }
 
-async function loadUser(env: Env, userId: string): Promise<UserRow | null> {
+export async function loadUser(
+  env: Env,
+  userId: string,
+): Promise<UserRow | null> {
   return env.DB.prepare(
     `SELECT id, username, display_name, role, created_at, timeout_until, banned_at,
             bio, profile_visibility, hide_activity
@@ -129,8 +135,13 @@ async function loadLinks(
 async function loadCounts(
   env: Env,
   userId: string,
-): Promise<{ regions: number; translations: number }> {
-  const [regionCount, translationCount] = await Promise.all([
+): Promise<{
+  regions: number;
+  translations: number;
+  followers: number;
+  following: number;
+}> {
+  const [regionCount, translationCount, follows] = await Promise.all([
     env.DB.prepare(
       `SELECT COUNT(*) AS count FROM regions
        WHERE author_id = ? AND deleted_at IS NULL`,
@@ -145,10 +156,13 @@ async function loadCounts(
     )
       .bind(userId)
       .first<CountRow>(),
+    followCounts(env, userId),
   ]);
   return {
     regions: regionCount?.count ?? 0,
     translations: translationCount?.count ?? 0,
+    followers: follows.followers,
+    following: follows.following,
   };
 }
 
@@ -204,11 +218,16 @@ export async function buildProfileResponse(
   const hideActivity = user.hide_activity === 1;
   const activityHidden = level === 'public' && hideActivity;
   const privileged = level === 'owner' || level === 'moderator';
-  const [counts, links, activity] = await Promise.all([
-    loadCounts(env, user.id),
-    loadLinks(env, user.id),
-    activityHidden ? Promise.resolve([]) : loadActivity(env, user.id),
-  ]);
+  const [counts, links, activity, viewerFollows, achievements] =
+    await Promise.all([
+      loadCounts(env, user.id),
+      loadLinks(env, user.id),
+      activityHidden ? Promise.resolve([]) : loadActivity(env, user.id),
+      !caller || caller.id === user.id
+        ? Promise.resolve(null)
+        : isFollowing(env, caller.id, user.id),
+      loadProfileAchievements(env, user.id, !activityHidden),
+    ]);
 
   const until = restrictionUntil(user);
   const payload: Record<string, unknown> = {
@@ -218,6 +237,9 @@ export async function buildProfileResponse(
     role: parseRole(user.role),
     joinedAt: user.created_at,
     counts,
+    achievements,
+    tags: deriveTags(parseRole(user.role)),
+    viewerFollows,
     restriction: privileged && until ? { until } : null,
     activity,
     bio: user.bio,

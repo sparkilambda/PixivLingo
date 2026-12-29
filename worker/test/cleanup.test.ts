@@ -7,6 +7,8 @@ const workerEnv = getWorkerEnv();
 describe('scheduled cleanup', () => {
   beforeEach(async () => {
     await workerEnv.DB.batch([
+      workerEnv.DB.prepare('DELETE FROM achievement_unlocks'),
+      workerEnv.DB.prepare('DELETE FROM follows'),
       workerEnv.DB.prepare('DELETE FROM request_writes'),
       workerEnv.DB.prepare('DELETE FROM translation_requests'),
       workerEnv.DB.prepare('DELETE FROM display_name_changes'),

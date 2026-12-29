@@ -62,6 +62,8 @@ async function seed(): Promise<void> {
   const otherHash = await sha256Hex(OTHER_TOKEN);
   const modHash = await sha256Hex(MOD_TOKEN);
   await workerEnv.DB.batch([
+    workerEnv.DB.prepare('DELETE FROM achievement_unlocks'),
+    workerEnv.DB.prepare('DELETE FROM follows'),
     workerEnv.DB.prepare('DELETE FROM request_writes'),
     workerEnv.DB.prepare('DELETE FROM translation_requests'),
     workerEnv.DB.prepare('DELETE FROM display_name_changes'),
@@ -108,8 +110,50 @@ async function seed(): Promise<void> {
         ('333-c-on-deleted-region', '333-r-deleted', 'en', 'Hidden', 'user-author', '2026-12-19T12:00:00.000Z', NULL, NULL),
         ('333-c-other', '333-r-other', 'en', 'Thank you', 'user-other', '2026-12-20T00:00:00.000Z', NULL, NULL)`,
     ),
+    workerEnv.DB.prepare(
+      `INSERT INTO achievement_unlocks
+        (user_id, achievement, level, unlocked_at, source_id)
+       VALUES
+        ('user-author', 'translations', 1, '2026-12-20T12:00:00.000Z', '333-c-own'),
+        ('user-author', 'regions', 1, '2026-12-20T00:00:00.000Z', '333-r-own'),
+        ('user-other', 'translations', 1, '2026-12-20T00:00:00.000Z', '333-c-other'),
+        ('user-other', 'regions', 1, '2026-12-20T00:00:00.000Z', '333-r-other')`,
+    ),
   ]);
 }
+
+const AUTHOR_ACHIEVEMENTS = [
+  {
+    id: 'translations',
+    level: 1,
+    history: [
+      {
+        level: 1,
+        unlockedAt: '2026-12-20T12:00:00.000Z',
+        illustId: '333',
+      },
+    ],
+  },
+  {
+    id: 'regions',
+    level: 1,
+    history: [
+      {
+        level: 1,
+        unlockedAt: '2026-12-20T00:00:00.000Z',
+        illustId: '333',
+      },
+    ],
+  },
+];
+
+const AUTHOR_ACHIEVEMENTS_HIDDEN = AUTHOR_ACHIEVEMENTS.map((achievement) => ({
+  ...achievement,
+  history: achievement.history.map((entry) => ({
+    ...entry,
+    illustId: null,
+  })),
+}));
 
 describe('profile API', () => {
   beforeEach(async () => {
@@ -127,7 +171,10 @@ describe('profile API', () => {
       displayName: null,
       role: 'user',
       joinedAt: '2026-01-01T00:00:00.000Z',
-      counts: { regions: 2, translations: 2 },
+      counts: { regions: 2, translations: 2, followers: 0, following: 0 },
+      achievements: AUTHOR_ACHIEVEMENTS,
+      tags: [],
+      viewerFollows: null,
       restriction: null,
       bio: null,
       links: [],
@@ -180,7 +227,14 @@ describe('profile API', () => {
 
     expect(response.status).toBe(200);
     expect(body.username).toBe('user_author');
-    expect(body.counts).toEqual({ regions: 2, translations: 2 });
+    expect(body.counts).toEqual({
+      regions: 2,
+      translations: 2,
+      followers: 0,
+      following: 0,
+    });
+    expect(body.achievements).toEqual(AUTHOR_ACHIEVEMENTS);
+    expect(body.viewerFollows).toBe(false);
   });
 
   it('returns a private profile error to another signed-in user', async () => {
@@ -238,13 +292,20 @@ describe('profile API', () => {
     );
     expect(visitor.activity).toEqual([]);
     expect(visitor.activityHidden).toBe(true);
-    expect(visitor.counts).toEqual({ regions: 2, translations: 2 });
+    expect(visitor.counts).toEqual({
+      regions: 2,
+      translations: 2,
+      followers: 0,
+      following: 0,
+    });
+    expect(visitor.achievements).toEqual(AUTHOR_ACHIEVEMENTS_HIDDEN);
 
     const owner = readRecord(
       await readJson(await getProfile('user-author', AUTHOR_TOKEN)),
     );
     expect(readRecordList(owner.activity).length).toBeGreaterThan(0);
     expect(owner.activityHidden).toBe(false);
+    expect(owner.achievements).toEqual(AUTHOR_ACHIEVEMENTS);
   });
 
   it('omits deleted rows from counts and activity', async () => {
@@ -252,7 +313,13 @@ describe('profile API', () => {
     const body = readRecord(await readJson(response));
     const activity = readRecordList(body.activity);
 
-    expect(body.counts).toEqual({ regions: 2, translations: 2 });
+    expect(body.counts).toEqual({
+      regions: 2,
+      translations: 2,
+      followers: 0,
+      following: 0,
+    });
+    expect(body.achievements).toEqual(AUTHOR_ACHIEVEMENTS);
     expect(activity.map((item) => item.id)).toEqual([
       '333-c-later',
       '333-r-later',
@@ -300,7 +367,79 @@ describe('profile API', () => {
     expect(body.counts).toEqual({
       regions: 2 + PROFILE_ACTIVITY_LIMIT + 3,
       translations: 2,
+      followers: 0,
+      following: 0,
     });
+  });
+
+  it('shows stored achievements and tags from role on a public profile', async () => {
+    await workerEnv.DB.prepare(
+      `UPDATE users SET profile_visibility = 'public' WHERE id = 'user-author'`,
+    ).run();
+
+    const author = readRecord(
+      await readJson(await getProfile('user-author', null)),
+    );
+    expect(author.achievements).toEqual(AUTHOR_ACHIEVEMENTS);
+    expect(author.tags).toEqual([]);
+
+    await workerEnv.DB.prepare(
+      `UPDATE users SET profile_visibility = 'public' WHERE id = 'user-mod'`,
+    ).run();
+    const moderator = readRecord(
+      await readJson(await getProfile('user-mod', null)),
+    );
+    expect(moderator.achievements).toEqual([]);
+    expect(moderator.tags).toEqual(['moderator']);
+  });
+
+  it('shows follow counts on a public profile and reports viewerFollows', async () => {
+    await workerEnv.DB.batch([
+      workerEnv.DB.prepare(
+        `UPDATE users SET profile_visibility = 'public' WHERE id = 'user-author'`,
+      ),
+      workerEnv.DB.prepare(
+        `INSERT INTO follows (follower_id, followee_id, created_at)
+         VALUES
+          ('user-other', 'user-author', '2026-12-20T00:00:00.000Z'),
+          ('user-author', 'user-other', '2026-12-21T00:00:00.000Z')`,
+      ),
+    ]);
+
+    const signedOut = readRecord(
+      await readJson(await getProfile('user-author', null)),
+    );
+    expect(signedOut.counts).toEqual({
+      regions: 2,
+      translations: 2,
+      followers: 1,
+      following: 1,
+    });
+    expect(signedOut.viewerFollows).toBeNull();
+
+    const owner = readRecord(
+      await readJson(await getProfile('user-author', AUTHOR_TOKEN)),
+    );
+    expect(owner.viewerFollows).toBeNull();
+
+    const other = readRecord(
+      await readJson(await getProfile('user-author', OTHER_TOKEN)),
+    );
+    expect(other.viewerFollows).toBe(true);
+
+    await workerEnv.DB.prepare(
+      `UPDATE users SET hide_activity = 1 WHERE id = 'user-author'`,
+    ).run();
+    const hidden = readRecord(
+      await readJson(await getProfile('user-author', OTHER_TOKEN)),
+    );
+    expect(hidden.counts).toEqual({
+      regions: 2,
+      translations: 2,
+      followers: 1,
+      following: 1,
+    });
+    expect(hidden.activityHidden).toBe(true);
   });
 });
 

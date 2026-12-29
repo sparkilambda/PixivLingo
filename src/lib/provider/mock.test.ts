@@ -506,7 +506,38 @@ describe('MockProvider', () => {
         displayName: null,
         role: 'user',
         joinedAt: null,
-        counts: { regions: 1, translations: 1 },
+        counts: {
+          regions: 1,
+          translations: 1,
+          followers: 0,
+          following: 0,
+        },
+        achievements: [
+          {
+            id: 'translations',
+            level: 1,
+            history: [
+              {
+                level: 1,
+                unlockedAt: '2026-12-26T00:00:00.000Z',
+                illustId: '111',
+              },
+            ],
+          },
+          {
+            id: 'regions',
+            level: 1,
+            history: [
+              {
+                level: 1,
+                unlockedAt: '2026-12-26T00:00:00.000Z',
+                illustId: '111',
+              },
+            ],
+          },
+        ],
+        tags: [],
+        viewerFollows: null,
         restriction: null,
         bio: null,
         links: [],
@@ -563,6 +594,10 @@ describe('MockProvider', () => {
       },
     });
     await expect(mock.clearProfile('you')).resolves.toEqual({
+      ok: false,
+      error: 'unsupported',
+    });
+    await expect(mock.setFollow('user-1', true)).resolves.toEqual({
       ok: false,
       error: 'unsupported',
     });
@@ -666,7 +701,7 @@ describe('MockProvider', () => {
 
   it('lists fixture posts on the mock browse lists', async () => {
     const mock = new MockProvider();
-    const translated = await mock.browseTranslated();
+    const translated = await mock.browseTranslated({ following: true });
     expect(translated.ok).toBe(true);
     if (translated.ok) {
       expect(translated.value.entries.map((entry) => entry.illustId)).toEqual(

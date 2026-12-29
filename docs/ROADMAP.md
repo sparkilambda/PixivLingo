@@ -44,7 +44,7 @@ The beta release for a group of testers happens after step 38 is merged. Step 37
 | [33 Browse page](#33-browse-page)                                               | `step/33-browse-page`             | Done    |
 | [34 Translated tag on Pixiv listings](#34-translated-tag-on-pixiv-listings)     | `step/34-listing-tags`            | Done    |
 | [35 Public profiles and privacy](#35-public-profiles-and-privacy)               | `step/35-public-profiles`         | Done    |
-| [36 User badges and following](#36-badges-and-following)                        | `step/36-badges-following`        | Planned |
+| [36 Achievements and following](#36-achievements-and-following)                 | `step/36-badges-following`        | Done    |
 | [37 Rebranding](#37-rebranding)                                                 | `step/37-rebranding`              | Planned |
 | [38 CI store upload](#38-ci-store-upload)                                       | `step/38-ci-store-upload`         | Planned |
 | [39 Landing page](#39-landing-page)                                             | `step/39-landing-page`            | Planned |
@@ -547,17 +547,18 @@ Profiles become visible to everyone, within the user's privacy settings. Step 21
 - [ADR 0008](adr/0008-roles-deletion-and-restrictions.md) gets an addendum. [docs/PRIVACY.md](PRIVACY.md) mentions the stored bio, links, and privacy settings.
 - Unit tests cover a hidden profile, a hidden works list, a moderator still seeing a hidden profile, both moderator lists being moderator-only, link normalization for every known platform, and the custom-website checks.
 
-## 36 User badges and following
+## 36 Achievements and following
 
-Badges on the profile, and following other users and translators. The Browse page can filter to people the user follows.
+Automatic achievements on the profile, a separate moderator tag, and following other users and translators. The Browse page can filter to people the user follows.
 
 **Acceptance**
 
-- Badges are derived from counts and roles (for example the first translation, translation milestones, and moderator). Nobody awards a badge by hand.
+- Achievements unlock automatically from contribution counts, with levels and a permanent unlock history. Nobody awards an achievement by hand. Deleting content later does not revoke an unlock.
+- The moderator role appears as a profile tag, separate from achievements.
 - A user can follow and unfollow other users and translators.
 - The profile shows following and follower counts, which respect privacy settings.
 - The Browse page gets a "From people I follow" filter.
-- A migration adds the follow table. Unit tests cover follow, unfollow, badge derivation, and the privacy of the counts.
+- Migrations add the follow table and the achievement unlocks table. Unit tests cover follow, unfollow, achievement unlocks and history, and the privacy of the counts.
 
 ## 37 Rebranding
 
@@ -672,6 +673,13 @@ Not scheduled. Do not open a branch for these.
 - Showing translation-request counts on Pixiv listing thumbnails.
 - Mastodon profile links. Instance hosts vary, so a Mastodon URL is accepted only as a custom website and is shown by its hostname.
 - Reporting a user's bio or profile links.
+- Follower and following lists.
+- Designed achievement images to replace the letter placeholders.
+- Renaming the regions achievement as part of the region terminology review.
+- More achievements, such as vote-based or language achievements.
+- Admin or owner profile tags.
+- Achievements next to author names in Translation panels.
+- Following from a Translation panel.
 
 ## Open items
 

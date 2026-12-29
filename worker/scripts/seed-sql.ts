@@ -43,6 +43,7 @@ export function seedSql(createdAt = '2026-12-20T00:00:00.000Z'): string {
     'DELETE FROM posts;',
     `DELETE FROM request_writes WHERE user_id LIKE 'seed-voter-%';`,
     `DELETE FROM translation_requests WHERE user_id LIKE 'seed-voter-%';`,
+    `DELETE FROM achievement_unlocks WHERE user_id LIKE 'seed-voter-%';`,
     `DELETE FROM users WHERE id LIKE 'seed-voter-%';`,
   ];
 

@@ -30,6 +30,7 @@ import type {
   EditRegionRequest,
   CreateReportRequest,
   ClearProfileRequest,
+  SetFollowRequest,
   GetProfileRequest,
   GetRegionsRequest,
   ListProfileWorksRequest,
@@ -349,6 +350,19 @@ export function isClearProfileRequest(
   return message.type === 'clearProfile' && typeof message.userId === 'string';
 }
 
+export function isSetFollowRequest(
+  message: unknown,
+): message is SetFollowRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+  return (
+    message.type === 'setFollow' &&
+    typeof message.userId === 'string' &&
+    typeof message.follow === 'boolean'
+  );
+}
+
 function isReportDraft(value: unknown): value is ReportDraft {
   return parseReportDraft(value) !== null;
 }
@@ -448,6 +462,10 @@ function isOptionalQuery(value: unknown): boolean {
   return value === undefined || typeof value === 'string';
 }
 
+function isOptionalBoolean(value: unknown): boolean {
+  return value === undefined || typeof value === 'boolean';
+}
+
 export function isBrowseTranslatedRequest(
   message: unknown,
 ): message is BrowseTranslatedRequest {
@@ -458,7 +476,8 @@ export function isBrowseTranslatedRequest(
     message.type === 'browseTranslated' &&
     isOptionalLanguage(message.language) &&
     isOptionalQuery(message.q) &&
-    isOptionalCursor(message.cursor)
+    isOptionalCursor(message.cursor) &&
+    isOptionalBoolean(message.following)
   );
 }
 
@@ -484,7 +503,8 @@ export function isBrowseRecentRequest(
   return (
     message.type === 'browseRecent' &&
     isOptionalLanguage(message.language) &&
-    isOptionalCursor(message.cursor)
+    isOptionalCursor(message.cursor) &&
+    isOptionalBoolean(message.following)
   );
 }
 

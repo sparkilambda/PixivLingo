@@ -8,6 +8,7 @@ import type {
   ProfileUpdateResponse,
   ProfileWorksResponse,
   ClearProfileResponse,
+  FollowResponse,
   RateResponse,
   ReportPageResponse,
   BrowseRecentResponse,
@@ -113,6 +114,12 @@ export type ClearProfileRequest = {
   userId: string;
 };
 
+export type SetFollowRequest = {
+  type: 'setFollow';
+  userId: string;
+  follow: boolean;
+};
+
 export type CreateReportRequest = {
   type: 'createReport';
   draft: ReportDraft;
@@ -207,6 +214,7 @@ export type ProviderRequest =
   | UpdateProfileRequest
   | ListProfileWorksRequest
   | ClearProfileRequest
+  | SetFollowRequest
   | CreateReportRequest
   | ListReportsRequest
   | ResolveReportRequest
@@ -244,6 +252,7 @@ export type ProviderResponse =
   | ProfileUpdateResponse
   | ProfileWorksResponse
   | ClearProfileResponse
+  | FollowResponse
   | DisplayNameResponse
   | CreateReportResponse
   | ReportPageResponse
@@ -274,6 +283,7 @@ export type {
   ProfileUpdateResponse,
   ProfileWorksResponse,
   ClearProfileResponse,
+  FollowResponse,
   RateResponse,
   ReportPageResponse,
   BrowseRecentResponse,

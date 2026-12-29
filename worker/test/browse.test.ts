@@ -1,16 +1,28 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BROWSE_PAGE_SIZE } from '../../src/lib/types';
+import { sha256Hex } from '../src/crypto';
 import worker from '../src/index';
 import { getWorkerEnv, readJson, readRecord, readRecordList } from './helpers';
 
 const workerEnv = getWorkerEnv();
+const FOLLOWER_TOKEN = 'browse-follower-token';
+const MOD_TOKEN = 'browse-mod-token';
 
-async function fetchWorker(path: string): Promise<Response> {
-  return worker.fetch(new Request(`https://example.com${path}`), workerEnv);
+async function fetchWorker(path: string, token?: string): Promise<Response> {
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return worker.fetch(
+    new Request(`https://example.com${path}`, { headers }),
+    workerEnv,
+  );
 }
 
 async function seed(): Promise<void> {
   await workerEnv.DB.batch([
+    workerEnv.DB.prepare('DELETE FROM achievement_unlocks'),
+    workerEnv.DB.prepare('DELETE FROM follows'),
     workerEnv.DB.prepare('DELETE FROM request_writes'),
     workerEnv.DB.prepare('DELETE FROM translation_requests'),
     workerEnv.DB.prepare('DELETE FROM votes'),
@@ -271,5 +283,98 @@ describe('browse API', () => {
     const cursor = await fetchWorker('/v1/browse/recent?cursor=bad');
     expect(cursor.status).toBe(400);
     expect(await readJson(cursor)).toEqual({ error: 'invalid' });
+  });
+
+  it('filters translated and recent lists to followed public authors', async () => {
+    const followerHash = await sha256Hex(FOLLOWER_TOKEN);
+    const modHash = await sha256Hex(MOD_TOKEN);
+    await workerEnv.DB.batch([
+      workerEnv.DB.prepare(
+        `INSERT INTO users (id, username, email, password_hash, created_at, role, profile_visibility, hide_activity) VALUES
+          ('user-follow', 'user_follow', 'follow@example.com', 'test-hash', '2026-01-01T00:00:00.000Z', 'user', 'public', 0),
+          ('user-mod', 'user_mod', 'mod@example.com', 'test-hash', '2026-01-01T00:00:00.000Z', 'moderator', 'public', 0),
+          ('author-public', 'author_public', 'public@example.com', 'test-hash', '2026-01-01T00:00:00.000Z', 'user', 'public', 0),
+          ('author-private', 'author_private', 'private@example.com', 'test-hash', '2026-01-01T00:00:00.000Z', 'user', 'private', 0),
+          ('author-hidden', 'author_hidden', 'hidden@example.com', 'test-hash', '2026-01-01T00:00:00.000Z', 'user', 'public', 1),
+          ('author-other', 'author_other', 'other@example.com', 'test-hash', '2026-01-01T00:00:00.000Z', 'user', 'public', 0)`,
+      ),
+      workerEnv.DB.prepare(
+        `INSERT INTO sessions (token_hash, user_id, created_at, expires_at)
+         VALUES
+          (?, 'user-follow', '2026-12-20T00:00:00.000Z', '2099-01-01T00:00:00.000Z'),
+          (?, 'user-mod', '2026-12-20T00:00:00.000Z', '2099-01-01T00:00:00.000Z')`,
+      ).bind(followerHash, modHash),
+      workerEnv.DB.prepare(
+        `UPDATE users SET profile_visibility = 'public' WHERE id = 'author-a'`,
+      ),
+      workerEnv.DB.prepare(
+        `INSERT INTO regions
+          (id, illust_id, page_index, x, y, width, height, original, created_at, deleted_at)
+         VALUES
+          ('777-r1', '777', 0, 0.1, 0.1, 0.2, 0.1, '公開', '2026-12-26T00:00:00.000Z', NULL),
+          ('778-r1', '778', 0, 0.1, 0.1, 0.2, 0.1, '非公開', '2026-12-26T00:00:00.000Z', NULL),
+          ('779-r1', '779', 0, 0.1, 0.1, 0.2, 0.1, '非表示', '2026-12-26T00:00:00.000Z', NULL),
+          ('780-r1', '780', 0, 0.1, 0.1, 0.2, 0.1, '他人', '2026-12-26T00:00:00.000Z', NULL)`,
+      ),
+      workerEnv.DB.prepare(
+        `INSERT INTO candidates
+          (id, region_id, language, text, author_id, created_at, deleted_at)
+         VALUES
+          ('777-c-en', '777-r1', 'en', 'Public', 'author-public', '2026-12-26T12:00:00.000Z', NULL),
+          ('778-c-en', '778-r1', 'en', 'Private', 'author-private', '2026-12-26T13:00:00.000Z', NULL),
+          ('779-c-en', '779-r1', 'en', 'Hidden', 'author-hidden', '2026-12-26T14:00:00.000Z', NULL),
+          ('780-c-en', '780-r1', 'en', 'Other', 'author-other', '2026-12-26T15:00:00.000Z', NULL)`,
+      ),
+      workerEnv.DB.prepare(
+        `INSERT INTO follows (follower_id, followee_id, created_at) VALUES
+          ('user-follow', 'author-public', '2026-12-26T00:00:00.000Z'),
+          ('user-follow', 'author-private', '2026-12-26T00:00:00.000Z'),
+          ('user-follow', 'author-hidden', '2026-12-26T00:00:00.000Z'),
+          ('user-mod', 'author-public', '2026-12-26T00:00:00.000Z'),
+          ('user-mod', 'author-private', '2026-12-26T00:00:00.000Z'),
+          ('user-mod', 'author-hidden', '2026-12-26T00:00:00.000Z')`,
+      ),
+    ]);
+
+    const signedOut = await fetchWorker('/v1/browse/translated?following=1');
+    expect(signedOut.status).toBe(401);
+    expect(await readJson(signedOut)).toEqual({ error: 'unauthorized' });
+    const signedOutRecent = await fetchWorker('/v1/browse/recent?following=1');
+    expect(signedOutRecent.status).toBe(401);
+
+    const translated = await fetchWorker(
+      '/v1/browse/translated?following=1',
+      FOLLOWER_TOKEN,
+    );
+    const translatedEntries = readRecordList(
+      readRecord(await readJson(translated)).entries,
+    );
+    expect(translated.status).toBe(200);
+    expect(translatedEntries.map((entry) => entry.illustId)).toEqual(['777']);
+
+    const recent = await fetchWorker(
+      '/v1/browse/recent?following=1',
+      FOLLOWER_TOKEN,
+    );
+    const recentEntries = readRecordList(
+      readRecord(await readJson(recent)).entries,
+    );
+    expect(recent.status).toBe(200);
+    expect(recentEntries.map((entry) => entry.candidateId)).toEqual([
+      '777-c-en',
+    ]);
+
+    const moderator = await fetchWorker(
+      '/v1/browse/translated?following=1',
+      MOD_TOKEN,
+    );
+    const moderatorEntries = readRecordList(
+      readRecord(await readJson(moderator)).entries,
+    );
+    expect(moderatorEntries.map((entry) => entry.illustId)).toEqual([
+      '779',
+      '778',
+      '777',
+    ]);
   });
 });

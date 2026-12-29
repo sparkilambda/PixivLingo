@@ -7,7 +7,33 @@ const profile = {
   displayName: null,
   role: 'user',
   joinedAt: '2026-01-01T00:00:00.000Z',
-  counts: { regions: 1, translations: 1 },
+  counts: { regions: 1, translations: 1, followers: 0, following: 0 },
+  achievements: [
+    {
+      id: 'translations',
+      level: 1,
+      history: [
+        {
+          level: 1,
+          unlockedAt: '2026-12-20T00:00:00.000Z',
+          illustId: '111',
+        },
+      ],
+    },
+    {
+      id: 'regions',
+      level: 1,
+      history: [
+        {
+          level: 1,
+          unlockedAt: '2026-12-19T00:00:00.000Z',
+          illustId: '111',
+        },
+      ],
+    },
+  ],
+  tags: [],
+  viewerFollows: null,
   restriction: null,
   bio: null,
   links: [],
@@ -38,10 +64,31 @@ describe('parseUserProfile', () => {
     expect(
       parseUserProfile({
         ...profile,
+        counts: { regions: 1, translations: 1 },
+      }),
+    ).toBeNull();
+    expect(parseUserProfile({ ...profile, viewerFollows: 'yes' })).toBeNull();
+    expect(
+      parseUserProfile({
+        ...profile,
         activity: [{ kind: 'region', id: 'r1' }],
       }),
     ).toBeNull();
     expect(parseUserProfile({ ...profile, visibility: 'friends' })).toBeNull();
+    expect(
+      parseUserProfile({
+        ...profile,
+        achievements: [{ id: 'unknown', level: 1, history: [] }],
+      }),
+    ).toBeNull();
+    expect(
+      parseUserProfile({ ...profile, achievements: undefined }),
+    ).toBeNull();
+    expect(parseUserProfile({ ...profile, tags: ['admin'] })).toBeNull();
+    expect(parseUserProfile({ ...profile, tags: undefined })).toBeNull();
+    expect(parseUserProfile({ ...profile, tags: ['moderator'] })?.tags).toEqual(
+      ['moderator'],
+    );
   });
 
   it('accepts moderator lists', () => {

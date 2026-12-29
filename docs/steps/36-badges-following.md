@@ -1,7 +1,7 @@
 # Step 36: Achievements and following
 
 - Branch: `step/36-badges-following`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

@@ -62,6 +62,7 @@ async function seed(): Promise<void> {
   const otherHash = await sha256Hex(OTHER_TOKEN);
   const modHash = await sha256Hex(MOD_TOKEN);
   await workerEnv.DB.batch([
+    workerEnv.DB.prepare('DELETE FROM achievement_unlocks'),
     workerEnv.DB.prepare('DELETE FROM follows'),
     workerEnv.DB.prepare('DELETE FROM request_writes'),
     workerEnv.DB.prepare('DELETE FROM translation_requests'),

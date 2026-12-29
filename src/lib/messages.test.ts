@@ -314,8 +314,15 @@ describe('profile messages', () => {
         type: 'browseTranslated',
         language: 'en',
         q: 'Fixture',
+        following: true,
       }),
     ).toBe(true);
+    expect(
+      isBrowseTranslatedRequest({
+        type: 'browseTranslated',
+        following: '1',
+      }),
+    ).toBe(false);
     expect(
       isBrowseRequestedRequest({ type: 'browseRequested', language: 'en' }),
     ).toBe(true);

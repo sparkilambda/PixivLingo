@@ -677,7 +677,7 @@ describe('MockProvider', () => {
 
   it('lists fixture posts on the mock browse lists', async () => {
     const mock = new MockProvider();
-    const translated = await mock.browseTranslated();
+    const translated = await mock.browseTranslated({ following: true });
     expect(translated.ok).toBe(true);
     if (translated.ok) {
       expect(translated.value.entries.map((entry) => entry.illustId)).toEqual(

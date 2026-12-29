@@ -972,6 +972,24 @@ describe('RemoteProvider', () => {
       'http://localhost:8787/v1/browse/translated?language=en&q=Fixture',
       expect.anything(),
     );
+    await expect(
+      provider.browseTranslated({ following: true }),
+    ).resolves.toEqual({ ok: true, value: page });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8787/v1/browse/translated?following=1',
+      expect.anything(),
+    );
+    fetchImpl.mockImplementation(() =>
+      Promise.resolve(jsonResponse({ entries: [], nextCursor: null })),
+    );
+    await expect(provider.browseRecent({ following: true })).resolves.toEqual({
+      ok: true,
+      value: { entries: [], nextCursor: null },
+    });
+    expect(fetchImpl).toHaveBeenCalledWith(
+      'http://localhost:8787/v1/browse/recent?following=1',
+      expect.anything(),
+    );
   });
 
   it('reads translated illusts and drops unknown language codes', async () => {

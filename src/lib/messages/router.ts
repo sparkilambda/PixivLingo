@@ -248,6 +248,7 @@ export async function handleMessage(
       language: message.language,
       q: message.q,
       cursor: message.cursor,
+      following: message.following,
     });
   }
 
@@ -262,6 +263,7 @@ export async function handleMessage(
     return provider.browseRecent({
       language: message.language,
       cursor: message.cursor,
+      following: message.following,
     });
   }
 

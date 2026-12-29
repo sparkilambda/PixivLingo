@@ -83,7 +83,8 @@ const ROUTES: Route[] = [
     method: 'GET',
     pattern: /^\/v1\/browse\/translated$/,
     auth: 'none',
-    handle: ({ request, env }) => listTranslated(request, env),
+    readsUser: true,
+    handle: ({ request, env, user }) => listTranslated(request, env, user),
   },
   {
     method: 'GET',
@@ -95,7 +96,8 @@ const ROUTES: Route[] = [
     method: 'GET',
     pattern: /^\/v1\/browse\/recent$/,
     auth: 'none',
-    handle: ({ request, env }) => listRecent(request, env),
+    readsUser: true,
+    handle: ({ request, env, user }) => listRecent(request, env, user),
   },
   {
     method: 'GET',

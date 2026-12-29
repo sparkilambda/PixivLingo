@@ -202,5 +202,64 @@ describe('Browse App', () => {
     expect(
       await screen.findByRole('link', { name: /^Fixture three pages$/ }),
     ).toBeTruthy();
+    expect(
+      screen.queryByRole('checkbox', { name: 'From people I follow' }),
+    ).toBeNull();
+  });
+
+  it('filters translated and recent lists to people the user follows', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the browse page awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message) => {
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve({
+          userId: 'user-1',
+          username: 'reader',
+          email: 'reader@example.com',
+          expiresAt: '2027-01-01T00:00:00.000Z',
+          role: 'user',
+        });
+      }
+      if (isMessage(message, 'browseTranslated')) {
+        return Promise.resolve({ ok: true, value: translatedPage });
+      }
+      if (isMessage(message, 'browseRecent')) {
+        return Promise.resolve({
+          ok: true,
+          value: { entries: [], nextCursor: null },
+        });
+      }
+      return Promise.resolve(undefined);
+    });
+
+    render(<App />);
+    expect(
+      await screen.findByRole('checkbox', { name: 'From people I follow' }),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: 'From people I follow' }),
+    );
+    await vi.waitFor(() => {
+      expect(sendMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'browseTranslated',
+          following: true,
+        }),
+      );
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Recent translations' }));
+    expect(
+      await screen.findByRole('checkbox', { name: 'From people I follow' }),
+    ).toBeTruthy();
+    await vi.waitFor(() => {
+      expect(sendMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'browseRecent',
+          following: true,
+        }),
+      );
+    });
   });
 });

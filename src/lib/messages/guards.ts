@@ -462,6 +462,10 @@ function isOptionalQuery(value: unknown): boolean {
   return value === undefined || typeof value === 'string';
 }
 
+function isOptionalBoolean(value: unknown): boolean {
+  return value === undefined || typeof value === 'boolean';
+}
+
 export function isBrowseTranslatedRequest(
   message: unknown,
 ): message is BrowseTranslatedRequest {
@@ -472,7 +476,8 @@ export function isBrowseTranslatedRequest(
     message.type === 'browseTranslated' &&
     isOptionalLanguage(message.language) &&
     isOptionalQuery(message.q) &&
-    isOptionalCursor(message.cursor)
+    isOptionalCursor(message.cursor) &&
+    isOptionalBoolean(message.following)
   );
 }
 
@@ -498,7 +503,8 @@ export function isBrowseRecentRequest(
   return (
     message.type === 'browseRecent' &&
     isOptionalLanguage(message.language) &&
-    isOptionalCursor(message.cursor)
+    isOptionalCursor(message.cursor) &&
+    isOptionalBoolean(message.following)
   );
 }
 

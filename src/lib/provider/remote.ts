@@ -984,6 +984,7 @@ export class RemoteProvider implements TranslationProvider {
         language: query.language ?? undefined,
         q: query.q,
         cursor: query.cursor ?? undefined,
+        following: query.following ? '1' : undefined,
       })}`,
       parseBrowseTranslatedPage,
     );
@@ -1008,6 +1009,7 @@ export class RemoteProvider implements TranslationProvider {
       `/v1/browse/recent${browseQueryString({
         language: query.language ?? undefined,
         cursor: query.cursor ?? undefined,
+        following: query.following ? '1' : undefined,
       })}`,
       parseBrowseRecentPage,
     );

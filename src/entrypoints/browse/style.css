@@ -63,6 +63,11 @@ body {
   flex: 1 1 12rem;
 }
 
+.browse-toolbar .browse-following {
+  flex-direction: row;
+  align-items: center;
+}
+
 .browse-toolbar .pl-input {
   min-width: 10rem;
   background: var(--pl-color-surface);

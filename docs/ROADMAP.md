@@ -44,7 +44,7 @@ The beta release for a group of testers happens after step 38 is merged. Step 37
 | [33 Browse page](#33-browse-page)                                               | `step/33-browse-page`             | Done    |
 | [34 Translated tag on Pixiv listings](#34-translated-tag-on-pixiv-listings)     | `step/34-listing-tags`            | Done    |
 | [35 Public profiles and privacy](#35-public-profiles-and-privacy)               | `step/35-public-profiles`         | Done    |
-| [36 User badges and following](#36-badges-and-following)                        | `step/36-badges-following`        | Planned |
+| [36 User badges and following](#36-user-badges-and-following)                   | `step/36-badges-following`        | Planned |
 | [37 Rebranding](#37-rebranding)                                                 | `step/37-rebranding`              | Planned |
 | [38 CI store upload](#38-ci-store-upload)                                       | `step/38-ci-store-upload`         | Planned |
 | [39 Landing page](#39-landing-page)                                             | `step/39-landing-page`            | Planned |

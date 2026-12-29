@@ -1,4 +1,5 @@
 import { deriveBadges } from '../../src/lib/badges';
+import { deriveTags } from '../../src/lib/tags';
 import { parseBio } from '../../src/lib/bio';
 import { isRecord, oneOf, parseRole } from '../../src/lib/guards';
 import { parsePostMeta } from '../../src/lib/posts';
@@ -235,10 +236,10 @@ export async function buildProfileResponse(
     joinedAt: user.created_at,
     counts,
     badges: deriveBadges({
-      role: parseRole(user.role),
       regions: counts.regions,
       translations: counts.translations,
     }),
+    tags: deriveTags(parseRole(user.role)),
     viewerFollows,
     restriction: privileged && until ? { until } : null,
     activity,

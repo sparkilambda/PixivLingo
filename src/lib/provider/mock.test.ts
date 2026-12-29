@@ -513,6 +513,7 @@ describe('MockProvider', () => {
           following: 0,
         },
         badges: ['first_region', 'first_translation'],
+        tags: [],
         viewerFollows: null,
         restriction: null,
         bio: null,

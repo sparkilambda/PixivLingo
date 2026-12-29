@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { moderationErrorMessage } from '../../content/messages';
 import { badgeLabel } from '../../lib/badges';
+import { tagLabel } from '../../lib/tags';
 import { PROVIDER_SOURCE, type ProviderSource } from '../../lib/build-flags';
 import { languageLabel } from '../../lib/languages';
 import {
@@ -398,6 +399,15 @@ export default function App({
         </p>
       ) : null}
       <p className="profile-meta">@{profile.username}</p>
+      {profile.tags.length === 0 ? null : (
+        <ul className="profile-tags">
+          {profile.tags.map((tag) => (
+            <li key={tag} className="pl-chip">
+              {tagLabel(tag)}
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="profile-meta">{joined}</p>
       {profile.badges.length === 0 ? null : (
         <ul className="profile-badges">

@@ -9,6 +9,7 @@ const profile = {
   joinedAt: '2026-01-01T00:00:00.000Z',
   counts: { regions: 1, translations: 1, followers: 0, following: 0 },
   badges: ['first_region', 'first_translation'],
+  tags: [],
   viewerFollows: null,
   restriction: null,
   bio: null,
@@ -53,6 +54,11 @@ describe('parseUserProfile', () => {
     expect(parseUserProfile({ ...profile, visibility: 'friends' })).toBeNull();
     expect(parseUserProfile({ ...profile, badges: ['unknown'] })).toBeNull();
     expect(parseUserProfile({ ...profile, badges: undefined })).toBeNull();
+    expect(parseUserProfile({ ...profile, tags: ['admin'] })).toBeNull();
+    expect(parseUserProfile({ ...profile, tags: undefined })).toBeNull();
+    expect(parseUserProfile({ ...profile, tags: ['moderator'] })?.tags).toEqual(
+      ['moderator'],
+    );
   });
 
   it('accepts moderator lists', () => {

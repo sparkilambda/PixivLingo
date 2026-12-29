@@ -1,5 +1,6 @@
 import type { BadgeId } from './badges';
 import type { LanguageCode } from './languages';
+import type { ProfileTag } from './tags';
 import type { PostMeta } from './posts';
 
 export type { PostMeta };
@@ -203,6 +204,7 @@ export type UserProfile = {
     following: number;
   };
   badges: BadgeId[];
+  tags: ProfileTag[];
   viewerFollows: boolean | null;
   restriction: { until: string } | null;
   activity: ProfileActivity[];

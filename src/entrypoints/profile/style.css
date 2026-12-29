@@ -34,7 +34,8 @@ body {
   color: var(--pl-color-text-muted);
 }
 
-.profile-badges {
+.profile-badges,
+.profile-tags {
   display: flex;
   flex-wrap: wrap;
   gap: var(--pl-space-2);

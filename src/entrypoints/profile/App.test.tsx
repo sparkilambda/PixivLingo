@@ -18,6 +18,7 @@ const ownProfile: UserProfile = {
     following: 4,
   },
   badges: ['first_region', 'first_translation'],
+  tags: [],
   viewerFollows: null,
   restriction: null,
   bio: null,
@@ -107,6 +108,7 @@ describe('Profile App', () => {
             following: 0,
           },
           badges: ['first_region'],
+          tags: [],
           viewerFollows: null,
           restriction: null,
           bio: null,
@@ -269,6 +271,34 @@ describe('Profile App', () => {
     );
   });
 
+  it('shows the moderator tag next to the name', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the profile page awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message: unknown) => {
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(null);
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
+      }
+      return Promise.resolve({
+        ok: true,
+        value: {
+          ...ownProfile,
+          role: 'moderator',
+          visibility: 'public',
+          tags: ['moderator'],
+        },
+      });
+    });
+
+    render(<App source="remote" />);
+
+    expect(await screen.findByText('Moderator')).toBeTruthy();
+    expect(screen.queryByText('First region')).toBeTruthy();
+  });
+
   it('shows a missing profile', async () => {
     const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
     // The Promise overload is the one the profile page awaits.
@@ -305,6 +335,7 @@ describe('Profile App', () => {
     render(<App source="remote" />);
 
     expect(await screen.findByRole('heading', { name: 'reader' })).toBeTruthy();
+    expect(screen.queryByText('Moderator')).toBeNull();
     expect(screen.queryByLabelText('Display name')).toBeNull();
     expect(screen.getByRole('link', { name: 'Artwork 111' })).toHaveProperty(
       'href',

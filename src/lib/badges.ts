@@ -1,8 +1,6 @@
 import { oneOf } from './guards';
-import type { Role } from './types';
 
 export const BADGE_IDS = [
-  'moderator',
   'first_region',
   'first_translation',
   'translations_10',
@@ -23,7 +21,6 @@ const MILESTONES: { count: number; id: BadgeId }[] = [
 ];
 
 const LABELS: Record<BadgeId, string> = {
-  moderator: 'Moderator',
   first_region: 'First region',
   first_translation: 'First translation',
   translations_10: '10 translations',
@@ -37,16 +34,12 @@ export function isBadgeId(value: unknown): value is BadgeId {
   return oneOf(BADGE_IDS, value);
 }
 
-/** Badges from role and undeleted contribution counts. Nobody awards these by hand. */
+/** Badges from undeleted contribution counts. Nobody awards these by hand. */
 export function deriveBadges(input: {
-  role: Role;
   regions: number;
   translations: number;
 }): BadgeId[] {
   const badges: BadgeId[] = [];
-  if (input.role === 'moderator') {
-    badges.push('moderator');
-  }
   if (input.regions >= 1) {
     badges.push('first_region');
   }

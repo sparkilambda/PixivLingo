@@ -130,6 +130,7 @@ describe('profile API', () => {
       joinedAt: '2026-01-01T00:00:00.000Z',
       counts: { regions: 2, translations: 2, followers: 0, following: 0 },
       badges: ['first_region', 'first_translation'],
+      tags: [],
       viewerFollows: null,
       restriction: null,
       bio: null,
@@ -327,7 +328,7 @@ describe('profile API', () => {
     });
   });
 
-  it('derives badges from counts and role on a public profile', async () => {
+  it('derives badges from counts and tags from role on a public profile', async () => {
     await workerEnv.DB.prepare(
       `UPDATE users SET profile_visibility = 'public' WHERE id = 'user-author'`,
     ).run();
@@ -336,6 +337,7 @@ describe('profile API', () => {
       await readJson(await getProfile('user-author', null)),
     );
     expect(author.badges).toEqual(['first_region', 'first_translation']);
+    expect(author.tags).toEqual([]);
 
     await workerEnv.DB.prepare(
       `UPDATE users SET profile_visibility = 'public' WHERE id = 'user-mod'`,
@@ -343,7 +345,8 @@ describe('profile API', () => {
     const moderator = readRecord(
       await readJson(await getProfile('user-mod', null)),
     );
-    expect(moderator.badges).toEqual(['moderator']);
+    expect(moderator.badges).toEqual([]);
+    expect(moderator.tags).toEqual(['moderator']);
   });
 
   it('shows follow counts on a public profile and reports viewerFollows', async () => {

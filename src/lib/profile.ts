@@ -1,5 +1,6 @@
 import { isBadgeId, type BadgeId } from './badges';
 import { isRecord, oneOf, parseRole } from './guards';
+import { isProfileTag, type ProfileTag } from './tags';
 import {
   PROFILE_ACTIVITY_KINDS,
   PROFILE_VISIBILITIES,
@@ -133,6 +134,7 @@ export function parseUserProfile(value: unknown): UserProfile | null {
     typeof value.counts.followers !== 'number' ||
     typeof value.counts.following !== 'number' ||
     !Array.isArray(value.badges) ||
+    !Array.isArray(value.tags) ||
     (value.viewerFollows !== null &&
       typeof value.viewerFollows !== 'boolean') ||
     !Array.isArray(value.activity) ||
@@ -162,6 +164,14 @@ export function parseUserProfile(value: unknown): UserProfile | null {
       return null;
     }
     badges.push(entry);
+  }
+
+  const tags: ProfileTag[] = [];
+  for (const entry of value.tags) {
+    if (!isProfileTag(entry)) {
+      return null;
+    }
+    tags.push(entry);
   }
 
   const activity: ProfileActivity[] = [];
@@ -204,6 +214,7 @@ export function parseUserProfile(value: unknown): UserProfile | null {
       following: value.counts.following,
     },
     badges,
+    tags,
     viewerFollows: value.viewerFollows,
     restriction,
     activity,

@@ -33,11 +33,11 @@ export const DELETED_CONTRIBUTIONS_LIMIT = 50;
 const PROFILE_CHANGE_RATE_WINDOW_MS = 60 * 60 * 1000;
 
 const PROFILE_VISIBILITIES = ['private', 'public'] as const;
-type ProfileVisibility = (typeof PROFILE_VISIBILITIES)[number];
+export type ProfileVisibility = (typeof PROFILE_VISIBILITIES)[number];
 
-type ViewerLevel = 'owner' | 'moderator' | 'public' | 'private';
+export type ViewerLevel = 'owner' | 'moderator' | 'public' | 'private';
 
-type UserRow = {
+export type UserRow = {
   id: string;
   username: string;
   display_name: string | null;
@@ -69,7 +69,7 @@ type LinkRow = {
   platform: string | null;
 };
 
-function viewerLevel(
+export function viewerLevel(
   caller: SessionUser | null,
   userId: string,
   visibility: ProfileVisibility,
@@ -98,11 +98,14 @@ function toActivity(row: ActivityRow): ProfileActivity {
   };
 }
 
-function parseVisibility(value: string): ProfileVisibility {
+export function parseVisibility(value: string): ProfileVisibility {
   return oneOf(PROFILE_VISIBILITIES, value) ? value : 'private';
 }
 
-async function loadUser(env: Env, userId: string): Promise<UserRow | null> {
+export async function loadUser(
+  env: Env,
+  userId: string,
+): Promise<UserRow | null> {
   return env.DB.prepare(
     `SELECT id, username, display_name, role, created_at, timeout_until, banned_at,
             bio, profile_visibility, hide_activity

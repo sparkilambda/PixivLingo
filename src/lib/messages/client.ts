@@ -17,6 +17,7 @@ import type { PublicSession, VoteValue } from '../storage';
 import {
   DISPLAY_NAME_ERROR_CODES,
   MODERATION_ERROR_CODES,
+  FOLLOW_ERROR_CODES,
   PROFILE_ERROR_CODES,
   PROFILE_UPDATE_ERROR_CODES,
   RATE_ERROR_CODES,
@@ -25,6 +26,7 @@ import {
   SUBMIT_ERROR_CODES,
   type DisplayNameErrorCode,
   type ModerationErrorCode,
+  type FollowErrorCode,
   type ProfileErrorCode,
   type ProfileUpdate,
   type ProfileUpdateErrorCode,
@@ -57,6 +59,7 @@ import type {
   EditRegionRequest,
   DisplayNameResponse,
   ClearProfileRequest,
+  SetFollowRequest,
   GetProfileRequest,
   GetRegionsRequest,
   ListProfileWorksRequest,
@@ -72,6 +75,7 @@ import type {
   ProfileUpdateResponse,
   ProfileWorksResponse,
   ClearProfileResponse,
+  FollowResponse,
   ReportPageResponse,
   BrowseRecentResponse,
   BrowseRequestedResponse,
@@ -431,6 +435,53 @@ export async function requestProfileWorks(
       cursor,
     } satisfies ListProfileWorksRequest);
     return parseProfileWorksResponse(response);
+  } catch {
+    return { ok: false, error: 'unavailable' };
+  }
+}
+
+function isFollowErrorCode(value: unknown): value is FollowErrorCode {
+  return oneOf(FOLLOW_ERROR_CODES, value);
+}
+
+function parseFollowResponse(value: unknown): FollowResponse {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') {
+    return { ok: false, error: 'unavailable' };
+  }
+  if (!value.ok) {
+    const error = isFollowErrorCode(value.error) ? value.error : 'unavailable';
+    if (error === 'restricted' && typeof value.until === 'string') {
+      return { ok: false, error, until: value.until };
+    }
+    return { ok: false, error };
+  }
+  if (
+    !isRecord(value.value) ||
+    typeof value.value.following !== 'number' ||
+    typeof value.value.followers !== 'number'
+  ) {
+    return { ok: false, error: 'unavailable' };
+  }
+  return {
+    ok: true,
+    value: {
+      following: value.value.following,
+      followers: value.value.followers,
+    },
+  };
+}
+
+export async function sendSetFollow(
+  userId: string,
+  follow: boolean,
+): Promise<FollowResponse> {
+  try {
+    const response: unknown = await browser.runtime.sendMessage({
+      type: 'setFollow',
+      userId,
+      follow,
+    } satisfies SetFollowRequest);
+    return parseFollowResponse(response);
   } catch {
     return { ok: false, error: 'unavailable' };
   }

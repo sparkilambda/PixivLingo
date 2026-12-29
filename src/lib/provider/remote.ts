@@ -21,6 +21,8 @@ import { getSession } from '../storage';
 import type {
   DisplayNameErrorCode,
   ModerationErrorCode,
+  FollowErrorCode,
+  FollowResult,
   ProfileErrorCode,
   ProfileUpdate,
   ProfileUpdateErrorCode,
@@ -36,7 +38,11 @@ import type {
   TranslationPreview,
   UserKnowledge,
 } from '../types';
-import { PROFILE_UPDATE_ERROR_CODES, REPORT_ERROR_CODES } from '../types';
+import {
+  FOLLOW_ERROR_CODES,
+  PROFILE_UPDATE_ERROR_CODES,
+  REPORT_ERROR_CODES,
+} from '../types';
 import type {
   CreateReportResponse,
   DisplayNameResponse,
@@ -46,6 +52,7 @@ import type {
   ProfileUpdateResponse,
   ProfileWorksResponse,
   ClearProfileResponse,
+  FollowResponse,
   RateResponse,
   ReadResult,
   ReportPageResponse,
@@ -168,6 +175,49 @@ function profileUpdateErrorFromStatus(
     return 'invalid';
   }
   return 'unavailable';
+}
+
+function followErrorFromStatus(
+  status: number,
+  payload: unknown,
+): FollowErrorCode {
+  if (status === 401) {
+    return 'unauthorized';
+  }
+  if (status === 403) {
+    if (isRecord(payload) && payload.error === 'profile_private') {
+      return 'private';
+    }
+    if (isRecord(payload) && payload.error === 'restricted') {
+      return 'restricted';
+    }
+    return 'forbidden';
+  }
+  if (status === 404) {
+    return 'not_found';
+  }
+  if (
+    status === 400 &&
+    isRecord(payload) &&
+    typeof payload.error === 'string'
+  ) {
+    if (oneOf(FOLLOW_ERROR_CODES, payload.error)) {
+      return payload.error;
+    }
+    return 'invalid';
+  }
+  return 'unavailable';
+}
+
+function parseFollowResult(value: unknown): FollowResult | null {
+  if (
+    !isRecord(value) ||
+    typeof value.following !== 'number' ||
+    typeof value.followers !== 'number'
+  ) {
+    return null;
+  }
+  return { following: value.following, followers: value.followers };
 }
 
 function displayNameErrorFromStatus(
@@ -657,6 +707,51 @@ export class RemoteProvider implements TranslationProvider {
       `/v1/users/${encodeURIComponent(userId)}/about`,
       'DELETE',
     );
+  }
+
+  async setFollow(userId: string, follow: boolean): Promise<FollowResponse> {
+    const token = await this.getToken();
+    if (!token) {
+      return { ok: false, error: 'unauthorized' };
+    }
+
+    let response: Response;
+    try {
+      response = await this.fetchImpl(
+        `${this.baseUrl}/v1/users/${encodeURIComponent(userId)}/follow`,
+        {
+          method: follow ? 'PUT' : 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
+    } catch {
+      return { ok: false, error: 'unavailable' };
+    }
+
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      payload = null;
+    }
+
+    if (!response.ok) {
+      const mapped = followErrorFromStatus(response.status, payload);
+      if (
+        mapped === 'restricted' &&
+        isRecord(payload) &&
+        typeof payload.until === 'string'
+      ) {
+        return { ok: false, error: mapped, until: payload.until };
+      }
+      return { ok: false, error: mapped };
+    }
+
+    const result = parseFollowResult(payload);
+    if (!result) {
+      return { ok: false, error: 'unavailable' };
+    }
+    return { ok: true, value: result };
   }
 
   async setDisplayName(name: string | null): Promise<DisplayNameResponse> {

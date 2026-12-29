@@ -8,11 +8,13 @@ import {
   requestProfile,
   requestProfileWorks,
   sendRestrictUser,
+  sendSetFollow,
 } from '../../lib/messages';
 import { profileLinkLabel } from '../../lib/profile-links';
 import type { PublicSession } from '../../lib/storage';
 import type {
   BrowseTranslatedEntry,
+  FollowErrorCode,
   ProfileActivity,
   RestrictionKind,
   UserProfile,
@@ -75,6 +77,42 @@ function formatWhen(value: string | null): string | null {
     return value;
   }
   return date.toLocaleString();
+}
+
+export function followErrorMessage(
+  code: FollowErrorCode,
+  until?: string,
+): string {
+  if (code === 'unauthorized') {
+    return 'Sign in from the PixivLingo popup to follow.';
+  }
+  if (code === 'private') {
+    return 'This profile is private.';
+  }
+  if (code === 'restricted') {
+    if (until === 'permanent') {
+      return 'Your account can no longer follow.';
+    }
+    if (until) {
+      const date = new Date(until);
+      const when = Number.isNaN(date.getTime()) ? until : date.toLocaleString();
+      return `You can follow again after ${when}.`;
+    }
+    return 'You cannot follow while restricted.';
+  }
+  if (code === 'too_many_follows') {
+    return 'You can follow at most 1,000 people.';
+  }
+  if (code === 'not_found') {
+    return 'This profile was not found.';
+  }
+  if (code === 'invalid') {
+    return 'You cannot follow this profile.';
+  }
+  if (code === 'forbidden' || code === 'unsupported') {
+    return 'You cannot do that.';
+  }
+  return 'Could not update follow. Try again.';
 }
 
 async function loadProfile(source: ProviderSource): Promise<PageState> {
@@ -147,6 +185,19 @@ function canModerateProfile(
   );
 }
 
+function canFollowProfile(
+  source: ProviderSource,
+  session: PublicSession | null,
+  profile: UserProfile,
+): boolean {
+  return (
+    source === 'remote' &&
+    session !== null &&
+    session.userId !== profile.id &&
+    profile.viewerFollows !== null
+  );
+}
+
 function ActivityItem({ item }: { item: ProfileActivity }) {
   const when = formatWhen(item.createdAt);
   return (
@@ -174,6 +225,7 @@ export default function App({
   const [state, setState] = useState<PageState>({ kind: 'loading' });
   const [works, setWorks] = useState<WorksState>({ kind: 'idle' });
   const [actionError, setActionError] = useState<string | null>(null);
+  const [followError, setFollowError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
 
@@ -207,6 +259,24 @@ export default function App({
     setBusy(false);
     if (!response.ok) {
       setActionError(moderationErrorMessage(response.error));
+      return;
+    }
+    await reload();
+  };
+
+  const applyFollow = async () => {
+    if (state.kind !== 'ready' || state.profile.viewerFollows === null) {
+      return;
+    }
+    setBusy(true);
+    setFollowError(null);
+    const response = await sendSetFollow(
+      state.profile.id,
+      !state.profile.viewerFollows,
+    );
+    setBusy(false);
+    if (!response.ok) {
+      setFollowError(followErrorMessage(response.error, response.until));
       return;
     }
     await reload();
@@ -290,6 +360,7 @@ export default function App({
       ? 'Local mock account'
       : `Joined ${formatWhen(profile.joinedAt) ?? profile.joinedAt}`;
   const showModeration = canModerateProfile(source, session, profile);
+  const showFollow = canFollowProfile(source, session, profile);
   const ownProfile = isOwnProfile(source, session, profile);
   const heading = profile.displayName ?? profile.username;
 
@@ -308,7 +379,24 @@ export default function App({
             Edit profile
           </button>
         ) : null}
+        {showFollow ? (
+          <button
+            type="button"
+            className="pl-button"
+            disabled={busy}
+            onClick={() => {
+              void applyFollow();
+            }}
+          >
+            {profile.viewerFollows ? 'Following' : 'Follow'}
+          </button>
+        ) : null}
       </div>
+      {followError ? (
+        <p className="profile-error" aria-live="polite">
+          {followError}
+        </p>
+      ) : null}
       <p className="profile-meta">@{profile.username}</p>
       <p className="profile-meta">{joined}</p>
       {profile.badges.length === 0 ? null : (

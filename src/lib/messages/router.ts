@@ -14,6 +14,7 @@ import {
   isDeleteRegionRequest,
   isEditRegionRequest,
   isClearProfileRequest,
+  isSetFollowRequest,
   isGetProfileRequest,
   isGetRegionsRequest,
   isListProfileWorksRequest,
@@ -47,6 +48,7 @@ const EXTENSION_PAGE_MESSAGE_TYPES = new Set([
   'updateProfile',
   'listProfileWorks',
   'clearProfile',
+  'setFollow',
   'listReports',
   'resolveReport',
   'listModerationLog',
@@ -188,6 +190,10 @@ export async function handleMessage(
 
   if (isClearProfileRequest(message)) {
     return provider.clearProfile(message.userId);
+  }
+
+  if (isSetFollowRequest(message)) {
+    return provider.setFollow(message.userId, message.follow);
   }
 
   if (isCreateReportRequest(message)) {

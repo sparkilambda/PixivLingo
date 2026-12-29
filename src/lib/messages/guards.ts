@@ -30,6 +30,7 @@ import type {
   EditRegionRequest,
   CreateReportRequest,
   ClearProfileRequest,
+  SetFollowRequest,
   GetProfileRequest,
   GetRegionsRequest,
   ListProfileWorksRequest,
@@ -347,6 +348,19 @@ export function isClearProfileRequest(
     return false;
   }
   return message.type === 'clearProfile' && typeof message.userId === 'string';
+}
+
+export function isSetFollowRequest(
+  message: unknown,
+): message is SetFollowRequest {
+  if (!isRecord(message)) {
+    return false;
+  }
+  return (
+    message.type === 'setFollow' &&
+    typeof message.userId === 'string' &&
+    typeof message.follow === 'boolean'
+  );
 }
 
 function isReportDraft(value: unknown): value is ReportDraft {

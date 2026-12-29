@@ -269,6 +269,25 @@ export type ProfileUpdateErrorCode =
 
 export type ProfileErrorCode = (typeof PROFILE_ERROR_CODES)[number];
 
+export const FOLLOW_ERROR_CODES = [
+  'unauthorized',
+  'forbidden',
+  'private',
+  'invalid',
+  'too_many_follows',
+  'restricted',
+  'not_found',
+  'unsupported',
+  'unavailable',
+] as const;
+
+export type FollowErrorCode = (typeof FOLLOW_ERROR_CODES)[number];
+
+export type FollowResult = {
+  following: number;
+  followers: number;
+};
+
 export const REPORT_REASONS = ['wrong', 'offensive', 'spam', 'other'] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 

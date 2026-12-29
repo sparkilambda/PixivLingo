@@ -573,6 +573,10 @@ describe('MockProvider', () => {
       ok: false,
       error: 'unsupported',
     });
+    await expect(mock.setFollow('user-1', true)).resolves.toEqual({
+      ok: false,
+      error: 'unsupported',
+    });
   });
 
   it('sets a mock display name and shows it on later reads', async () => {

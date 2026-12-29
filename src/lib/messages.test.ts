@@ -12,6 +12,7 @@ import {
   isExtensionPageSender,
   isEditRegionRequest,
   isClearProfileRequest,
+  isSetFollowRequest,
   isGetProfileRequest,
   isGetRegionsRequest,
   isListProfileWorksRequest,
@@ -231,6 +232,20 @@ describe('profile messages', () => {
     expect(
       isClearProfileRequest({ type: 'clearProfile', userId: 'user-1' }),
     ).toBe(true);
+    expect(
+      isSetFollowRequest({
+        type: 'setFollow',
+        userId: 'user-1',
+        follow: true,
+      }),
+    ).toBe(true);
+    expect(
+      isSetFollowRequest({
+        type: 'setFollow',
+        userId: 'user-1',
+        follow: 'yes',
+      }),
+    ).toBe(false);
     expect(isOpenProfileRequest({ type: 'openProfile', userId: '' })).toBe(
       false,
     );
@@ -243,6 +258,7 @@ describe('profile messages', () => {
     expect(isExtensionPageOnlyMessage({ type: 'updateProfile' })).toBe(true);
     expect(isExtensionPageOnlyMessage({ type: 'listProfileWorks' })).toBe(true);
     expect(isExtensionPageOnlyMessage({ type: 'clearProfile' })).toBe(true);
+    expect(isExtensionPageOnlyMessage({ type: 'setFollow' })).toBe(true);
     expect(isExtensionPageOnlyMessage({ type: 'authGetSession' })).toBe(true);
     expect(isExtensionPageOnlyMessage({ type: 'openProfile' })).toBe(false);
     expect(isExtensionPageOnlyMessage({ type: 'getRegions' })).toBe(false);
@@ -539,6 +555,7 @@ describe('handleMessage', () => {
       listProfileWorks: () =>
         Promise.resolve({ ok: false, error: 'unavailable' }),
       clearProfile: () => Promise.resolve({ ok: false, error: 'unavailable' }),
+      setFollow: () => Promise.resolve({ ok: false, error: 'unavailable' }),
       setDisplayName: () =>
         Promise.resolve({ ok: false, error: 'unavailable' }),
       createReport: () => Promise.resolve({ ok: false, error: 'unavailable' }),

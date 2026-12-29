@@ -75,6 +75,7 @@ import type {
   ProfileUpdateResponse,
   ProfileWorksResponse,
   ClearProfileResponse,
+  FollowResponse,
   RateResponse,
   ReadResult,
   ReportPageResponse,
@@ -911,6 +912,12 @@ export class MockProvider implements TranslationProvider {
 
   clearProfile(userId: string): Promise<ClearProfileResponse> {
     void userId;
+    return Promise.resolve({ ok: false, error: 'unsupported' });
+  }
+
+  setFollow(userId: string, follow: boolean): Promise<FollowResponse> {
+    void userId;
+    void follow;
     return Promise.resolve({ ok: false, error: 'unsupported' });
   }
 

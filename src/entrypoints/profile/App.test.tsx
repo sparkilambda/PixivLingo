@@ -132,6 +132,7 @@ describe('Profile App', () => {
     expect(screen.queryByLabelText('Display name')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Edit profile' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ban' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Follow' })).toBeNull();
   });
 
   it('lets a signed-out visitor open a public profile', async () => {
@@ -167,6 +168,7 @@ describe('Profile App', () => {
     expect(screen.queryByText('https://x.com/reader')).toBeNull();
     expect(screen.queryByLabelText('Display name')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Edit profile' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Follow' })).toBeNull();
   });
 
   it('shows profile link names in one row', async () => {
@@ -316,6 +318,101 @@ describe('Profile App', () => {
         kind: 'ban',
       });
     });
+  });
+
+  it('lets a signed-in user follow and unfollow another profile', async () => {
+    let following = false;
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the profile page awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message: unknown) => {
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(session('user-2', 'other', 'user'));
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
+      }
+      if (isMessage(message, 'setFollow')) {
+        following =
+          typeof message === 'object' &&
+          message !== null &&
+          'follow' in message &&
+          message.follow === true;
+        return Promise.resolve({
+          ok: true,
+          value: { following: following ? 1 : 0, followers: following ? 1 : 0 },
+        });
+      }
+      return Promise.resolve({
+        ok: true,
+        value: {
+          ...ownProfile,
+          visibility: 'public',
+          viewerFollows: following,
+          counts: {
+            ...ownProfile.counts,
+            followers: following ? 4 : 3,
+          },
+        },
+      });
+    });
+
+    render(<App source="remote" />);
+
+    expect(await screen.findByRole('button', { name: 'Follow' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Follow' }));
+    await vi.waitFor(() => {
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: 'setFollow',
+        userId: 'user-1',
+        follow: true,
+      });
+    });
+    expect(
+      await screen.findByRole('button', { name: 'Following' }),
+    ).toBeTruthy();
+    expect(screen.getByText('4 followers')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Following' }));
+    await vi.waitFor(() => {
+      expect(sendMessage).toHaveBeenCalledWith({
+        type: 'setFollow',
+        userId: 'user-1',
+        follow: false,
+      });
+    });
+    expect(await screen.findByRole('button', { name: 'Follow' })).toBeTruthy();
+  });
+
+  it('shows a follow error when the Worker refuses', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the profile page awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message: unknown) => {
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(session('user-2', 'other', 'user'));
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
+      }
+      if (isMessage(message, 'setFollow')) {
+        return Promise.resolve({ ok: false, error: 'too_many_follows' });
+      }
+      return Promise.resolve({
+        ok: true,
+        value: {
+          ...ownProfile,
+          visibility: 'public',
+          viewerFollows: false,
+        },
+      });
+    });
+
+    render(<App source="remote" />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Follow' }));
+    expect(
+      await screen.findByText('You can follow at most 1,000 people.'),
+    ).toBeTruthy();
   });
 
   it('shows Lift when the profile is already restricted', async () => {

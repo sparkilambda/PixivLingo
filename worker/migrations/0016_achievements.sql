@@ -13,7 +13,9 @@ FROM (
   SELECT id, author_id, created_at,
     ROW_NUMBER() OVER (PARTITION BY author_id ORDER BY created_at ASC, id ASC) AS n
   FROM regions
-  WHERE deleted_at IS NULL AND author_id IS NOT NULL
+  WHERE deleted_at IS NULL
+    AND author_id IS NOT NULL
+    AND author_id IN (SELECT id FROM users)
 )
 WHERE n = 1;
 
@@ -23,7 +25,9 @@ FROM (
   SELECT id, author_id, created_at,
     ROW_NUMBER() OVER (PARTITION BY author_id ORDER BY created_at ASC, id ASC) AS n
   FROM regions
-  WHERE deleted_at IS NULL AND author_id IS NOT NULL
+  WHERE deleted_at IS NULL
+    AND author_id IS NOT NULL
+    AND author_id IN (SELECT id FROM users)
 )
 WHERE n = 10;
 
@@ -33,7 +37,9 @@ FROM (
   SELECT id, author_id, created_at,
     ROW_NUMBER() OVER (PARTITION BY author_id ORDER BY created_at ASC, id ASC) AS n
   FROM regions
-  WHERE deleted_at IS NULL AND author_id IS NOT NULL
+  WHERE deleted_at IS NULL
+    AND author_id IS NOT NULL
+    AND author_id IN (SELECT id FROM users)
 )
 WHERE n = 50;
 
@@ -43,7 +49,9 @@ FROM (
   SELECT id, author_id, created_at,
     ROW_NUMBER() OVER (PARTITION BY author_id ORDER BY created_at ASC, id ASC) AS n
   FROM regions
-  WHERE deleted_at IS NULL AND author_id IS NOT NULL
+  WHERE deleted_at IS NULL
+    AND author_id IS NOT NULL
+    AND author_id IN (SELECT id FROM users)
 )
 WHERE n = 100;
 
@@ -53,7 +61,9 @@ FROM (
   SELECT id, author_id, created_at,
     ROW_NUMBER() OVER (PARTITION BY author_id ORDER BY created_at ASC, id ASC) AS n
   FROM regions
-  WHERE deleted_at IS NULL AND author_id IS NOT NULL
+  WHERE deleted_at IS NULL
+    AND author_id IS NOT NULL
+    AND author_id IN (SELECT id FROM users)
 )
 WHERE n = 500;
 
@@ -64,7 +74,9 @@ FROM (
     ROW_NUMBER() OVER (PARTITION BY c.author_id ORDER BY c.created_at ASC, c.id ASC) AS n
   FROM candidates c
   JOIN regions r ON r.id = c.region_id
-  WHERE c.deleted_at IS NULL AND r.deleted_at IS NULL
+  WHERE c.deleted_at IS NULL
+    AND r.deleted_at IS NULL
+    AND c.author_id IN (SELECT id FROM users)
 )
 WHERE n = 1;
 
@@ -75,7 +87,9 @@ FROM (
     ROW_NUMBER() OVER (PARTITION BY c.author_id ORDER BY c.created_at ASC, c.id ASC) AS n
   FROM candidates c
   JOIN regions r ON r.id = c.region_id
-  WHERE c.deleted_at IS NULL AND r.deleted_at IS NULL
+  WHERE c.deleted_at IS NULL
+    AND r.deleted_at IS NULL
+    AND c.author_id IN (SELECT id FROM users)
 )
 WHERE n = 10;
 
@@ -86,7 +100,9 @@ FROM (
     ROW_NUMBER() OVER (PARTITION BY c.author_id ORDER BY c.created_at ASC, c.id ASC) AS n
   FROM candidates c
   JOIN regions r ON r.id = c.region_id
-  WHERE c.deleted_at IS NULL AND r.deleted_at IS NULL
+  WHERE c.deleted_at IS NULL
+    AND r.deleted_at IS NULL
+    AND c.author_id IN (SELECT id FROM users)
 )
 WHERE n = 50;
 
@@ -97,7 +113,9 @@ FROM (
     ROW_NUMBER() OVER (PARTITION BY c.author_id ORDER BY c.created_at ASC, c.id ASC) AS n
   FROM candidates c
   JOIN regions r ON r.id = c.region_id
-  WHERE c.deleted_at IS NULL AND r.deleted_at IS NULL
+  WHERE c.deleted_at IS NULL
+    AND r.deleted_at IS NULL
+    AND c.author_id IN (SELECT id FROM users)
 )
 WHERE n = 100;
 
@@ -108,7 +126,9 @@ FROM (
     ROW_NUMBER() OVER (PARTITION BY c.author_id ORDER BY c.created_at ASC, c.id ASC) AS n
   FROM candidates c
   JOIN regions r ON r.id = c.region_id
-  WHERE c.deleted_at IS NULL AND r.deleted_at IS NULL
+  WHERE c.deleted_at IS NULL
+    AND r.deleted_at IS NULL
+    AND c.author_id IN (SELECT id FROM users)
 )
 WHERE n = 500;
 
@@ -119,6 +139,8 @@ FROM (
     ROW_NUMBER() OVER (PARTITION BY c.author_id ORDER BY c.created_at ASC, c.id ASC) AS n
   FROM candidates c
   JOIN regions r ON r.id = c.region_id
-  WHERE c.deleted_at IS NULL AND r.deleted_at IS NULL
+  WHERE c.deleted_at IS NULL
+    AND r.deleted_at IS NULL
+    AND c.author_id IN (SELECT id FROM users)
 )
 WHERE n = 1000;

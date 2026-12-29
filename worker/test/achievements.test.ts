@@ -189,7 +189,9 @@ describe('achievement unlocks', () => {
          SELECT id, author_id, created_at,
            ROW_NUMBER() OVER (PARTITION BY author_id ORDER BY created_at ASC, id ASC) AS n
          FROM regions
-         WHERE deleted_at IS NULL AND author_id IS NOT NULL
+         WHERE deleted_at IS NULL
+           AND author_id IS NOT NULL
+           AND author_id IN (SELECT id FROM users)
        )
        WHERE n = 1`,
     ).run();
@@ -200,7 +202,9 @@ describe('achievement unlocks', () => {
          SELECT id, author_id, created_at,
            ROW_NUMBER() OVER (PARTITION BY author_id ORDER BY created_at ASC, id ASC) AS n
          FROM regions
-         WHERE deleted_at IS NULL AND author_id IS NOT NULL
+         WHERE deleted_at IS NULL
+           AND author_id IS NOT NULL
+           AND author_id IN (SELECT id FROM users)
        )
        WHERE n = 10`,
     ).run();
@@ -230,5 +234,40 @@ describe('achievement unlocks', () => {
         source_id: 'hist-r-9',
       },
     ]);
+  });
+
+  it('skips backfill rows whose author is not a user', async () => {
+    await workerEnv.DB.batch([
+      workerEnv.DB.prepare(
+        `INSERT INTO regions
+          (id, illust_id, page_index, x, y, width, height, original, created_at, author_id)
+         VALUES ('seed-r', '333', 0, 0.1, 0.1, 0.2, 0.1, '文', '2026-12-20T00:00:00.000Z', NULL)`,
+      ),
+      workerEnv.DB.prepare(
+        `INSERT INTO candidates
+          (id, region_id, language, text, author_id, created_at)
+         VALUES ('seed-c', 'seed-r', 'en', 'Hello', 'author-a', '2026-12-20T00:00:00.000Z')`,
+      ),
+    ]);
+
+    await workerEnv.DB.prepare(
+      `INSERT INTO achievement_unlocks (user_id, achievement, level, unlocked_at, source_id)
+       SELECT author_id, 'translations', 1, created_at, id
+       FROM (
+         SELECT c.id AS id, c.author_id AS author_id, c.created_at AS created_at,
+           ROW_NUMBER() OVER (PARTITION BY c.author_id ORDER BY c.created_at ASC, c.id ASC) AS n
+         FROM candidates c
+         JOIN regions r ON r.id = c.region_id
+         WHERE c.deleted_at IS NULL
+           AND r.deleted_at IS NULL
+           AND c.author_id IN (SELECT id FROM users)
+       )
+       WHERE n = 1`,
+    ).run();
+
+    const rows = await workerEnv.DB.prepare(
+      `SELECT user_id FROM achievement_unlocks`,
+    ).all<{ user_id: string }>();
+    expect(rows.results).toEqual([]);
   });
 });

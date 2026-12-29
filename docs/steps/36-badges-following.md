@@ -17,7 +17,7 @@
 - Node 24 and pnpm 12. From the repo root: `pnpm install`.
 - Current Chrome or Chromium, and Firefox.
 - Copy `.env.example` to `.env`. Set `WXT_USE_MOCK=false` and `WXT_API_BASE_URL=http://localhost:8787`.
-- Local D1: `pnpm api:migrate:local` and `pnpm api:seed:local`. This step adds migrations `0015` and `0016`. Then `pnpm api:dev`. Rebuild after changing `.env`.
+- Local D1: `pnpm api:migrate:local` and `pnpm api:seed:local`. This step adds migrations `0015` and `0016`. The achievements backfill skips fixture authors that are not rows in `users`. Then `pnpm api:dev`. Rebuild after changing `.env`.
 - Production builds: `pnpm build` (`.output/chrome-mv3`) and `pnpm build:firefox` (`.output/firefox-mv2`).
 - Mock review: `pnpm build:mock` (`.output/chrome-mv3-mock`) or `pnpm dev:mock`. The mock cannot follow.
 - Remote checks need two signed-in accounts. Make one of them a moderator if you want to check the moderator tag and the moderator Browse filter. A Pixiv account is not required.

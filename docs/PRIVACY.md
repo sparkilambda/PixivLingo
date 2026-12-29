@@ -66,6 +66,7 @@ Cloudflare D1 stores:
 - Request-write timestamps, used for the hourly limit.
 - Post metadata: the artwork id, title, artist name, artist id, and R-18 status saved from the artwork page.
 - Follow relationships: the follower, the followee, and the time of the follow.
+- Achievement unlocks: the user, the achievement, the level, the unlock time, and the source contribution id.
 
 The Worker does not store Pixiv images. Cloudflare may keep ordinary request logs for the Worker, including IP address and time, as part of running the service.
 
@@ -81,7 +82,7 @@ The Worker does not store Pixiv images. Cloudflare may keep ordinary request log
 
 - Regions, translations, vote counts, translation-request counts, Browse lists, saved post metadata, and public display names (or the username when no display name is set) are returned to anyone using the extension.
 - A private profile is visible only to that user and to moderators. A public profile is visible to anyone using the extension, including signed-out visitors. If the owner hides activity, a public viewer does not see recent activity or translated works. The profile response does not include the email address.
-- Follower and following counts, and derived badges, are visible whenever the profile is visible, including a public profile with activity hidden. The Worker does not publish a follower or following list.
+- Follower and following counts, profile tags, and achievements are visible whenever the profile is visible, including a public profile with activity hidden. Achievement history shows unlock dates to every viewer who can see the profile. Artwork links in that history are shown only to the owner, a moderator, or a public viewer when activity is shown. The Worker does not publish a follower or following list.
 - A signed-in user can follow only a profile they can see. The Browse "From people I follow" filter includes translations by followed users whose profile is public with activity shown. Moderators see translations from everyone they follow.
 - Moderators can see every profile in full, including deleted contributions and restriction history. They can see restriction state, remove regions or translations, clear a user's bio and links, and review reports and the moderation log.
 

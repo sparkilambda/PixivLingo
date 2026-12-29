@@ -788,12 +788,15 @@ export class MockProvider implements TranslationProvider {
         counts: {
           regions: stored.regions.length,
           translations: stored.candidates.length,
+          followers: 0,
+          following: 0,
         },
         badges: deriveBadges({
           role: 'user',
           regions: stored.regions.length,
           translations: stored.candidates.length,
         }),
+        viewerFollows: null,
         restriction: null,
         activity: activity.reverse().slice(0, PROFILE_ACTIVITY_LIMIT),
         bio: settings.bio,

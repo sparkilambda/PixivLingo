@@ -11,8 +11,14 @@ const ownProfile: UserProfile = {
   displayName: null,
   role: 'user',
   joinedAt: '2026-01-01T00:00:00.000Z',
-  counts: { regions: 1, translations: 2 },
+  counts: {
+    regions: 1,
+    translations: 2,
+    followers: 3,
+    following: 4,
+  },
   badges: ['first_region', 'first_translation'],
+  viewerFollows: null,
   restriction: null,
   bio: null,
   links: [],
@@ -94,8 +100,14 @@ describe('Profile App', () => {
           displayName: null,
           role: 'user',
           joinedAt: null,
-          counts: { regions: 1, translations: 0 },
+          counts: {
+            regions: 1,
+            translations: 0,
+            followers: 0,
+            following: 0,
+          },
           badges: ['first_region'],
+          viewerFollows: null,
           restriction: null,
           bio: null,
           links: [],
@@ -113,6 +125,8 @@ describe('Profile App', () => {
     expect(screen.getByText('@you')).toBeTruthy();
     expect(screen.getByText('Local mock account')).toBeTruthy();
     expect(screen.getByText('1 region')).toBeTruthy();
+    expect(screen.getByText('0 followers')).toBeTruthy();
+    expect(screen.getByText('0 following')).toBeTruthy();
     expect(screen.getByText('First region')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Edit profile' })).toBeTruthy();
     expect(screen.queryByLabelText('Display name')).toBeNull();

@@ -130,7 +130,11 @@ export function parseUserProfile(value: unknown): UserProfile | null {
     (value.joinedAt !== null && typeof value.joinedAt !== 'string') ||
     typeof value.counts.regions !== 'number' ||
     typeof value.counts.translations !== 'number' ||
+    typeof value.counts.followers !== 'number' ||
+    typeof value.counts.following !== 'number' ||
     !Array.isArray(value.badges) ||
+    (value.viewerFollows !== null &&
+      typeof value.viewerFollows !== 'boolean') ||
     !Array.isArray(value.activity) ||
     (value.bio !== null && typeof value.bio !== 'string') ||
     !Array.isArray(value.links) ||
@@ -196,8 +200,11 @@ export function parseUserProfile(value: unknown): UserProfile | null {
     counts: {
       regions: value.counts.regions,
       translations: value.counts.translations,
+      followers: value.counts.followers,
+      following: value.counts.following,
     },
     badges,
+    viewerFollows: value.viewerFollows,
     restriction,
     activity,
     bio: value.bio,

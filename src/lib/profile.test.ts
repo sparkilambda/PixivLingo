@@ -7,8 +7,9 @@ const profile = {
   displayName: null,
   role: 'user',
   joinedAt: '2026-01-01T00:00:00.000Z',
-  counts: { regions: 1, translations: 1 },
+  counts: { regions: 1, translations: 1, followers: 0, following: 0 },
   badges: ['first_region', 'first_translation'],
+  viewerFollows: null,
   restriction: null,
   bio: null,
   links: [],
@@ -36,6 +37,13 @@ describe('parseUserProfile', () => {
   it('rejects a malformed profile', () => {
     expect(parseUserProfile(null)).toBeNull();
     expect(parseUserProfile({ ...profile, counts: { regions: 1 } })).toBeNull();
+    expect(
+      parseUserProfile({
+        ...profile,
+        counts: { regions: 1, translations: 1 },
+      }),
+    ).toBeNull();
+    expect(parseUserProfile({ ...profile, viewerFollows: 'yes' })).toBeNull();
     expect(
       parseUserProfile({
         ...profile,

@@ -359,6 +359,11 @@ export default function App({
           {profile.counts.translations}{' '}
           {profile.counts.translations === 1 ? 'translation' : 'translations'}
         </p>
+        <p>
+          {profile.counts.followers}{' '}
+          {profile.counts.followers === 1 ? 'follower' : 'followers'}
+        </p>
+        <p>{profile.counts.following} following</p>
       </div>
       {profile.restriction ? (
         <p className="profile-restriction">

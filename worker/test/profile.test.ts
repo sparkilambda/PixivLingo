@@ -128,8 +128,9 @@ describe('profile API', () => {
       displayName: null,
       role: 'user',
       joinedAt: '2026-01-01T00:00:00.000Z',
-      counts: { regions: 2, translations: 2 },
+      counts: { regions: 2, translations: 2, followers: 0, following: 0 },
       badges: ['first_region', 'first_translation'],
+      viewerFollows: null,
       restriction: null,
       bio: null,
       links: [],
@@ -182,8 +183,14 @@ describe('profile API', () => {
 
     expect(response.status).toBe(200);
     expect(body.username).toBe('user_author');
-    expect(body.counts).toEqual({ regions: 2, translations: 2 });
+    expect(body.counts).toEqual({
+      regions: 2,
+      translations: 2,
+      followers: 0,
+      following: 0,
+    });
     expect(body.badges).toEqual(['first_region', 'first_translation']);
+    expect(body.viewerFollows).toBe(false);
   });
 
   it('returns a private profile error to another signed-in user', async () => {
@@ -241,7 +248,12 @@ describe('profile API', () => {
     );
     expect(visitor.activity).toEqual([]);
     expect(visitor.activityHidden).toBe(true);
-    expect(visitor.counts).toEqual({ regions: 2, translations: 2 });
+    expect(visitor.counts).toEqual({
+      regions: 2,
+      translations: 2,
+      followers: 0,
+      following: 0,
+    });
     expect(visitor.badges).toEqual(['first_region', 'first_translation']);
 
     const owner = readRecord(
@@ -256,7 +268,12 @@ describe('profile API', () => {
     const body = readRecord(await readJson(response));
     const activity = readRecordList(body.activity);
 
-    expect(body.counts).toEqual({ regions: 2, translations: 2 });
+    expect(body.counts).toEqual({
+      regions: 2,
+      translations: 2,
+      followers: 0,
+      following: 0,
+    });
     expect(body.badges).toEqual(['first_region', 'first_translation']);
     expect(activity.map((item) => item.id)).toEqual([
       '333-c-later',
@@ -305,6 +322,8 @@ describe('profile API', () => {
     expect(body.counts).toEqual({
       regions: 2 + PROFILE_ACTIVITY_LIMIT + 3,
       translations: 2,
+      followers: 0,
+      following: 0,
     });
   });
 
@@ -325,6 +344,55 @@ describe('profile API', () => {
       await readJson(await getProfile('user-mod', null)),
     );
     expect(moderator.badges).toEqual(['moderator']);
+  });
+
+  it('shows follow counts on a public profile and reports viewerFollows', async () => {
+    await workerEnv.DB.batch([
+      workerEnv.DB.prepare(
+        `UPDATE users SET profile_visibility = 'public' WHERE id = 'user-author'`,
+      ),
+      workerEnv.DB.prepare(
+        `INSERT INTO follows (follower_id, followee_id, created_at)
+         VALUES
+          ('user-other', 'user-author', '2026-12-20T00:00:00.000Z'),
+          ('user-author', 'user-other', '2026-12-21T00:00:00.000Z')`,
+      ),
+    ]);
+
+    const signedOut = readRecord(
+      await readJson(await getProfile('user-author', null)),
+    );
+    expect(signedOut.counts).toEqual({
+      regions: 2,
+      translations: 2,
+      followers: 1,
+      following: 1,
+    });
+    expect(signedOut.viewerFollows).toBeNull();
+
+    const owner = readRecord(
+      await readJson(await getProfile('user-author', AUTHOR_TOKEN)),
+    );
+    expect(owner.viewerFollows).toBeNull();
+
+    const other = readRecord(
+      await readJson(await getProfile('user-author', OTHER_TOKEN)),
+    );
+    expect(other.viewerFollows).toBe(true);
+
+    await workerEnv.DB.prepare(
+      `UPDATE users SET hide_activity = 1 WHERE id = 'user-author'`,
+    ).run();
+    const hidden = readRecord(
+      await readJson(await getProfile('user-author', OTHER_TOKEN)),
+    );
+    expect(hidden.counts).toEqual({
+      regions: 2,
+      translations: 2,
+      followers: 1,
+      following: 1,
+    });
+    expect(hidden.activityHidden).toBe(true);
   });
 });
 

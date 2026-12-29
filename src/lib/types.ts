@@ -196,8 +196,14 @@ export type UserProfile = {
   displayName: string | null;
   role: Role;
   joinedAt: string | null;
-  counts: { regions: number; translations: number };
+  counts: {
+    regions: number;
+    translations: number;
+    followers: number;
+    following: number;
+  };
   badges: BadgeId[];
+  viewerFollows: boolean | null;
   restriction: { until: string } | null;
   activity: ProfileActivity[];
   bio: string | null;

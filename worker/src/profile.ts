@@ -18,6 +18,7 @@ import type { ResolvedSession, SessionUser } from './auth';
 import { languagesByIllust } from './browse';
 import type { Env } from './env';
 import { error, json, nowIso, readJsonBody } from './http';
+import { followCounts, isFollowing } from './follows';
 import {
   auditStatement,
   restrictedResponse,
@@ -133,8 +134,13 @@ async function loadLinks(
 async function loadCounts(
   env: Env,
   userId: string,
-): Promise<{ regions: number; translations: number }> {
-  const [regionCount, translationCount] = await Promise.all([
+): Promise<{
+  regions: number;
+  translations: number;
+  followers: number;
+  following: number;
+}> {
+  const [regionCount, translationCount, follows] = await Promise.all([
     env.DB.prepare(
       `SELECT COUNT(*) AS count FROM regions
        WHERE author_id = ? AND deleted_at IS NULL`,
@@ -149,10 +155,13 @@ async function loadCounts(
     )
       .bind(userId)
       .first<CountRow>(),
+    followCounts(env, userId),
   ]);
   return {
     regions: regionCount?.count ?? 0,
     translations: translationCount?.count ?? 0,
+    followers: follows.followers,
+    following: follows.following,
   };
 }
 
@@ -208,10 +217,13 @@ export async function buildProfileResponse(
   const hideActivity = user.hide_activity === 1;
   const activityHidden = level === 'public' && hideActivity;
   const privileged = level === 'owner' || level === 'moderator';
-  const [counts, links, activity] = await Promise.all([
+  const [counts, links, activity, viewerFollows] = await Promise.all([
     loadCounts(env, user.id),
     loadLinks(env, user.id),
     activityHidden ? Promise.resolve([]) : loadActivity(env, user.id),
+    !caller || caller.id === user.id
+      ? Promise.resolve(null)
+      : isFollowing(env, caller.id, user.id),
   ]);
 
   const until = restrictionUntil(user);
@@ -227,6 +239,7 @@ export async function buildProfileResponse(
       regions: counts.regions,
       translations: counts.translations,
     }),
+    viewerFollows,
     restriction: privileged && until ? { until } : null,
     activity,
     bio: user.bio,

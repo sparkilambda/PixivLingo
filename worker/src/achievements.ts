@@ -1,7 +1,10 @@
 import {
+  ACHIEVEMENTS,
   achievementById,
+  isAchievementId,
   type AchievementId,
 } from '../../src/lib/achievements';
+import type { UserAchievement } from '../../src/lib/types';
 import type { Env } from './env';
 
 export type AchievementUnlock = {
@@ -75,4 +78,64 @@ export async function loadUnlocks(
     });
   }
   return unlocks;
+}
+
+export async function loadProfileAchievements(
+  env: Env,
+  userId: string,
+  showIllust: boolean,
+): Promise<UserAchievement[]> {
+  const rows = await env.DB.prepare(
+    `SELECT
+       u.achievement AS achievement,
+       u.level AS level,
+       u.unlocked_at AS unlocked_at,
+       CASE
+         WHEN u.achievement = 'regions' THEN r.illust_id
+         ELSE rr.illust_id
+       END AS illust_id
+     FROM achievement_unlocks u
+     LEFT JOIN regions r
+       ON u.achievement = 'regions' AND r.id = u.source_id
+     LEFT JOIN candidates c
+       ON u.achievement = 'translations' AND c.id = u.source_id
+     LEFT JOIN regions rr ON rr.id = c.region_id
+     WHERE u.user_id = ?
+     ORDER BY u.achievement, u.level`,
+  )
+    .bind(userId)
+    .all<{
+      achievement: string;
+      level: number;
+      unlocked_at: string;
+      illust_id: string | null;
+    }>();
+
+  const grouped = new Map<AchievementId, UserAchievement>();
+  for (const row of rows.results) {
+    if (!isAchievementId(row.achievement)) {
+      continue;
+    }
+    const current = grouped.get(row.achievement) ?? {
+      id: row.achievement,
+      level: 0,
+      history: [],
+    };
+    current.history.push({
+      level: row.level,
+      unlockedAt: row.unlocked_at,
+      illustId: showIllust ? row.illust_id : null,
+    });
+    current.level = Math.max(current.level, row.level);
+    grouped.set(row.achievement, current);
+  }
+
+  const achievements: UserAchievement[] = [];
+  for (const definition of ACHIEVEMENTS) {
+    const entry = grouped.get(definition.id);
+    if (entry && entry.level > 0) {
+      achievements.push(entry);
+    }
+  }
+  return achievements;
 }

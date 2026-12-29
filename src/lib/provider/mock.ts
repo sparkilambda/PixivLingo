@@ -8,7 +8,7 @@ import type {
 import { isLanguageCode, type LanguageCode } from '../languages';
 import { parsePostMeta, type PostMeta } from '../posts';
 import { rankCandidates, wilsonLowerBound } from '../ranking';
-import { deriveBadges } from '../badges';
+import { ACHIEVEMENTS, levelsReached } from '../achievements';
 import { deriveTags } from '../tags';
 import { parseDisplayNameInput } from '../display-name';
 import { parseBio } from '../bio';
@@ -48,6 +48,7 @@ import type {
   BrowseUntranslatedPage,
   ProfileActivity,
   ProfileUpdate,
+  UserAchievement,
   RegionChanges,
   ReportAction,
   ReportDraft,
@@ -307,6 +308,37 @@ export function createStorageProfileStore(): ProfileStore {
 
 const FIXTURE_AT = '2026-12-20T00:00:00.000Z';
 const LOCAL_AT = '2026-12-26T00:00:00.000Z';
+
+function mockAchievements(
+  stored: MockSubmissions,
+  regionById: Map<string, TextRegion>,
+): UserAchievement[] {
+  const achievements: UserAchievement[] = [];
+  for (const definition of ACHIEVEMENTS) {
+    const count =
+      definition.id === 'regions'
+        ? stored.regions.length
+        : stored.candidates.length;
+    const reached = levelsReached(definition, count);
+    if (reached.length === 0) {
+      continue;
+    }
+    achievements.push({
+      id: definition.id,
+      level: reached[reached.length - 1] ?? 0,
+      history: reached.map((level) => {
+        const threshold = definition.levels[level - 1] ?? 1;
+        const illustId =
+          definition.id === 'regions'
+            ? (stored.regions[threshold - 1]?.illustId ?? null)
+            : (regionById.get(stored.candidates[threshold - 1]?.regionId ?? '')
+                ?.illustId ?? null);
+        return { level, unlockedAt: LOCAL_AT, illustId };
+      }),
+    });
+  }
+  return achievements;
+}
 
 function pageAfterCursor<T>(
   items: T[],
@@ -793,10 +825,7 @@ export class MockProvider implements TranslationProvider {
           followers: 0,
           following: 0,
         },
-        badges: deriveBadges({
-          regions: stored.regions.length,
-          translations: stored.candidates.length,
-        }),
+        achievements: mockAchievements(stored, regionById),
         tags: deriveTags('user'),
         viewerFollows: null,
         restriction: null,

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { moderationErrorMessage } from '../../content/messages';
-import { badgeLabel } from '../../lib/badges';
 import { tagLabel } from '../../lib/tags';
 import { PROVIDER_SOURCE, type ProviderSource } from '../../lib/build-flags';
 import { languageLabel } from '../../lib/languages';
@@ -21,6 +20,7 @@ import type {
   UserProfile,
 } from '../../lib/types';
 import { PostCard } from '../browse/PostCard';
+import { AchievementBadge } from './AchievementBadge';
 import { ModeratorSections } from './ModeratorSections';
 import { ProfileEditForm } from './ProfileEditForm';
 
@@ -409,11 +409,11 @@ export default function App({
         </ul>
       )}
       <p className="profile-meta">{joined}</p>
-      {profile.badges.length === 0 ? null : (
-        <ul className="profile-badges">
-          {profile.badges.map((badge) => (
-            <li key={badge} className="pl-chip">
-              {badgeLabel(badge)}
+      {profile.achievements.length === 0 ? null : (
+        <ul className="profile-achievements">
+          {profile.achievements.map((achievement) => (
+            <li key={achievement.id}>
+              <AchievementBadge achievement={achievement} />
             </li>
           ))}
         </ul>

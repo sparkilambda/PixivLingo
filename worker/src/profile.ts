@@ -1,4 +1,3 @@
-import { deriveBadges } from '../../src/lib/badges';
 import { deriveTags } from '../../src/lib/tags';
 import { parseBio } from '../../src/lib/bio';
 import { isRecord, oneOf, parseRole } from '../../src/lib/guards';
@@ -19,6 +18,7 @@ import type { ResolvedSession, SessionUser } from './auth';
 import { languagesByIllust } from './browse';
 import type { Env } from './env';
 import { error, json, nowIso, readJsonBody } from './http';
+import { loadProfileAchievements } from './achievements';
 import { followCounts, isFollowing } from './follows';
 import {
   auditStatement,
@@ -218,14 +218,16 @@ export async function buildProfileResponse(
   const hideActivity = user.hide_activity === 1;
   const activityHidden = level === 'public' && hideActivity;
   const privileged = level === 'owner' || level === 'moderator';
-  const [counts, links, activity, viewerFollows] = await Promise.all([
-    loadCounts(env, user.id),
-    loadLinks(env, user.id),
-    activityHidden ? Promise.resolve([]) : loadActivity(env, user.id),
-    !caller || caller.id === user.id
-      ? Promise.resolve(null)
-      : isFollowing(env, caller.id, user.id),
-  ]);
+  const [counts, links, activity, viewerFollows, achievements] =
+    await Promise.all([
+      loadCounts(env, user.id),
+      loadLinks(env, user.id),
+      activityHidden ? Promise.resolve([]) : loadActivity(env, user.id),
+      !caller || caller.id === user.id
+        ? Promise.resolve(null)
+        : isFollowing(env, caller.id, user.id),
+      loadProfileAchievements(env, user.id, !activityHidden),
+    ]);
 
   const until = restrictionUntil(user);
   const payload: Record<string, unknown> = {
@@ -235,10 +237,7 @@ export async function buildProfileResponse(
     role: parseRole(user.role),
     joinedAt: user.created_at,
     counts,
-    badges: deriveBadges({
-      regions: counts.regions,
-      translations: counts.translations,
-    }),
+    achievements,
     tags: deriveTags(parseRole(user.role)),
     viewerFollows,
     restriction: privileged && until ? { until } : null,

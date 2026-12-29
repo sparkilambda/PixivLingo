@@ -726,7 +726,7 @@ describe('handleMessage', () => {
         role: 'user',
         joinedAt: null,
         counts: { regions: 0, translations: 0, followers: 0, following: 0 },
-        badges: [],
+        achievements: [],
         tags: [],
         viewerFollows: null,
         restriction: null,

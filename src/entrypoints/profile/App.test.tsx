@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { browser } from 'wxt/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,7 +23,30 @@ const ownProfile: UserProfile = {
     followers: 3,
     following: 4,
   },
-  badges: ['first_region', 'first_translation'],
+  achievements: [
+    {
+      id: 'translations',
+      level: 1,
+      history: [
+        {
+          level: 1,
+          unlockedAt: '2026-12-20T00:00:00.000Z',
+          illustId: '111',
+        },
+      ],
+    },
+    {
+      id: 'regions',
+      level: 1,
+      history: [
+        {
+          level: 1,
+          unlockedAt: '2026-12-19T00:00:00.000Z',
+          illustId: '111',
+        },
+      ],
+    },
+  ],
   tags: [],
   viewerFollows: null,
   restriction: null,
@@ -107,7 +136,19 @@ describe('Profile App', () => {
             followers: 0,
             following: 0,
           },
-          badges: ['first_region'],
+          achievements: [
+            {
+              id: 'regions',
+              level: 1,
+              history: [
+                {
+                  level: 1,
+                  unlockedAt: '2026-12-26T00:00:00.000Z',
+                  illustId: '111',
+                },
+              ],
+            },
+          ],
           tags: [],
           viewerFollows: null,
           restriction: null,
@@ -129,7 +170,9 @@ describe('Profile App', () => {
     expect(screen.getByText('1 region')).toBeTruthy();
     expect(screen.getByText('0 followers')).toBeTruthy();
     expect(screen.getByText('0 following')).toBeTruthy();
-    expect(screen.getByText('First region')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Region finder, level 1' }),
+    ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Edit profile' })).toBeTruthy();
     expect(screen.queryByLabelText('Display name')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Edit profile' })).toBeNull();
@@ -271,6 +314,38 @@ describe('Profile App', () => {
     );
   });
 
+  it('opens an achievement card with title, description, and history', async () => {
+    const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
+    // The Promise overload is the one the profile page awaits.
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- mockImplementation is typed from the callback overload
+    sendMessage.mockImplementation((message: unknown) => {
+      if (isMessage(message, 'authGetSession')) {
+        return Promise.resolve(null);
+      }
+      if (isMessage(message, 'listProfileWorks')) {
+        return Promise.resolve(emptyWorks);
+      }
+      return Promise.resolve({
+        ok: true,
+        value: { ...ownProfile, visibility: 'public' },
+      });
+    });
+
+    render(<App source="remote" />);
+
+    const badge = await screen.findByRole('button', {
+      name: 'Translator, level 1',
+    });
+    fireEvent.focus(badge);
+    const card = screen.getByRole('tooltip');
+    expect(within(card).getByText(/Translator/)).toBeTruthy();
+    expect(within(card).getByText('Added translations.')).toBeTruthy();
+    expect(within(card).getByText(/Level 1 unlocked on/)).toBeTruthy();
+    expect(
+      within(card).getByRole('link', { name: 'Artwork 111' }),
+    ).toBeTruthy();
+  });
+
   it('shows the moderator tag next to the name', async () => {
     const sendMessage = vi.spyOn(browser.runtime, 'sendMessage');
     // The Promise overload is the one the profile page awaits.
@@ -296,7 +371,9 @@ describe('Profile App', () => {
     render(<App source="remote" />);
 
     expect(await screen.findByText('Moderator')).toBeTruthy();
-    expect(screen.queryByText('First region')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Translator, level 1' }),
+    ).toBeTruthy();
   });
 
   it('shows a missing profile', async () => {

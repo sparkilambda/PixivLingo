@@ -512,7 +512,30 @@ describe('MockProvider', () => {
           followers: 0,
           following: 0,
         },
-        badges: ['first_region', 'first_translation'],
+        achievements: [
+          {
+            id: 'translations',
+            level: 1,
+            history: [
+              {
+                level: 1,
+                unlockedAt: '2026-12-26T00:00:00.000Z',
+                illustId: '111',
+              },
+            ],
+          },
+          {
+            id: 'regions',
+            level: 1,
+            history: [
+              {
+                level: 1,
+                unlockedAt: '2026-12-26T00:00:00.000Z',
+                illustId: '111',
+              },
+            ],
+          },
+        ],
         tags: [],
         viewerFollows: null,
         restriction: null,

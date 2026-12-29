@@ -1,4 +1,4 @@
-import type { BadgeId } from './badges';
+import type { AchievementId } from './achievements';
 import type { LanguageCode } from './languages';
 import type { ProfileTag } from './tags';
 import type { PostMeta } from './posts';
@@ -191,6 +191,18 @@ export type ProfileModeration = {
   restrictions: RestrictionEvent[];
 };
 
+export type AchievementHistoryEntry = {
+  level: number;
+  unlockedAt: string;
+  illustId: string | null;
+};
+
+export type UserAchievement = {
+  id: AchievementId;
+  level: number;
+  history: AchievementHistoryEntry[];
+};
+
 export type UserProfile = {
   id: string;
   username: string;
@@ -203,7 +215,7 @@ export type UserProfile = {
     followers: number;
     following: number;
   };
-  badges: BadgeId[];
+  achievements: UserAchievement[];
   tags: ProfileTag[];
   viewerFollows: boolean | null;
   restriction: { until: string } | null;

@@ -110,8 +110,50 @@ async function seed(): Promise<void> {
         ('333-c-on-deleted-region', '333-r-deleted', 'en', 'Hidden', 'user-author', '2026-12-19T12:00:00.000Z', NULL, NULL),
         ('333-c-other', '333-r-other', 'en', 'Thank you', 'user-other', '2026-12-20T00:00:00.000Z', NULL, NULL)`,
     ),
+    workerEnv.DB.prepare(
+      `INSERT INTO achievement_unlocks
+        (user_id, achievement, level, unlocked_at, source_id)
+       VALUES
+        ('user-author', 'translations', 1, '2026-12-20T12:00:00.000Z', '333-c-own'),
+        ('user-author', 'regions', 1, '2026-12-20T00:00:00.000Z', '333-r-own'),
+        ('user-other', 'translations', 1, '2026-12-20T00:00:00.000Z', '333-c-other'),
+        ('user-other', 'regions', 1, '2026-12-20T00:00:00.000Z', '333-r-other')`,
+    ),
   ]);
 }
+
+const AUTHOR_ACHIEVEMENTS = [
+  {
+    id: 'translations',
+    level: 1,
+    history: [
+      {
+        level: 1,
+        unlockedAt: '2026-12-20T12:00:00.000Z',
+        illustId: '333',
+      },
+    ],
+  },
+  {
+    id: 'regions',
+    level: 1,
+    history: [
+      {
+        level: 1,
+        unlockedAt: '2026-12-20T00:00:00.000Z',
+        illustId: '333',
+      },
+    ],
+  },
+];
+
+const AUTHOR_ACHIEVEMENTS_HIDDEN = AUTHOR_ACHIEVEMENTS.map((achievement) => ({
+  ...achievement,
+  history: achievement.history.map((entry) => ({
+    ...entry,
+    illustId: null,
+  })),
+}));
 
 describe('profile API', () => {
   beforeEach(async () => {
@@ -130,7 +172,7 @@ describe('profile API', () => {
       role: 'user',
       joinedAt: '2026-01-01T00:00:00.000Z',
       counts: { regions: 2, translations: 2, followers: 0, following: 0 },
-      badges: ['first_region', 'first_translation'],
+      achievements: AUTHOR_ACHIEVEMENTS,
       tags: [],
       viewerFollows: null,
       restriction: null,
@@ -191,7 +233,7 @@ describe('profile API', () => {
       followers: 0,
       following: 0,
     });
-    expect(body.badges).toEqual(['first_region', 'first_translation']);
+    expect(body.achievements).toEqual(AUTHOR_ACHIEVEMENTS);
     expect(body.viewerFollows).toBe(false);
   });
 
@@ -256,13 +298,14 @@ describe('profile API', () => {
       followers: 0,
       following: 0,
     });
-    expect(visitor.badges).toEqual(['first_region', 'first_translation']);
+    expect(visitor.achievements).toEqual(AUTHOR_ACHIEVEMENTS_HIDDEN);
 
     const owner = readRecord(
       await readJson(await getProfile('user-author', AUTHOR_TOKEN)),
     );
     expect(readRecordList(owner.activity).length).toBeGreaterThan(0);
     expect(owner.activityHidden).toBe(false);
+    expect(owner.achievements).toEqual(AUTHOR_ACHIEVEMENTS);
   });
 
   it('omits deleted rows from counts and activity', async () => {
@@ -276,7 +319,7 @@ describe('profile API', () => {
       followers: 0,
       following: 0,
     });
-    expect(body.badges).toEqual(['first_region', 'first_translation']);
+    expect(body.achievements).toEqual(AUTHOR_ACHIEVEMENTS);
     expect(activity.map((item) => item.id)).toEqual([
       '333-c-later',
       '333-r-later',
@@ -329,7 +372,7 @@ describe('profile API', () => {
     });
   });
 
-  it('derives badges from counts and tags from role on a public profile', async () => {
+  it('shows stored achievements and tags from role on a public profile', async () => {
     await workerEnv.DB.prepare(
       `UPDATE users SET profile_visibility = 'public' WHERE id = 'user-author'`,
     ).run();
@@ -337,7 +380,7 @@ describe('profile API', () => {
     const author = readRecord(
       await readJson(await getProfile('user-author', null)),
     );
-    expect(author.badges).toEqual(['first_region', 'first_translation']);
+    expect(author.achievements).toEqual(AUTHOR_ACHIEVEMENTS);
     expect(author.tags).toEqual([]);
 
     await workerEnv.DB.prepare(
@@ -346,7 +389,7 @@ describe('profile API', () => {
     const moderator = readRecord(
       await readJson(await getProfile('user-mod', null)),
     );
-    expect(moderator.badges).toEqual([]);
+    expect(moderator.achievements).toEqual([]);
     expect(moderator.tags).toEqual(['moderator']);
   });
 

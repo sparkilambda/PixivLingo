@@ -1,7 +1,7 @@
 # Step 37: Rebranding
 
 - Branch: `step/37-rebranding`
-- Status: Ready for review
+- Status: Done
 
 ## What changed
 

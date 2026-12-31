@@ -78,38 +78,42 @@ The new D1 databases already exist and are empty. After this branch is on `main`
 1. Set the repository variable `WXT_API_BASE_URL` to `https://popyomi-api.<account>.workers.dev`. Update the local `.env` to the same origin when you want a production-channel build. Local review can keep `http://localhost:8787`.
 2. Rename the GitHub repository:
 
-```text
-gh repo rename Popyomi
-git remote set-url origin https://github.com/sparkilambda/Popyomi.git
-```
+   ```text
+   gh repo rename Popyomi
+   git remote set-url origin https://github.com/sparkilambda/Popyomi.git
+   ```
 
-GitHub redirects the old URL. Current docs use `https://github.com/sparkilambda/Popyomi`. 3. After this branch is merged to `main`, confirm `deploy-staging` applies migrations and then deploys `popyomi-api-staging`. Then set the staging secret. A secret cannot be attached until that Worker exists.
+   GitHub redirects the old URL. Current docs use `https://github.com/sparkilambda/Popyomi`.
 
-```text
-pnpm exec wrangler secret put AUTH_SECRET --config worker/wrangler.toml --env staging
-```
+3. After this branch is merged to `main`, confirm `deploy-staging` applies migrations and then deploys `popyomi-api-staging`. Then set the staging secret. A secret cannot be attached until that Worker exists.
 
-`GET /health` on `https://popyomi-api-staging.<account>.workers.dev` should return `{"ok":true}`. Seed staging only if you need operator data:
+   ```text
+   pnpm exec wrangler secret put AUTH_SECRET --config worker/wrangler.toml --env staging
+   ```
 
-```text
-pnpm api:seed:local
-pnpm exec wrangler d1 execute popyomi-staging --remote --config worker/wrangler.toml --env staging --file worker/.wrangler/seed.sql
-```
+   `GET /health` on `https://popyomi-api-staging.<account>.workers.dev` should return `{"ok":true}`. Seed staging only if you need operator data:
+
+   ```text
+   pnpm api:seed:local
+   pnpm exec wrangler d1 execute popyomi-staging --remote --config worker/wrangler.toml --env staging --file worker/.wrangler/seed.sql
+   ```
 
 4. Push `v` plus the current `package.json` version on a commit that is on `main`. Confirm the `production` environment waits for a reviewer. After approval, confirm migrations run, then `popyomi-api` deploys. Set the production secret:
 
-```text
-pnpm exec wrangler secret put AUTH_SECRET --config worker/wrangler.toml --env production
-```
+   ```text
+   pnpm exec wrangler secret put AUTH_SECRET --config worker/wrangler.toml --env production
+   ```
 
-`GET /health` on `https://popyomi-api.<account>.workers.dev` should return `{"ok":true}`. 5. After the new Workers answer, delete the old resources:
+   `GET /health` on `https://popyomi-api.<account>.workers.dev` should return `{"ok":true}`.
 
-```text
-pnpm exec wrangler delete --name pixiv-lingo-api-staging --config worker/wrangler.toml
-pnpm exec wrangler delete --name pixiv-lingo-api --config worker/wrangler.toml
-pnpm exec wrangler d1 delete pixiv-lingo-staging --config worker/wrangler.toml
-pnpm exec wrangler d1 delete pixiv-lingo-production --config worker/wrangler.toml
-```
+5. After the new Workers answer, delete the old resources:
+
+   ```text
+   pnpm exec wrangler delete --name pixiv-lingo-api-staging --config worker/wrangler.toml
+   pnpm exec wrangler delete --name pixiv-lingo-api --config worker/wrangler.toml
+   pnpm exec wrangler d1 delete pixiv-lingo-staging --config worker/wrangler.toml
+   pnpm exec wrangler d1 delete pixiv-lingo-production --config worker/wrangler.toml
+   ```
 
 6. Any earlier signed Firefox add-on with id `pixiv-lingo-beta@sparkilambda` is a different add-on. Testers install `popyomi-beta@sparkilambda`. The Chrome private listing name updates on the next upload in step 38.
 

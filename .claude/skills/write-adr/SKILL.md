@@ -1,7 +1,7 @@
 ---
 name: write-adr
 description: >-
-  Writes an architecture decision record from the PixivLingo template. Use when
+  Writes an architecture decision record from the Popyomi template. Use when
   a change adds a dependency category, a permission, a storage choice, or a
   backend, or when the user asks for an ADR.
 ---

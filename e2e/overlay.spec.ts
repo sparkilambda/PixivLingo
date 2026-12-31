@@ -60,7 +60,7 @@ test('single-image artwork draws one aligned region in a shadow root', async ({
   const pixiv = await context.newPage();
   await pixiv.goto('https://www.pixiv.net/en/artworks/111');
 
-  await expect(pixiv.locator('pixiv-lingo-overlay')).toHaveCount(1);
+  await expect(pixiv.locator('popyomi-overlay')).toHaveCount(1);
   await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
   await expectRegionAligned(pixiv);
 });
@@ -142,8 +142,6 @@ test('Disabled mode draws no overlay', async ({ context, extensionId }) => {
   const pixiv = await context.newPage();
   await pixiv.goto('https://www.pixiv.net/en/artworks/111');
 
-  await expect(pixiv.locator('html')).not.toHaveAttribute(
-    'data-pixiv-lingo-mode',
-  );
-  await expect(pixiv.locator('pixiv-lingo-overlay')).toHaveCount(0);
+  await expect(pixiv.locator('html')).not.toHaveAttribute('data-popyomi-mode');
+  await expect(pixiv.locator('popyomi-overlay')).toHaveCount(0);
 });

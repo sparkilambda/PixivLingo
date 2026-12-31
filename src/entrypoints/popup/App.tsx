@@ -19,7 +19,7 @@ function PopupHeader() {
   return (
     <div className="flex items-center gap-2">
       <img src="/icon/128.png" alt="" className="h-6 w-6" />
-      <h1 className="text-lg font-semibold">PixivLingo</h1>
+      <h1 className="text-lg font-semibold">Popyomi</h1>
     </div>
   );
 }
@@ -53,7 +53,7 @@ export default function App({
 
   if (mode === null || languages === null || account.session === undefined) {
     return (
-      <main className="w-80 max-w-full overflow-x-hidden bg-pl-surface p-4 text-pl-text">
+      <main className="w-80 max-w-full overflow-x-hidden bg-popyomi-surface p-4 text-popyomi-text">
         <PopupHeader />
       </main>
     );
@@ -65,7 +65,7 @@ export default function App({
   };
 
   return (
-    <main className="w-80 max-w-full overflow-x-hidden bg-pl-surface p-4 text-pl-text">
+    <main className="w-80 max-w-full overflow-x-hidden bg-popyomi-surface p-4 text-popyomi-text">
       <PopupHeader />
       <ModeSection
         mode={mode}
@@ -78,7 +78,7 @@ export default function App({
       <p className="mt-4">
         <button
           type="button"
-          className="pl-button pl-button-secondary"
+          className="popyomi-button popyomi-button-secondary"
           onClick={() => {
             void browser.tabs.create({
               url: `${browser.runtime.getURL('')}browse.html`,

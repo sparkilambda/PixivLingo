@@ -30,7 +30,7 @@ export function displayNameErrorMessage(code: DisplayNameErrorCode): string {
     return 'You cannot change your display name while restricted.';
   }
   if (code === 'unauthorized') {
-    return 'Sign in from the PixivLingo popup to change your display name.';
+    return 'Sign in from the Popyomi popup to change your display name.';
   }
   if (code === 'forbidden') {
     return 'You cannot change this display name.';
@@ -60,7 +60,7 @@ export function profileUpdateErrorMessage(
     return 'You cannot change your bio or links while restricted.';
   }
   if (code === 'unauthorized') {
-    return 'Sign in from the PixivLingo popup to edit this profile.';
+    return 'Sign in from the Popyomi popup to edit this profile.';
   }
   if (code === 'forbidden') {
     return 'You cannot edit this profile.';
@@ -195,7 +195,7 @@ export function ProfileEditForm({
       <label className="profile-edit-label">
         Display name
         <input
-          className="pl-input"
+          className="popyomi-input"
           type="text"
           value={displayName}
           autoComplete="nickname"
@@ -207,7 +207,7 @@ export function ProfileEditForm({
       <label className="profile-edit-label">
         Bio
         <textarea
-          className="pl-input"
+          className="popyomi-input"
           value={bio}
           rows={4}
           maxLength={BIO_MAX}
@@ -223,7 +223,7 @@ export function ProfileEditForm({
         <label className="profile-edit-label">
           Add a link
           <input
-            className="pl-input"
+            className="popyomi-input"
             type="text"
             value={draftLink}
             onChange={(event) => {
@@ -239,7 +239,7 @@ export function ProfileEditForm({
         </label>
         <button
           type="button"
-          className="pl-button"
+          className="popyomi-button"
           onClick={() => {
             addLink();
           }}
@@ -279,14 +279,14 @@ export function ProfileEditForm({
       <div className="profile-actions">
         <button
           type="submit"
-          className="pl-button pl-button-primary"
+          className="popyomi-button popyomi-button-primary"
           disabled={busy}
         >
           Save profile
         </button>
         <button
           type="button"
-          className="pl-button"
+          className="popyomi-button"
           disabled={busy}
           onClick={onCancel}
         >

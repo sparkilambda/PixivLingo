@@ -18,7 +18,7 @@ const result = spawnSync(
     'wrangler',
     'd1',
     'execute',
-    'pixiv-lingo-local',
+    'popyomi-local',
     '--local',
     '--config',
     'worker/wrangler.toml',

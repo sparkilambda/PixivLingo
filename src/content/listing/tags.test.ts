@@ -45,8 +45,8 @@ describe('listing tags', () => {
     }
 
     const host = mountListingTag(anchor, img, '111', ['en', 'es']);
-    const pills = host.shadowRoot?.querySelectorAll('.pixiv-lingo-listing-tag');
-    const group = host.shadowRoot?.querySelector('.pixiv-lingo-listing-tags');
+    const pills = host.shadowRoot?.querySelectorAll('.popyomi-listing-tag');
+    const group = host.shadowRoot?.querySelector('.popyomi-listing-tags');
 
     expect(host.tagName.toLowerCase()).toBe(TAG_HOST_NAME);
     expect([...(pills ?? [])].map((pill) => pill.textContent)).toEqual([
@@ -80,8 +80,7 @@ describe('listing tags', () => {
     mountListingTag(anchor, img, '111', ['pt']);
     expect(
       [
-        ...(host.shadowRoot?.querySelectorAll('.pixiv-lingo-listing-tag') ??
-          []),
+        ...(host.shadowRoot?.querySelectorAll('.popyomi-listing-tag') ?? []),
       ].map((pill) => pill.textContent),
     ).toEqual(['PT']);
 

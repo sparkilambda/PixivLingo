@@ -1,7 +1,7 @@
 import overlayCss from './style.css?inline';
 import { artworkLikeSlot } from '../pixiv';
 
-export const REQUEST_HOST_NAME = 'pixiv-lingo-request';
+export const REQUEST_HOST_NAME = 'popyomi-request';
 
 const HOST_CSS = `:host {
   all: initial;
@@ -78,7 +78,7 @@ function watchHost(): void {
 }
 
 export function requestHostButton(): HTMLButtonElement | null {
-  const button = current?.root.querySelector('.pixiv-lingo-request');
+  const button = current?.root.querySelector('.popyomi-request');
   return button instanceof HTMLButtonElement ? button : null;
 }
 

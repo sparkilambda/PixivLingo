@@ -3,7 +3,7 @@ import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import { createShadowRootUi } from 'wxt/utils/content-script-ui/shadow-root';
 import { Overlay, type OverlayProps } from './Overlay';
 
-export const OVERLAY_HOST_NAME = 'pixiv-lingo-overlay';
+export const OVERLAY_HOST_NAME = 'popyomi-overlay';
 export const OVERLAY_Z_INDEX = 2_147_483_646;
 
 // WXT resets the shadow host with `:host { all: initial !important }`, which

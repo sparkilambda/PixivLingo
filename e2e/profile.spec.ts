@@ -28,9 +28,7 @@ test('shows the mock profile after a local submission', async ({
   await form.getByLabel('Translation').fill('Mine');
   await form.getByRole('button', { name: 'Submit' }).click();
   await expect(
-    dialog.locator(
-      '[data-candidate-id^="mock-c-"] .pixiv-lingo-candidate-text',
-    ),
+    dialog.locator('[data-candidate-id^="mock-c-"] .popyomi-candidate-text'),
   ).toHaveText('Mine');
 
   const profile = await context.newPage();
@@ -45,7 +43,7 @@ test('shows the mock profile after a local submission', async ({
   await expect(pixiv.locator('[data-region-id="111-r1"]')).toHaveCount(1);
   await pixiv.locator('[data-region-id="111-r1"]').click();
   await expect(
-    pixiv.locator('[data-candidate-id^="mock-c-"] .pixiv-lingo-candidate-meta'),
+    pixiv.locator('[data-candidate-id^="mock-c-"] .popyomi-candidate-meta'),
   ).toHaveText('Reader');
   await expect(profile.getByText('Local mock account')).toBeVisible();
   await expect(profile.getByText('0 regions')).toBeVisible();

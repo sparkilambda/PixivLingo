@@ -1,11 +1,11 @@
-export const EXTENSION_NAME = 'PixivLingo';
+export const EXTENSION_NAME = 'Popyomi';
 export const EXTENSION_DESCRIPTION =
   'Translations on Pixiv artwork, for learning Japanese.';
-export const BETA_NAME = 'PixivLingo BETA';
+export const BETA_NAME = 'Popyomi BETA';
 export const BETA_TESTING_NOTICE = 'THIS EXTENSION IS FOR BETA TESTING';
 
-export const GECKO_RELEASE_ID = 'pixiv-lingo@sparkilambda';
-export const GECKO_BETA_ID = 'pixiv-lingo-beta@sparkilambda';
+export const GECKO_RELEASE_ID = 'popyomi@sparkilambda';
+export const GECKO_BETA_ID = 'popyomi-beta@sparkilambda';
 /** Firefox 140 is the first desktop release with built-in data-collection consent. */
 export const GECKO_STRICT_MIN_VERSION = '140.0';
 

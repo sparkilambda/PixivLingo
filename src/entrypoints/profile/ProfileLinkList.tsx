@@ -87,13 +87,13 @@ function LinkRow({
     <li
       data-profile-link-row=""
       data-profile-link-index={index}
-      className={`flex min-w-0 items-center gap-2 rounded-pl-sm border border-pl-border bg-pl-surface-raised px-2 py-1 text-sm ${
+      className={`flex min-w-0 items-center gap-2 rounded-popyomi-sm border border-popyomi-border bg-popyomi-surface-raised px-2 py-1 text-sm ${
         dragging ? 'opacity-40' : ''
       }`}
     >
       <button
         type="button"
-        className="pl-button pl-button-ghost pl-button-icon shrink-0 cursor-grab touch-none text-pl-text-muted"
+        className="popyomi-button popyomi-button-ghost popyomi-button-icon shrink-0 cursor-grab touch-none text-popyomi-text-muted"
         aria-label={dragLabel(link, links)}
         onPointerDown={onPointerDown}
         onKeyDown={onKeyDown}
@@ -101,14 +101,14 @@ function LinkRow({
         <DragHandleIcon />
       </button>
       <span className="min-w-0 flex-1 overflow-hidden">
-        <span className="block truncate text-pl-text">{label}</span>
-        <span className="block truncate text-xs text-pl-text-muted">
+        <span className="block truncate text-popyomi-text">{label}</span>
+        <span className="block truncate text-xs text-popyomi-text-muted">
           {link.url}
         </span>
       </span>
       <button
         type="button"
-        className="pl-button pl-button-danger shrink-0"
+        className="popyomi-button popyomi-button-danger shrink-0"
         onClick={onRemove}
       >
         Remove
@@ -298,7 +298,7 @@ export function ProfileLinkList({
       {drag && dragged
         ? createPortal(
             <div
-              className="pointer-events-none fixed z-50 flex items-center gap-2 rounded-pl-sm border border-pl-accent bg-pl-surface px-2 py-1 text-sm shadow-pl-panel"
+              className="pointer-events-none fixed z-50 flex items-center gap-2 rounded-popyomi-sm border border-popyomi-accent bg-popyomi-surface px-2 py-1 text-sm shadow-popyomi-panel"
               style={{
                 left: drag.listLeft + DRAG_SHIFT_X,
                 top: dragTop,
@@ -306,14 +306,14 @@ export function ProfileLinkList({
                 minHeight: drag.height,
               }}
             >
-              <span className="shrink-0 text-pl-text-muted">
+              <span className="shrink-0 text-popyomi-text-muted">
                 <DragHandleIcon />
               </span>
               <span className="min-w-0 flex-1 overflow-hidden">
-                <span className="block truncate text-pl-text">
+                <span className="block truncate text-popyomi-text">
                   {profileLinkLabel(dragged)}
                 </span>
-                <span className="block truncate text-xs text-pl-text-muted">
+                <span className="block truncate text-xs text-popyomi-text-muted">
                   {dragged.url}
                 </span>
               </span>

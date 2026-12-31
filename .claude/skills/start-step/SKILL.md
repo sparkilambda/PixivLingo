@@ -1,7 +1,7 @@
 ---
 name: start-step
 description: >-
-  Starts the next PixivLingo roadmap step on its own branch. Use when the user
+  Starts the next Popyomi roadmap step on its own branch. Use when the user
   says to start a step, begin the next roadmap item, or implement step NN.
 ---
 

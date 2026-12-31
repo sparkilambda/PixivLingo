@@ -48,13 +48,13 @@ export function AccountSection({
 }) {
   return (
     <fieldset className="mt-4">
-      <legend className="text-sm font-medium text-pl-text">Account</legend>
+      <legend className="text-sm font-medium text-popyomi-text">Account</legend>
       {session ? (
-        <div className="mt-2 flex flex-col gap-2 text-sm text-pl-text">
+        <div className="mt-2 flex flex-col gap-2 text-sm text-popyomi-text">
           <p>Signed in as {session.username}</p>
           <button
             type="button"
-            className="pl-button pl-button-secondary"
+            className="popyomi-button popyomi-button-secondary"
             onClick={onOpenProfile}
           >
             My profile
@@ -62,7 +62,7 @@ export function AccountSection({
           {showModeration ? (
             <button
               type="button"
-              className="pl-button pl-button-secondary"
+              className="popyomi-button popyomi-button-secondary"
               onClick={onOpenModeration}
             >
               Moderation
@@ -70,7 +70,7 @@ export function AccountSection({
           ) : null}
           <button
             type="button"
-            className="pl-button pl-button-secondary"
+            className="popyomi-button popyomi-button-secondary"
             disabled={authBusy}
             onClick={onSignOut}
           >
@@ -79,7 +79,7 @@ export function AccountSection({
         </div>
       ) : accountForm === 'sign-in' ? (
         <form
-          className="mt-2 flex flex-col gap-2 text-sm text-pl-text"
+          className="mt-2 flex flex-col gap-2 text-sm text-popyomi-text"
           onSubmit={(event) => {
             event.preventDefault();
             onSignIn();
@@ -94,7 +94,7 @@ export function AccountSection({
           />
           <button
             type="submit"
-            className="pl-button pl-button-primary"
+            className="popyomi-button popyomi-button-primary"
             disabled={
               authBusy || username.trim().length === 0 || password.length === 0
             }
@@ -103,7 +103,7 @@ export function AccountSection({
           </button>
           <button
             type="button"
-            className="pl-button pl-button-secondary"
+            className="popyomi-button popyomi-button-secondary"
             disabled={authBusy}
             onClick={() => {
               onShowForm('sign-up');
@@ -111,13 +111,13 @@ export function AccountSection({
           >
             Create account
           </button>
-          <p className="text-xs text-pl-text-muted">
+          <p className="text-xs text-popyomi-text-muted">
             A forgotten password is reset by the operator.
           </p>
         </form>
       ) : (
         <form
-          className="mt-2 flex flex-col gap-2 text-sm text-pl-text"
+          className="mt-2 flex flex-col gap-2 text-sm text-popyomi-text"
           onSubmit={(event) => {
             event.preventDefault();
             onSignUp();
@@ -129,7 +129,7 @@ export function AccountSection({
             <input
               type="email"
               autoComplete="email"
-              className="pl-input"
+              className="popyomi-input"
               value={email}
               onChange={(event) => {
                 onEmail(event.target.value);
@@ -150,7 +150,7 @@ export function AccountSection({
           />
           <button
             type="submit"
-            className="pl-button pl-button-primary"
+            className="popyomi-button popyomi-button-primary"
             disabled={
               authBusy ||
               username.trim().length === 0 ||
@@ -163,7 +163,7 @@ export function AccountSection({
           </button>
           <button
             type="button"
-            className="pl-button pl-button-secondary"
+            className="popyomi-button popyomi-button-secondary"
             disabled={authBusy}
             onClick={() => {
               onShowForm('sign-in');
@@ -174,7 +174,7 @@ export function AccountSection({
         </form>
       )}
       {authError ? (
-        <p ref={authErrorRef} className="mt-2 text-xs text-pl-danger">
+        <p ref={authErrorRef} className="mt-2 text-xs text-popyomi-danger">
           {authError}
         </p>
       ) : null}

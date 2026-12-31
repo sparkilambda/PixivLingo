@@ -23,7 +23,7 @@ export const RegionHotspot = memo(function RegionHotspot({
   return (
     <div
       className={[
-        'pixiv-lingo-region',
+        'popyomi-region',
         outlined ? 'is-outlined' : '',
         drawing ? 'is-drawing' : '',
         reachable ? 'is-interactive' : '',

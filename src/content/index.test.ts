@@ -134,7 +134,7 @@ describe('content script artwork markers', () => {
     await startContent(ctx);
 
     const host = await vi.waitFor(() => {
-      const node = document.querySelector('pixiv-lingo-overlay');
+      const node = document.querySelector('popyomi-overlay');
       expect(node).toBeTruthy();
       return node;
     });
@@ -216,12 +216,12 @@ describe('content script artwork markers', () => {
     });
 
     await vi.waitFor(() => {
-      const overlay = document.querySelector('pixiv-lingo-overlay');
+      const overlay = document.querySelector('popyomi-overlay');
       expect(
         overlay?.shadowRoot?.querySelector('[data-region-id="222-r1"]'),
       ).toBeTruthy();
     });
-    const overlay = document.querySelector('pixiv-lingo-overlay');
+    const overlay = document.querySelector('popyomi-overlay');
     expect(
       overlay?.shadowRoot?.querySelector('[data-region-id="111-r1"]'),
     ).toBeNull();
@@ -283,7 +283,7 @@ describe('content script artwork markers', () => {
 
     const region = await vi.waitFor(() => {
       const node = document
-        .querySelector('pixiv-lingo-overlay')
+        .querySelector('popyomi-overlay')
         ?.shadowRoot?.querySelector('[data-region-id="111-r1"]');
       expect(node).toBeTruthy();
       return node;
@@ -299,7 +299,7 @@ describe('content script artwork markers', () => {
 
     const again = await vi.waitFor(() => {
       const node = document
-        .querySelector('pixiv-lingo-overlay')
+        .querySelector('popyomi-overlay')
         ?.shadowRoot?.querySelector('[data-region-id="111-r1"]');
       expect(node).toBeTruthy();
       return node;
@@ -368,7 +368,7 @@ describe('content script artwork markers', () => {
 
     const region = await vi.waitFor(() => {
       const node = document
-        .querySelector('pixiv-lingo-overlay')
+        .querySelector('popyomi-overlay')
         ?.shadowRoot?.querySelector('[data-region-id="111-r1"]');
       expect(node).toBeTruthy();
       return node;
@@ -381,7 +381,7 @@ describe('content script artwork markers', () => {
     await vi.waitFor(() => {
       expect(
         document
-          .querySelector('pixiv-lingo-overlay')
+          .querySelector('popyomi-overlay')
           ?.shadowRoot?.querySelector('[role="tooltip"]')?.textContent,
       ).toContain('Hello');
     });

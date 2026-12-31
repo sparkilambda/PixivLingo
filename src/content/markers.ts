@@ -1,5 +1,5 @@
-export const ILLUST_ATTRIBUTE = 'data-pixiv-lingo-illust';
-export const PAGES_ATTRIBUTE = 'data-pixiv-lingo-pages';
+export const ILLUST_ATTRIBUTE = 'data-popyomi-illust';
+export const PAGES_ATTRIBUTE = 'data-popyomi-pages';
 
 export function applyDetectionMarkers(
   root: HTMLElement,
@@ -8,13 +8,13 @@ export function applyDetectionMarkers(
 ): void {
   if (!illustId) {
     clearDetectionMarkers(root);
-    console.debug('PixivLingo artwork: none');
+    console.debug('Popyomi artwork: none');
     return;
   }
 
   root.setAttribute(ILLUST_ATTRIBUTE, illustId);
   root.setAttribute(PAGES_ATTRIBUTE, String(pageCount));
-  console.debug(`PixivLingo artwork: ${illustId} (${pageCount} pages)`);
+  console.debug(`Popyomi artwork: ${illustId} (${pageCount} pages)`);
 }
 
 export function clearDetectionMarkers(root: HTMLElement): void {

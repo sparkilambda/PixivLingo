@@ -2,11 +2,11 @@
 
 Paste these fields by hand. Icons come from `public/icon/`. The privacy policy is [PRIVACY.md](PRIVACY.md). Until the landing page exists, Chrome uses the GitHub URL of that file:
 
-`https://github.com/sparkilambda/PixivLingo/blob/main/docs/PRIVACY.md`
+`https://github.com/sparkilambda/Popyomi/blob/main/docs/PRIVACY.md`
 
 The repository must be public for that URL to open. After this step merges, wait until `docs/PRIVACY.md` is on `main` before submitting the listing.
 
-Tester packages use the beta channel. The Chrome listing name is **PixivLingo BETA**. The description must include `THIS EXTENSION IS FOR BETA TESTING`.
+Tester packages use the beta channel. The Chrome listing name is **Popyomi BETA**. The description must include `THIS EXTENSION IS FOR BETA TESTING`.
 
 ## Short description
 
@@ -14,7 +14,9 @@ Translations on Pixiv artwork, for learning Japanese.
 
 ## Long description
 
-PixivLingo puts translations on Pixiv artwork and uses those translations for Japanese study.
+Popyomi, for Pixiv. Popyomi is not created or distributed by pixiv Inc.
+
+Popyomi puts translations on Pixiv artwork and uses those translations for Japanese study.
 
 Choose Translation to hover a text region for your preferred language, then click for other translations and ratings. Choose Study to open a word-order game on the same regions. Choose Disabled to leave the page unchanged.
 
@@ -28,14 +30,14 @@ Show translations on Pixiv artwork and use those translations for Japanese study
 
 ## Permission justifications
 
-| Permission                                     | Why it is needed                                                                                                    |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `storage`                                      | Saves the mode, language list, and signed-in session on this device.                                                |
-| `declarativeNetRequest`                        | Sets a Pixiv Referer on `i.pximg.net` image requests so the moderation preview and Browse thumbnails can load.      |
-| Content-script match `https://www.pixiv.net/*` | The content script runs on Pixiv pages and draws the overlay on artwork.                                            |
-| `https://www.pixiv.net/*`                      | The moderation page and the Browse page read an artwork's page list so they can show the image.                     |
-| `https://i.pximg.net/*`                        | The moderation page loads the artwork master image. The Browse page loads a thumbnail.                              |
-| Worker origin from `WXT_API_BASE_URL`          | The background worker reads and writes translations on the PixivLingo API. Tester builds use the production Worker. |
+| Permission                                     | Why it is needed                                                                                                 |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `storage`                                      | Saves the mode, language list, and signed-in session on this device.                                             |
+| `declarativeNetRequest`                        | Sets a Pixiv Referer on `i.pximg.net` image requests so the moderation preview and Browse thumbnails can load.   |
+| Content-script match `https://www.pixiv.net/*` | The content script runs on Pixiv pages and draws the overlay on artwork.                                         |
+| `https://www.pixiv.net/*`                      | The moderation page and the Browse page read an artwork's page list so they can show the image.                  |
+| `https://i.pximg.net/*`                        | The moderation page loads the artwork master image. The Browse page loads a thumbnail.                           |
+| Worker origin from `WXT_API_BASE_URL`          | The background worker reads and writes translations on the Popyomi API. Tester builds use the production Worker. |
 
 The production and tester manifests request `storage`, `declarativeNetRequest`, Pixiv hosts, and the Worker host that was compiled in. They do not request `<all_urls>`.
 
@@ -81,4 +83,4 @@ Firefox Add-ons:
 - The signed `.xpi` after `web-ext sign --channel=unlisted` or a Developer Hub upload.
 - Data-collection answers that match the manifest categories above.
 - License: **GNU Affero General Public License v3.0 or later**. If that name is missing from the AMO list, choose Custom and paste the text from `LICENSE`.
-- Source zip if AMO asks for it. `pnpm zip:beta:firefox` writes `.output/pixiv-lingo-<version>-sources.zip`, which includes `README.md` and `LICENSE`.
+- Source zip if AMO asks for it. `pnpm zip:beta:firefox` writes `.output/popyomi-<version>-sources.zip`, which includes `README.md` and `LICENSE`.

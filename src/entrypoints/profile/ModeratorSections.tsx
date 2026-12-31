@@ -45,7 +45,7 @@ export function ModeratorSections({
         <div className="profile-actions">
           <button
             type="button"
-            className="pl-button pl-button-danger"
+            className="popyomi-button popyomi-button-danger"
             onClick={() => {
               void sendClearProfile(userId).then(async (response) => {
                 if (response.ok) {

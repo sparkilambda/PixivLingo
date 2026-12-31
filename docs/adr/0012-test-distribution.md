@@ -41,6 +41,15 @@ This record covers the Chrome private listing, Firefox unlisted signing, the bet
 - Staging must be deployed and migrated before testers can sign in or load regions. After [ADR 0013](0013-deploy-environments.md), testers use the production Worker, and staging is an operator-only pre-release check.
 - Store screenshots, automated store upload, and a Firefox update manifest stay follow-ups.
 
+## Addendum (2026-12-31, Popyomi rebrand)
+
+Step 37 renamed the product to Popyomi. The decision text above still names the identifiers that shipped in step 24.
+
+- The beta manifest name is `Popyomi BETA`. The release name is `Popyomi`.
+- The gecko ids are `popyomi@sparkilambda` for the future public listing and `popyomi-beta@sparkilambda` for the tester listing.
+- A Firefox add-on id change is a new add-on. Testers who installed `pixiv-lingo-beta@sparkilambda` must install the new id. The old id does not update to the new one.
+- Tester and public builds still talk to the production Worker, now named `popyomi-api`.
+
 ## Alternatives rejected
 
 - Chrome Unlisted was rejected because a forwarded store URL would let anyone install the tester build.

@@ -87,6 +87,15 @@ A protected environment without a required reviewer is only a named secret scope
 - Recovery from a bad production migration is a D1 Time Travel restore (7 days on Workers Free, 30 days on Workers Paid) plus `wrangler rollback` of the Worker. A Worker rollback does not change D1, so the schema must still match the restored Worker.
 - Step 38 uploads store packages on the same `v*` tag, after the production Worker deploy succeeds.
 
+## Addendum (2026-12-31, Popyomi rebrand)
+
+Step 37 renamed the Workers and D1 databases. The context above still names the identifiers that existed when this record was accepted.
+
+- Workers: `popyomi-api-dev` (local), `popyomi-api-staging`, and `popyomi-api`.
+- D1 databases: `popyomi-local`, `popyomi-staging`, and `popyomi-production`.
+- No beta had shipped, so the old databases were not copied. New empty databases are created, migrations run from scratch, and the old Workers and databases are deleted after the cutover.
+- Deploy triggers and channel mapping are unchanged. `vars.WXT_API_BASE_URL` becomes the `popyomi-api` origin.
+
 ## Alternatives rejected
 
 - Manual staging deploys were rejected because staging would drift from `main`, and a production tag would then be the first time a migration ran on a deployed database that matched `main`.

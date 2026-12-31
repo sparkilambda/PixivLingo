@@ -1,6 +1,6 @@
 # Workflow
 
-PixivLingo is built one roadmap step at a time. [docs/ROADMAP.md](ROADMAP.md) is the list of steps. This file is the rule set for every step after bootstrap.
+Popyomi is built one roadmap step at a time. [docs/ROADMAP.md](ROADMAP.md) is the list of steps. This file is the rule set for every step after bootstrap.
 
 ## 1. One branch per step
 

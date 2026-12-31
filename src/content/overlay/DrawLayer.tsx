@@ -217,7 +217,7 @@ export function DrawLayer({
       ? RESIZE_HANDLES.map((handle) => (
           <div
             key={handle}
-            className={`pixiv-lingo-handle is-${handle}`}
+            className={`popyomi-handle is-${handle}`}
             data-handle={handle}
             data-testid={`handle-${handle}`}
             style={handleStyle(shown, handle)}
@@ -234,7 +234,7 @@ export function DrawLayer({
   return (
     <>
       <div
-        className="pixiv-lingo-draw-layer"
+        className="popyomi-draw-layer"
         data-testid="draw-layer"
         onPointerDown={(event: PointerEvent<HTMLDivElement>) => {
           const handle = handleFromEvent(event);
@@ -299,7 +299,7 @@ export function DrawLayer({
           return (
             <div
               key={entry.pageIndex}
-              className="pixiv-lingo-draw-page"
+              className="popyomi-draw-page"
               style={{
                 left: capture.x,
                 top: capture.y,
@@ -311,7 +311,7 @@ export function DrawLayer({
         })}
         {shown ? (
           <div
-            className="pixiv-lingo-draw-preview"
+            className="popyomi-draw-preview"
             data-testid="editor-box"
             style={{
               left: shown.x,

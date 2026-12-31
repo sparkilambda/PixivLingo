@@ -11,7 +11,7 @@ export function submitErrorMessage(
   until?: string,
 ): string {
   if (code === 'unauthorized') {
-    return 'Sign in from the PixivLingo popup to submit.';
+    return 'Sign in from the Popyomi popup to submit.';
   }
   if (code === 'invalid') {
     return 'The submission is invalid.';
@@ -37,7 +37,7 @@ export function moderationErrorMessage(
   action: 'delete' | 'edit' = 'delete',
 ): string {
   if (code === 'unauthorized') {
-    return 'Sign in from the PixivLingo popup to do that.';
+    return 'Sign in from the Popyomi popup to do that.';
   }
   if (code === 'forbidden' || code === 'unsupported') {
     return 'You cannot do that.';
@@ -60,7 +60,7 @@ export function reportErrorMessage(
   until?: string,
 ): string {
   if (code === 'unauthorized') {
-    return 'Sign in from the PixivLingo popup to report.';
+    return 'Sign in from the Popyomi popup to report.';
   }
   if (code === 'restricted') {
     if (until === 'permanent') {

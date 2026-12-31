@@ -15,7 +15,7 @@ export function PasswordField({
       <input
         type="password"
         autoComplete={autoComplete}
-        className="pl-input"
+        className="popyomi-input"
         value={value}
         onChange={(event) => {
           onChange(event.target.value);

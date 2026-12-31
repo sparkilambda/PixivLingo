@@ -68,14 +68,14 @@ export function RegionEditorForm({
   }, [hidden]);
 
   return (
-    <div hidden={hidden} className="pixiv-lingo-editor-form">
+    <div hidden={hidden} className="popyomi-editor-form">
       <PanelShell
         as="form"
         ref={formRef}
         box={box}
         width={280}
         label={title}
-        className="pixiv-lingo-submit"
+        className="popyomi-submit"
         onSubmit={(event) => {
           event.preventDefault();
           if (trimmed.length === 0) {
@@ -89,18 +89,18 @@ export function RegionEditorForm({
           onSubmit(trimmed, mode === 'suggest' ? note : undefined);
         }}
       >
-        <div className="pixiv-lingo-panel-header">
+        <div className="popyomi-panel-header">
           <p>{heading}</p>
           <button
             type="button"
-            className="pl-button pl-button-ghost pl-button-icon"
+            className="popyomi-button popyomi-button-ghost popyomi-button-icon"
             aria-label="Close"
             onClick={onCancel}
           >
             ×
           </button>
         </div>
-        <label className="pixiv-lingo-field">
+        <label className="popyomi-field">
           Original text
           <textarea
             ref={fieldRef}
@@ -113,7 +113,7 @@ export function RegionEditorForm({
           />
         </label>
         {mode === 'suggest' ? (
-          <label className="pixiv-lingo-field">
+          <label className="popyomi-field">
             Note
             <textarea
               aria-label="Note"
@@ -126,21 +126,21 @@ export function RegionEditorForm({
           </label>
         ) : null}
         {shownError ? (
-          <p className="pixiv-lingo-unavailable" aria-live="polite">
+          <p className="popyomi-unavailable" aria-live="polite">
             {shownError}
           </p>
         ) : null}
-        <div className="pixiv-lingo-submit-actions">
+        <div className="popyomi-submit-actions">
           <button
             type="submit"
-            className="pl-button pl-button-primary"
+            className="popyomi-button popyomi-button-primary"
             disabled={submitting || (mode !== 'new' && !canSave)}
           >
             {submitLabel}
           </button>
           <button
             type="button"
-            className="pl-button pl-button-secondary"
+            className="popyomi-button popyomi-button-secondary"
             onClick={onCancel}
           >
             Cancel

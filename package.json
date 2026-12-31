@@ -1,5 +1,5 @@
 {
-  "name": "pixiv-lingo",
+  "name": "popyomi",
   "description": "Translations on Pixiv artwork, for learning Japanese.",
   "private": true,
   "license": "AGPL-3.0-or-later",
@@ -28,7 +28,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p worker && tsc --noEmit -p worker/test",
     "test": "vitest run",
     "api:dev": "wrangler dev --config worker/wrangler.toml --port 8787",
-    "api:migrate:local": "wrangler d1 migrations apply pixiv-lingo-local --local --config worker/wrangler.toml",
+    "api:migrate:local": "wrangler d1 migrations apply popyomi-local --local --config worker/wrangler.toml",
     "api:seed:local": "node --experimental-strip-types worker/scripts/seed.ts",
     "api:hash-password": "node --experimental-strip-types worker/scripts/hash-password.ts",
     "check:bundle": "node --experimental-strip-types scripts/check-bundle.ts",

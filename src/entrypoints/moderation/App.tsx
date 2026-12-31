@@ -171,7 +171,7 @@ export default function App({
     return (
       <main className="moderation-page">
         <h1>Moderation</h1>
-        <p>Sign in from the PixivLingo popup to moderate.</p>
+        <p>Sign in from the Popyomi popup to moderate.</p>
       </main>
     );
   }
@@ -204,7 +204,7 @@ export default function App({
           id="tab-reports"
           aria-controls="panel-reports"
           aria-selected={tab === 'reports'}
-          className="pl-button"
+          className="popyomi-button"
           onClick={() => {
             setTab('reports');
           }}
@@ -217,7 +217,7 @@ export default function App({
           id="tab-log"
           aria-controls="panel-log"
           aria-selected={tab === 'log'}
-          className="pl-button"
+          className="popyomi-button"
           onClick={() => {
             setTab('log');
             if (!state.logLoaded) {

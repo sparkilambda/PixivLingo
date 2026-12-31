@@ -15,8 +15,8 @@ export function ModeSection({
 }) {
   return (
     <fieldset className="mt-4">
-      <legend className="text-sm font-medium text-pl-text">Mode</legend>
-      <div className="pl-segmented mt-2">
+      <legend className="text-sm font-medium text-popyomi-text">Mode</legend>
+      <div className="popyomi-segmented mt-2">
         {MODES.map((value) => (
           <label key={value}>
             <input

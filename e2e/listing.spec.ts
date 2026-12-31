@@ -12,7 +12,7 @@ const artworkHtml = await readFixture('artwork-single.html');
 
 function pills(page: import('@playwright/test').Page, illustId: string) {
   return page.locator(
-    `pixiv-lingo-tag[data-illust-id="${illustId}"] .pixiv-lingo-listing-tag`,
+    `popyomi-tag[data-illust-id="${illustId}"] .popyomi-listing-tag`,
   );
 }
 
@@ -42,14 +42,11 @@ test('listing thumbnails show one pill per preferred language', async ({
   await expect(pills(pixiv, '111').first()).toHaveCSS('padding-right', '6px');
   await expect(pills(pixiv, '111').first()).toHaveCSS('line-height', '16px');
   await expect(pills(pixiv, '333')).toHaveText(['EN', 'PT']);
+  await expect(pixiv.locator('popyomi-tag[data-illust-id="222"]')).toHaveCount(
+    0,
+  );
   await expect(
-    pixiv.locator('pixiv-lingo-tag[data-illust-id="222"]'),
-  ).toHaveCount(0);
-  await expect(
-    pixiv
-      .locator('a[href="/en/artworks/111"]')
-      .nth(1)
-      .locator('pixiv-lingo-tag'),
+    pixiv.locator('a[href="/en/artworks/111"]').nth(1).locator('popyomi-tag'),
   ).toHaveCount(0);
 });
 
@@ -66,9 +63,9 @@ test('listing tags follow the preferred language list', async ({
   await pixiv.goto('https://www.pixiv.net/en/tags/fixture/artworks');
 
   await expect(pills(pixiv, '111')).toHaveText(['ES']);
-  await expect(
-    pixiv.locator('pixiv-lingo-tag[data-illust-id="333"]'),
-  ).toHaveCount(0);
+  await expect(pixiv.locator('popyomi-tag[data-illust-id="333"]')).toHaveCount(
+    0,
+  );
 });
 
 test('listing tags appear on cards revealed by Load more', async ({
@@ -96,7 +93,7 @@ test('Disabled mode removes listing tags', async ({ context, extensionId }) => {
   await expect(pills(pixiv, '111')).toHaveText(['EN']);
 
   await setMode(context, extensionId, 'Disabled');
-  await expect(pixiv.locator('pixiv-lingo-tag')).toHaveCount(0);
+  await expect(pixiv.locator('popyomi-tag')).toHaveCount(0);
 });
 
 test('related works on an artwork page are tagged', async ({
@@ -112,5 +109,5 @@ test('related works on an artwork page are tagged', async ({
   await pixiv.goto('https://www.pixiv.net/en/artworks/111');
 
   await expect(pills(pixiv, '333')).toHaveText(['EN']);
-  await expect(pixiv.locator('#viewer pixiv-lingo-tag')).toHaveCount(0);
+  await expect(pixiv.locator('#viewer popyomi-tag')).toHaveCount(0);
 });

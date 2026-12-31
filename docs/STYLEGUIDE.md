@@ -1,6 +1,6 @@
 # Style guide
 
-PixivLingo uses one visual language on every extension surface: the popup, the profile page, the hover tooltip, the Translation, Study, and submit panels, the region editor, the **Add region** button, region outlines, the drawing preview, and the extension icon.
+Popyomi uses one visual language on every extension surface: the popup, the profile page, the hover tooltip, the Translation, Study, and submit panels, the region editor, the **Add region** button, region outlines, the drawing preview, and the extension icon.
 
 Tokens live in [`src/styles/theme.css`](../src/styles/theme.css). Shared component classes live in [`src/styles/components.css`](../src/styles/components.css). The popup CSS, the profile CSS, and the overlay CSS all import those files. A surface must not hard-code a hex color.
 
@@ -78,4 +78,4 @@ The extension icon is a white lowercase "p" whose bowl is a speech bubble with a
 - Source: [`assets/icon.svg`](../assets/icon.svg). The 16px toolbar size uses [`assets/icon-16.svg`](../assets/icon-16.svg), which drops the text lines and thickens the stroke.
 - PNGs: `public/icon/16.png`, `32.png`, `48.png`, and `128.png`. WXT copies them into the manifest `icons` map.
 - After editing a source SVG, run `pnpm icons`. That script needs the system `rsvg-convert` command. Normal builds do not regenerate the PNGs.
-- The popup header shows the 128px PNG at 24px, next to the **PixivLingo** heading. The image is decorative.
+- The popup header shows the 128px PNG at 24px, next to the **Popyomi** heading. The image is decorative.

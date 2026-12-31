@@ -6,7 +6,7 @@ alwaysApply: true
 # Privacy hygiene
 
 - Use repo-relative paths in docs, comments, tests, and commit messages. Do not write `/home/<user>/`, `/Users/<user>/`, `C:\Users\<user>\`, or other absolute paths that include a local username.
-- Use placeholders such as `you@example.com` and `https://pixiv-lingo-api-staging.<account>.workers.dev`. Do not commit real names, personal emails, tester emails, IP addresses, account ids, session tokens, or SSH host aliases.
+- Use placeholders such as `you@example.com` and `https://popyomi-api-staging.<account>.workers.dev`. Do not commit real names, personal emails, tester emails, IP addresses, account ids, session tokens, or SSH host aliases.
 - The public GitHub handle in existing repository URLs and gecko add-on ids is allowed.
 - Scrub pasted logs, stack traces, and terminal output before they go into a tracked file.
 - Never stage `test-results/`, `playwright-report/`, `blob-report/`, `coverage/`, `.output/`, or `.wrangler/`.
@@ -14,7 +14,7 @@ alwaysApply: true
 
 ```text
 # Bad
-Load the unpacked build from /home/<user>/Projects/pixiv-lingo/.output/chrome-mv3
+Load the unpacked build from /home/<user>/Projects/popyomi/.output/chrome-mv3
 Tester contact: a.person@example.net
 
 # Good

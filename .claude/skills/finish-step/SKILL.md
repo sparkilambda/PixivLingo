@@ -1,7 +1,7 @@
 ---
 name: finish-step
 description: >-
-  Closes the implementation of a PixivLingo roadmap step by running checks and
+  Closes the implementation of a Popyomi roadmap step by running checks and
   writing the validation guide. Use when the user says the step is ready for
   local review, asks to finish a step, or asks for the validation guide. Do not
   open the pull request from this skill.

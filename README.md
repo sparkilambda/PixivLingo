@@ -2,14 +2,14 @@
   <img src="assets/icon.svg" alt="" width="72" height="72" />
 </p>
 
-# PixivLingo
+# Popyomi
 
-PixivLingo is a Chrome and Firefox extension that puts translations on Pixiv
+Popyomi is a Chrome and Firefox extension that puts translations on Pixiv
 artwork and uses those translations to help you learn Japanese.
 
 ## What it does
 
-On a Pixiv artwork page, PixivLingo draws boxes around text that someone has
+On a Pixiv artwork page, Popyomi draws boxes around text that someone has
 already marked. You choose one mode in the popup:
 
 - **Translation.** Hover a box to see the translation in your preferred
@@ -23,7 +23,7 @@ translation, or voting needs a signed-in account.
 
 ## Install
 
-PixivLingo is in a closed beta. There is no public store listing yet.
+Popyomi is in a closed beta. There is no public store listing yet.
 
 - **Chrome.** Testers install from a private Chrome Web Store listing. Ask to be
   added as a trusted tester, then open the store URL you were sent.
@@ -32,9 +32,9 @@ PixivLingo is in a closed beta. There is no public store listing yet.
 
 Public Chrome and Firefox listings come later.
 
-## Using PixivLingo
+## Using Popyomi
 
-1. Open the PixivLingo popup from the browser toolbar.
+1. Open the Popyomi popup from the browser toolbar.
 2. Pick **Translation**, **Study**, or **Disabled**.
 3. Under **Languages**, search, add, reorder, and remove the languages you want.
    The first language that has a translation is the one hover and Study use.
@@ -54,9 +54,9 @@ translation, and time out or ban an account from the profile page.
 
 ## Privacy
 
-PixivLingo stores your mode, language list, and signed-in session in the
+Popyomi stores your mode, language list, and signed-in session in the
 browser. When you use Translation or Study, it sends the artwork id to the
-PixivLingo API so the extension can load that post's regions. Submitting,
+Popyomi API so the extension can load that post's regions. Submitting,
 voting, and signing in send the text and account details those actions need.
 Pixiv images are never copied or stored. The extension keeps box positions and
 text only. The full policy is in [docs/PRIVACY.md](docs/PRIVACY.md).
@@ -68,11 +68,11 @@ text only. The full policy is in [docs/PRIVACY.md](docs/PRIVACY.md).
 - Public store listings are not available yet.
 
 Report bugs and ask questions on
-[GitHub Issues](https://github.com/sparkilambda/PixivLingo/issues).
+[GitHub Issues](https://github.com/sparkilambda/Popyomi/issues).
 
 ## Contributing
 
-PixivLingo is built one roadmap step at a time. Read
+Popyomi is built one roadmap step at a time. Read
 [docs/WORKFLOW.md](docs/WORKFLOW.md) before you open a pull request.
 
 ### Prerequisites
@@ -166,7 +166,7 @@ docs/      Roadmap, workflow, architecture, style guide, ADRs, step guides
 
 ## License
 
-PixivLingo is free software under the
+Popyomi is free software under the
 [GNU Affero General Public License, version 3 or later](LICENSE). If you
 distribute a modified version, or run a modified Worker as a network service,
 you must offer the corresponding source under the same license.

@@ -5,7 +5,7 @@
 
 ## Context
 
-Step 31 lets moderators review reports on `moderation.html`. A box diagram of normalized coordinates is not enough to judge whether a region sits on the right text. The moderator needs the artwork page image, with the current and suggested boxes drawn on top. PixivLingo does not store or re-host Pixiv images. `i.pximg.net` returns 403 unless the request carries a `https://www.pixiv.net/` Referer. An extension page cannot set that header on an `<img>` request by itself. The image URL also cannot be built from the artwork id alone, because the path includes a date and some files include a login token.
+Step 31 lets moderators review reports on `moderation.html`. A box diagram of normalized coordinates is not enough to judge whether a region sits on the right text. The moderator needs the artwork page image, with the current and suggested boxes drawn on top. Popyomi does not store or re-host Pixiv images. `i.pximg.net` returns 403 unless the request carries a `https://www.pixiv.net/` Referer. An extension page cannot set that header on an `<img>` request by itself. The image URL also cannot be built from the artwork id alone, because the path includes a date and some files include a login token.
 
 The user asked, while reviewing step 31, to try this preview on the moderation page.
 

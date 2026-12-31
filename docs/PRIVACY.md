@@ -1,8 +1,8 @@
-# PixivLingo privacy policy
+# Popyomi privacy policy
 
-Last updated: 2026-12-29
+Last updated: 2026-12-31
 
-PixivLingo is a browser extension that shows translations on Pixiv artwork pages and uses those translations for Japanese study. This policy describes what the extension stores on the device and what it sends to the PixivLingo API.
+Popyomi is a browser extension that shows translations on Pixiv artwork pages and uses those translations for Japanese study. This policy describes what the extension stores on the device and what it sends to the Popyomi API.
 
 Tester builds and the later public build talk to the production Worker. The Worker runs on Cloudflare and stores data in Cloudflare D1.
 
@@ -27,7 +27,7 @@ When a moderator opens the Reports tab, the extension asks Pixiv for that artwor
 
 When the Browse page shows a thumbnail, the extension asks Pixiv for that artwork's page list and loads a thumbnail image. Those requests omit cookies. R-18 artworks make no thumbnail request. The image is shown in the extension and is not stored.
 
-When the mode is Translation or Study, the background worker calls the PixivLingo API with:
+When the mode is Translation or Study, the background worker calls the Popyomi API with:
 
 - The artwork id, so the Worker can return regions and translations for that post.
 - The artwork ids of thumbnails visible on a Pixiv listing page, so the Worker can say which of those artworks have translations and in which languages.
@@ -70,7 +70,7 @@ Cloudflare D1 stores:
 
 The Worker does not store Pixiv images. Cloudflare may keep ordinary request logs for the Worker, including IP address and time, as part of running the service.
 
-## What PixivLingo does not do
+## What Popyomi does not do
 
 - No analytics, advertising, or tracking pixels.
 - No sale of personal data.
@@ -95,4 +95,4 @@ The Worker does not store Pixiv images. Cloudflare may keep ordinary request log
 
 ## Contact
 
-Questions about this policy can go to the repository issues at [https://github.com/sparkilambda/PixivLingo](https://github.com/sparkilambda/PixivLingo).
+Questions about this policy can go to the repository issues at [https://github.com/sparkilambda/Popyomi](https://github.com/sparkilambda/Popyomi).

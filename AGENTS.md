@@ -1,6 +1,6 @@
-# PixivLingo
+# Popyomi
 
-PixivLingo is a Chrome and Firefox extension that puts translations on Pixiv artwork and uses those translations for learning Japanese. The user picks one mode: **Translation** (hover a text region for the preferred language, click for other translations and ratings), **Study** (the same regions open a word-order minigame instead of revealing the translation), or **Disabled** (the extension does nothing on the page).
+Popyomi is a Chrome and Firefox extension that puts translations on Pixiv artwork and uses those translations for learning Japanese. The user picks one mode: **Translation** (hover a text region for the preferred language, click for other translations and ratings), **Study** (the same regions open a word-order minigame instead of revealing the translation), or **Disabled** (the extension does nothing on the page).
 
 ## Stack
 

@@ -1,10 +1,10 @@
-name = "pixiv-lingo-api-dev"
+name = "popyomi-api-dev"
 main = "src/index.ts"
 compatibility_date = "2026-12-17"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "pixiv-lingo-local"
+database_name = "popyomi-local"
 database_id = "00000000-0000-0000-0000-000000000001"
 migrations_dir = "migrations"
 
@@ -12,24 +12,24 @@ migrations_dir = "migrations"
 crons = ["0 * * * *"]
 
 [env.staging]
-name = "pixiv-lingo-api-staging"
+name = "popyomi-api-staging"
 
 [[env.staging.d1_databases]]
 binding = "DB"
-database_name = "pixiv-lingo-staging"
-database_id = "cb8a64c5-81b9-42a5-bda2-7b84b6306778"
+database_name = "popyomi-staging"
+database_id = "12d559d8-0a81-4a0d-b5dc-33d24e599abc"
 migrations_dir = "migrations"
 
 [env.staging.triggers]
 crons = ["0 * * * *"]
 
 [env.production]
-name = "pixiv-lingo-api"
+name = "popyomi-api"
 
 [[env.production.d1_databases]]
 binding = "DB"
-database_name = "pixiv-lingo-production"
-database_id = "cba88c61-25c4-41a4-b47a-26217c4db1d9"
+database_name = "popyomi-production"
+database_id = "861c35c8-f15d-4703-a7ca-91c6c6ace02c"
 migrations_dir = "migrations"
 
 [env.production.triggers]

@@ -28,7 +28,7 @@ describe('assertBuildEnv', () => {
     expect(() =>
       assertBuildEnv({
         useMock: false,
-        apiBaseUrl: 'https://pixiv-lingo-api.example.workers.dev',
+        apiBaseUrl: 'https://popyomi-api.example.workers.dev',
       }),
     ).not.toThrow();
   });

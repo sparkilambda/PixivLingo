@@ -7,7 +7,7 @@ import { RegionPreview } from './RegionPreview';
 
 function resolutionError(code: ReportErrorCode): string {
   if (code === 'unauthorized') {
-    return 'Sign in from the PixivLingo popup to moderate.';
+    return 'Sign in from the Popyomi popup to moderate.';
   }
   if (code === 'forbidden' || code === 'unsupported') {
     return 'You cannot do that.';

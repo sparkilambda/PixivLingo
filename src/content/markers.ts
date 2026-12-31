@@ -8,13 +8,13 @@ export function applyDetectionMarkers(
 ): void {
   if (!illustId) {
     clearDetectionMarkers(root);
-    console.debug('PixivLingo artwork: none');
+    console.debug('Popyomi artwork: none');
     return;
   }
 
   root.setAttribute(ILLUST_ATTRIBUTE, illustId);
   root.setAttribute(PAGES_ATTRIBUTE, String(pageCount));
-  console.debug(`PixivLingo artwork: ${illustId} (${pageCount} pages)`);
+  console.debug(`Popyomi artwork: ${illustId} (${pageCount} pages)`);
 }
 
 export function clearDetectionMarkers(root: HTMLElement): void {

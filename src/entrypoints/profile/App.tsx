@@ -85,7 +85,7 @@ export function followErrorMessage(
   until?: string,
 ): string {
   if (code === 'unauthorized') {
-    return 'Sign in from the PixivLingo popup to follow.';
+    return 'Sign in from the Popyomi popup to follow.';
   }
   if (code === 'private') {
     return 'This profile is private.';

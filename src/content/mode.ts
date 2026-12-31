@@ -9,5 +9,5 @@ export function applyMode(root: HTMLElement, mode: Mode): void {
   }
 
   root.setAttribute(MODE_ATTRIBUTE, mode);
-  console.debug(`PixivLingo mode: ${mode}`);
+  console.debug(`Popyomi mode: ${mode}`);
 }

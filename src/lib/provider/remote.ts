@@ -329,7 +329,7 @@ function parseTranslationSubmit(
   return null;
 }
 
-/** Reads regions and translations from the PixivLingo Worker API. */
+/** Reads regions and translations from the Popyomi Worker API. */
 export class RemoteProvider implements TranslationProvider {
   constructor(
     private readonly baseUrl: string,

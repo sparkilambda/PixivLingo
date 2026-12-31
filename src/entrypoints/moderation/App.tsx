@@ -171,7 +171,7 @@ export default function App({
     return (
       <main className="moderation-page">
         <h1>Moderation</h1>
-        <p>Sign in from the PixivLingo popup to moderate.</p>
+        <p>Sign in from the Popyomi popup to moderate.</p>
       </main>
     );
   }

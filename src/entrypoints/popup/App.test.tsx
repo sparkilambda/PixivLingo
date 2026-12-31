@@ -48,15 +48,15 @@ describe('App', () => {
     vi.unstubAllEnvs();
   });
 
-  it('renders the PixivLingo heading', async () => {
+  it('renders the Popyomi heading', async () => {
     render(<App />);
-    await screen.findByRole('heading', { name: 'PixivLingo' });
+    await screen.findByRole('heading', { name: 'Popyomi' });
   });
 
   it('shows the decorative icon in the header', async () => {
     render(<App />);
     await screen.findByRole('radio', { name: 'Disabled' });
-    expect(screen.getByRole('heading', { name: 'PixivLingo' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Popyomi' })).toBeTruthy();
 
     const icon = document.querySelector('img');
     expect(icon).toBeInstanceOf(HTMLImageElement);

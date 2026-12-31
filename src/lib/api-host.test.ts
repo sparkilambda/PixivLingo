@@ -18,8 +18,8 @@ describe('apiHostMatchPatterns', () => {
 
   it('keeps a workers.dev host without adding localhost', () => {
     expect(
-      apiHostMatchPatterns('https://pixiv-lingo-api.example.workers.dev'),
-    ).toEqual(['https://pixiv-lingo-api.example.workers.dev/*']);
+      apiHostMatchPatterns('https://popyomi-api.example.workers.dev'),
+    ).toEqual(['https://popyomi-api.example.workers.dev/*']);
   });
 
   it('returns no patterns for an empty or invalid URL', () => {

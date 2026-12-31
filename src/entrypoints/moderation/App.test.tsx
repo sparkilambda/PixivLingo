@@ -121,7 +121,7 @@ describe('Moderation App', () => {
     render(<App source="remote" />);
 
     expect(
-      await screen.findByText('Sign in from the PixivLingo popup to moderate.'),
+      await screen.findByText('Sign in from the Popyomi popup to moderate.'),
     ).toBeTruthy();
   });
 

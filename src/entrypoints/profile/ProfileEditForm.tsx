@@ -30,7 +30,7 @@ export function displayNameErrorMessage(code: DisplayNameErrorCode): string {
     return 'You cannot change your display name while restricted.';
   }
   if (code === 'unauthorized') {
-    return 'Sign in from the PixivLingo popup to change your display name.';
+    return 'Sign in from the Popyomi popup to change your display name.';
   }
   if (code === 'forbidden') {
     return 'You cannot change this display name.';
@@ -60,7 +60,7 @@ export function profileUpdateErrorMessage(
     return 'You cannot change your bio or links while restricted.';
   }
   if (code === 'unauthorized') {
-    return 'Sign in from the PixivLingo popup to edit this profile.';
+    return 'Sign in from the Popyomi popup to edit this profile.';
   }
   if (code === 'forbidden') {
     return 'You cannot edit this profile.';

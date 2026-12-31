@@ -19,7 +19,7 @@ function PopupHeader() {
   return (
     <div className="flex items-center gap-2">
       <img src="/icon/128.png" alt="" className="h-6 w-6" />
-      <h1 className="text-lg font-semibold">PixivLingo</h1>
+      <h1 className="text-lg font-semibold">Popyomi</h1>
     </div>
   );
 }

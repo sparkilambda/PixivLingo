@@ -43,7 +43,7 @@ export function RequestForm({
   return (
     <form
       ref={formRef}
-      className="pixiv-lingo-request-form pl-surface"
+      className="popyomi-request-form pl-surface"
       aria-label="Request translation"
       onSubmit={(event) => {
         event.preventDefault();
@@ -53,7 +53,7 @@ export function RequestForm({
         onSubmit(language);
       }}
     >
-      <label className="pixiv-lingo-field">
+      <label className="popyomi-field">
         Language
         <select
           aria-label="Language"
@@ -72,11 +72,11 @@ export function RequestForm({
         </select>
       </label>
       {error ? (
-        <p className="pixiv-lingo-unavailable" aria-live="polite">
+        <p className="popyomi-unavailable" aria-live="polite">
           {error}
         </p>
       ) : null}
-      <div className="pixiv-lingo-submit-actions">
+      <div className="popyomi-submit-actions">
         <button
           type="submit"
           className="pl-button pl-button-primary"

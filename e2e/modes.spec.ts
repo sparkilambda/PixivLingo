@@ -26,7 +26,7 @@ test('mode changes update the marker on an open Pixiv tab', async ({
   const pixiv = await context.newPage();
   await pixiv.goto('https://www.pixiv.net/en/');
   await expect(pixiv.locator('html')).toHaveAttribute(
-    'data-pixiv-lingo-mode',
+    'data-popyomi-mode',
     'translation',
   );
 
@@ -34,18 +34,16 @@ test('mode changes update the marker on an open Pixiv tab', async ({
   await popup.goto(`chrome-extension://${extensionId}/popup.html`);
   await popup.getByRole('radio', { name: 'Study' }).check();
   await expect(pixiv.locator('html')).toHaveAttribute(
-    'data-pixiv-lingo-mode',
+    'data-popyomi-mode',
     'study',
   );
 
   await popup.getByRole('radio', { name: 'Translation' }).check();
   await expect(pixiv.locator('html')).toHaveAttribute(
-    'data-pixiv-lingo-mode',
+    'data-popyomi-mode',
     'translation',
   );
 
   await popup.getByRole('radio', { name: 'Disabled' }).check();
-  await expect(pixiv.locator('html')).not.toHaveAttribute(
-    'data-pixiv-lingo-mode',
-  );
+  await expect(pixiv.locator('html')).not.toHaveAttribute('data-popyomi-mode');
 });

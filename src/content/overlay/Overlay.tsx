@@ -322,7 +322,7 @@ export function Overlay({
       }
       const path = event.composedPath();
       const requestForm = layerRef.current?.querySelector(
-        '.pixiv-lingo-request-form',
+        '.popyomi-request-form',
       );
       if (requestForm && path.includes(requestForm)) {
         return;
@@ -334,7 +334,7 @@ export function Overlay({
         onCancelRequestRef.current?.();
         return;
       }
-      const panel = layerRef.current?.querySelector('.pixiv-lingo-panel');
+      const panel = layerRef.current?.querySelector('.popyomi-panel');
       if (panel && path.includes(panel)) {
         return;
       }
@@ -402,7 +402,7 @@ export function Overlay({
         layerRef.current = node;
         setLayerNode((current) => (current === node ? current : node));
       }}
-      className="pixiv-lingo-layer"
+      className="popyomi-layer"
       data-drawing={editorOpen ? 'true' : 'false'}
     >
       {regions.map((region) =>
@@ -516,7 +516,7 @@ export function Overlay({
         />
       ) : null}
       {interactive && pages.length > 0 && onStartDraw && onCancelDraw ? (
-        <div className="pixiv-lingo-add-region-anchor">
+        <div className="popyomi-add-region-anchor">
           <AddRegionButton
             drawing={editorOpen}
             onStart={onStartDraw}
@@ -540,7 +540,7 @@ export function Overlay({
       {showRequest && requestMount && requestMessage && !requestFormOpen ? (
         <p
           ref={requestMessageRef}
-          className="pixiv-lingo-request-message"
+          className="popyomi-request-message"
           aria-live="polite"
         >
           {requestMessage}
@@ -551,7 +551,7 @@ export function Overlay({
       requestFormOpen &&
       onSubmitRequest &&
       onCancelRequest ? (
-        <div ref={requestPopupRef} className="pixiv-lingo-request-popup">
+        <div ref={requestPopupRef} className="popyomi-request-popup">
           <RequestForm
             defaultLanguage={requestLanguage}
             preferredLanguages={languages}

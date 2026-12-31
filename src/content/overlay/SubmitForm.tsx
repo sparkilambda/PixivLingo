@@ -61,7 +61,7 @@ export function SubmitForm({
       box={box}
       width={280}
       label={kind === 'region' ? 'Add region' : 'Add translation'}
-      className="pixiv-lingo-submit"
+      className="popyomi-submit"
       onSubmit={(event) => {
         event.preventDefault();
         const trimmedOriginal = original.trim();
@@ -82,7 +82,7 @@ export function SubmitForm({
         });
       }}
     >
-      <div className="pixiv-lingo-panel-header">
+      <div className="popyomi-panel-header">
         <p>{kind === 'region' ? 'New region' : 'Add translation'}</p>
         <button
           type="button"
@@ -94,7 +94,7 @@ export function SubmitForm({
         </button>
       </div>
       {kind === 'region' ? (
-        <label className="pixiv-lingo-field">
+        <label className="popyomi-field">
           Original text
           <textarea
             aria-label="Original text"
@@ -107,7 +107,7 @@ export function SubmitForm({
         </label>
       ) : (
         <>
-          <label className="pixiv-lingo-field">
+          <label className="popyomi-field">
             Language
             <select
               aria-label="Language"
@@ -125,7 +125,7 @@ export function SubmitForm({
               ))}
             </select>
           </label>
-          <label className="pixiv-lingo-field">
+          <label className="popyomi-field">
             Translation
             <textarea
               aria-label="Translation"
@@ -139,11 +139,11 @@ export function SubmitForm({
         </>
       )}
       {shownError ? (
-        <p className="pixiv-lingo-unavailable" aria-live="polite">
+        <p className="popyomi-unavailable" aria-live="polite">
           {shownError}
         </p>
       ) : null}
-      <div className="pixiv-lingo-submit-actions">
+      <div className="popyomi-submit-actions">
         <button
           type="submit"
           className="pl-button pl-button-primary"

@@ -2,7 +2,7 @@ import overlayCss from '../overlay/style.css?inline';
 import { languageNames, type LanguageCode } from '../../lib/languages';
 import { thumbnailTagSlot } from '../pixiv';
 
-export const TAG_HOST_NAME = 'pixiv-lingo-tag';
+export const TAG_HOST_NAME = 'popyomi-tag';
 
 const HOST_CSS = `:host {
   all: initial;
@@ -15,7 +15,7 @@ const HOST_CSS = `:host {
   pointer-events: none !important;
 }`;
 
-const POSITION_ATTR = 'data-pixiv-lingo-tag-position';
+const POSITION_ATTR = 'data-popyomi-tag-position';
 
 export function tagLanguages(
   available: readonly string[],
@@ -57,13 +57,13 @@ function restorePosition(slot: HTMLElement): void {
 }
 
 function renderPills(root: ShadowRoot, codes: readonly LanguageCode[]): void {
-  const group = root.querySelector('.pixiv-lingo-listing-tags');
+  const group = root.querySelector('.popyomi-listing-tags');
   if (!(group instanceof HTMLElement)) {
     return;
   }
   const label = translatedLabel(codes);
   const next = codes.map((code) => code.toUpperCase()).join(' ');
-  const current = [...group.querySelectorAll('.pixiv-lingo-listing-tag')]
+  const current = [...group.querySelectorAll('.popyomi-listing-tag')]
     .map((pill) => pill.textContent)
     .join(' ');
   if (current === next && group.getAttribute('aria-label') === label) {
@@ -74,7 +74,7 @@ function renderPills(root: ShadowRoot, codes: readonly LanguageCode[]): void {
   group.replaceChildren(
     ...codes.map((code) => {
       const pill = document.createElement('span');
-      pill.className = 'pixiv-lingo-listing-tag';
+      pill.className = 'popyomi-listing-tag';
       pill.setAttribute('aria-hidden', 'true');
       pill.textContent = code.toUpperCase();
       return pill;
@@ -104,7 +104,7 @@ export function mountListingTag(
   const style = document.createElement('style');
   style.textContent = `${HOST_CSS}\n${overlayCss}`;
   const group = document.createElement('div');
-  group.className = 'pixiv-lingo-listing-tags';
+  group.className = 'popyomi-listing-tags';
   group.setAttribute('role', 'group');
   root.append(style, group);
   renderPills(root, codes);

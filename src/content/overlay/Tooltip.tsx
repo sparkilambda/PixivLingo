@@ -15,17 +15,17 @@ export function Tooltip({ box, text, original }: TooltipProps) {
       ref={(node) => {
         ref.current = node;
       }}
-      className="pixiv-lingo-tooltip pl-surface"
+      className="popyomi-tooltip pl-surface"
       role="tooltip"
       style={style}
     >
       {text === null ? (
         <>
-          <p className="pixiv-lingo-unavailable">Translation unavailable</p>
-          <p className="pixiv-lingo-original">{original}</p>
+          <p className="popyomi-unavailable">Translation unavailable</p>
+          <p className="popyomi-original">{original}</p>
         </>
       ) : (
-        <p className="pixiv-lingo-tooltip-text">{text}</p>
+        <p className="popyomi-tooltip-text">{text}</p>
       )}
     </div>
   );

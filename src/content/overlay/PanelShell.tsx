@@ -36,7 +36,7 @@ export const PanelShell = forwardRef<
   const panelRef = useRef<HTMLDivElement | HTMLFormElement | null>(null);
   const { ref: placementRef, style } = usePlacement(box, width);
   const classes = [
-    'pixiv-lingo-panel',
+    'popyomi-panel',
     'pl-surface',
     width === undefined ? 'is-expandable' : null,
     className,

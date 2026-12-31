@@ -22,7 +22,7 @@ export function ReportForm({
 
   return (
     <form
-      className="pixiv-lingo-report-form"
+      className="popyomi-report-form"
       onSubmit={(event) => {
         event.preventDefault();
         if (!canSend) {
@@ -31,7 +31,7 @@ export function ReportForm({
         onSend(reason, note);
       }}
     >
-      <label className="pixiv-lingo-field">
+      <label className="popyomi-field">
         Reason
         <select
           aria-label="Reason"
@@ -52,7 +52,7 @@ export function ReportForm({
           ))}
         </select>
       </label>
-      <label className="pixiv-lingo-field">
+      <label className="popyomi-field">
         Note
         <textarea
           aria-label="Note"
@@ -63,7 +63,7 @@ export function ReportForm({
           }}
         />
       </label>
-      <div className="pixiv-lingo-submit-actions">
+      <div className="popyomi-submit-actions">
         <button
           type="submit"
           className="pl-button pl-button-primary"

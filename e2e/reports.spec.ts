@@ -75,7 +75,5 @@ test('suggests a region edit that resizes the box and changes the text', async (
 
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('Suggestion sent.');
-  await expect(dialog.locator('.pixiv-lingo-original')).toHaveText(
-    'こんにちは',
-  );
+  await expect(dialog.locator('.popyomi-original')).toHaveText('こんにちは');
 });

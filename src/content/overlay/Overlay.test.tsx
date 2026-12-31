@@ -223,17 +223,15 @@ describe('Overlay', () => {
     const dialog = screen.getByRole('dialog', { name: 'Translation details' });
     expect(dialog.textContent).toContain('こんにちは');
     expect(dialog.textContent).toContain('Olá');
-    const texts = [
-      ...dialog.querySelectorAll('.pixiv-lingo-candidate-text'),
-    ].map((node) => node.textContent);
-    expect(texts).toEqual(['Olá', 'Hola', 'Hello']);
-    expect(dialog.querySelectorAll('.pixiv-lingo-language-tag')).toHaveLength(
-      3,
+    const texts = [...dialog.querySelectorAll('.popyomi-candidate-text')].map(
+      (node) => node.textContent,
     );
+    expect(texts).toEqual(['Olá', 'Hola', 'Hello']);
+    expect(dialog.querySelectorAll('.popyomi-language-tag')).toHaveLength(3);
     expect(dialog.textContent).toContain('Español');
     expect(dialog.textContent).toContain('English');
     const shownUpvote = dialog.querySelector(
-      '.pixiv-lingo-shown [aria-label="Upvote"]',
+      '.popyomi-shown [aria-label="Upvote"]',
     );
     expect(shownUpvote?.textContent).toContain('8');
   });
@@ -279,7 +277,7 @@ describe('Overlay', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Translation details' });
     const texts = () =>
-      [...dialog.querySelectorAll('.pixiv-lingo-candidate-text')].map(
+      [...dialog.querySelectorAll('.popyomi-candidate-text')].map(
         (node) => node.textContent,
       );
 
@@ -341,7 +339,7 @@ describe('Overlay', () => {
     render(<Harness />);
 
     const shown = document.querySelector(
-      '.pixiv-lingo-shown [aria-label="Upvote"]',
+      '.popyomi-shown [aria-label="Upvote"]',
     );
     if (!(shown instanceof HTMLElement)) {
       throw new Error('missing upvote');
@@ -370,7 +368,7 @@ describe('Overlay', () => {
       />,
     );
 
-    const shown = document.querySelector('.pixiv-lingo-shown');
+    const shown = document.querySelector('.popyomi-shown');
     const upvote = shown?.querySelector('[aria-label="Upvote"]');
     const downvote = shown?.querySelector('[aria-label="Downvote"]');
     expect(upvote?.textContent).toContain('10');
@@ -396,7 +394,7 @@ describe('Overlay', () => {
     );
 
     const upvote = document.querySelector(
-      '.pixiv-lingo-shown [aria-label="Upvote"]',
+      '.popyomi-shown [aria-label="Upvote"]',
     );
     expect(upvote).toBeInstanceOf(HTMLButtonElement);
     expect(upvote).toHaveProperty('disabled', true);
@@ -491,8 +489,8 @@ describe('Overlay', () => {
     );
 
     const addRegion = screen.getByRole('button', { name: 'Add region' });
-    const host = document.querySelector('pixiv-lingo-request');
-    const button = host?.shadowRoot?.querySelector('.pixiv-lingo-request');
+    const host = document.querySelector('popyomi-request');
+    const button = host?.shadowRoot?.querySelector('.popyomi-request');
     if (!(button instanceof HTMLButtonElement)) {
       throw new Error('request button is missing from the Like bar');
     }
@@ -523,11 +521,11 @@ describe('Overlay', () => {
       onOpenRequest: () => undefined,
     };
     const { rerender } = render(<Overlay {...props} requestCount={3} />);
-    const host = document.querySelector('pixiv-lingo-request');
+    const host = document.querySelector('popyomi-request');
     expect(host?.nextElementSibling).toBe(like);
 
     rerender(<Overlay {...props} requestCount={4} />);
-    expect(document.querySelector('pixiv-lingo-request')).toBe(host);
+    expect(document.querySelector('popyomi-request')).toBe(host);
     expect(host?.nextElementSibling).toBe(like);
   });
 
@@ -596,8 +594,8 @@ describe('Overlay', () => {
       />,
     );
 
-    const host = document.querySelector('pixiv-lingo-request');
-    const button = host?.shadowRoot?.querySelector('.pixiv-lingo-request');
+    const host = document.querySelector('popyomi-request');
+    const button = host?.shadowRoot?.querySelector('.popyomi-request');
     expect(button).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
   });
@@ -742,12 +740,12 @@ describe('Overlay', () => {
     );
 
     const dialog = screen.getByRole('dialog', { name: 'Translation details' });
-    expect(dialog.querySelector('.pixiv-lingo-original')?.textContent).toBe(
+    expect(dialog.querySelector('.popyomi-original')?.textContent).toBe(
       'こん\nにちは',
     );
-    expect(
-      dialog.querySelector('.pixiv-lingo-candidate-text')?.textContent,
-    ).toBe('Hello\nthere');
+    expect(dialog.querySelector('.popyomi-candidate-text')?.textContent).toBe(
+      'Hello\nthere',
+    );
   });
 
   it('keeps arrow keys inside the new region editor', () => {
@@ -952,7 +950,7 @@ describe('Overlay', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check' }));
     fireEvent.click(screen.getByRole('button', { name: 'Show answer' }));
 
-    expect(dialog.querySelector('.pixiv-lingo-study-answer')?.textContent).toBe(
+    expect(dialog.querySelector('.popyomi-study-answer')?.textContent).toBe(
       'Hello\nthere',
     );
   });
@@ -1074,7 +1072,7 @@ describe('Overlay', () => {
     expect(
       screen
         .getByRole('dialog', { name: 'Translation details' })
-        .querySelector('.pixiv-lingo-panel-header')
+        .querySelector('.popyomi-panel-header')
         ?.querySelector('[aria-label="Close"]'),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
@@ -1261,7 +1259,7 @@ describe('Overlay', () => {
     expect(target?.textContent).toContain('Sign in from the popup to vote.');
     expect(other?.textContent).not.toContain('Sign in from the popup to vote.');
     expect(
-      dialog.querySelector('.pixiv-lingo-panel-header')?.nextElementSibling
+      dialog.querySelector('.popyomi-panel-header')?.nextElementSibling
         ?.textContent,
     ).not.toBe('Sign in from the popup to vote.');
   });
@@ -1285,7 +1283,7 @@ describe('Overlay', () => {
     );
 
     const dialog = screen.getByRole('dialog', { name: 'Translation details' });
-    const header = dialog.querySelector('.pixiv-lingo-panel-header');
+    const header = dialog.querySelector('.popyomi-panel-header');
     expect(header?.querySelector('[aria-label="Close"]')).toBeTruthy();
     expect(header?.nextElementSibling?.textContent).toBe(
       'Delete the translations on this region first.',

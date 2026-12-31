@@ -49,10 +49,10 @@ export function StudyPanel({
       box={box}
       minWidth={320}
       label="Word order game"
-      className="pixiv-lingo-study"
+      className="popyomi-study"
     >
-      <div className="pixiv-lingo-panel-header">
-        <p className="pixiv-lingo-original">{original}</p>
+      <div className="popyomi-panel-header">
+        <p className="popyomi-original">{original}</p>
         <button
           type="button"
           className="pl-button pl-button-ghost pl-button-icon"
@@ -64,13 +64,13 @@ export function StudyPanel({
       </div>
       {puzzle && translation ? (
         <>
-          <span className="pixiv-lingo-language-tag pl-chip">
+          <span className="popyomi-language-tag pl-chip">
             {languageLabel(translation.language)}
           </span>
-          <p className="pixiv-lingo-study-label">Your sentence</p>
-          <div className="pixiv-lingo-answer" aria-label="Your sentence">
+          <p className="popyomi-study-label">Your sentence</p>
+          <div className="popyomi-answer" aria-label="Your sentence">
             {placed.length === 0 ? (
-              <p className="pixiv-lingo-answer-placeholder">
+              <p className="popyomi-answer-placeholder">
                 Tap words below to build the sentence
               </p>
             ) : (
@@ -78,7 +78,7 @@ export function StudyPanel({
                 <button
                   key={bankIndex}
                   type="button"
-                  className="pixiv-lingo-tile is-placed"
+                  className="popyomi-tile is-placed"
                   onClick={() => {
                     edit(placed.filter((index) => index !== bankIndex));
                   }}
@@ -88,13 +88,13 @@ export function StudyPanel({
               ))
             )}
           </div>
-          <p className="pixiv-lingo-study-label">Word bank</p>
-          <div className="pixiv-lingo-bank" aria-label="Word bank">
+          <p className="popyomi-study-label">Word bank</p>
+          <div className="popyomi-bank" aria-label="Word bank">
             {remaining.map((bankIndex) => (
               <button
                 key={bankIndex}
                 type="button"
-                className="pixiv-lingo-tile"
+                className="popyomi-tile"
                 onClick={() => {
                   edit([...placed, bankIndex]);
                 }}
@@ -103,7 +103,7 @@ export function StudyPanel({
               </button>
             ))}
           </div>
-          <div className="pixiv-lingo-study-actions">
+          <div className="popyomi-study-actions">
             <button
               type="button"
               className="pl-button pl-button-primary"
@@ -138,31 +138,28 @@ export function StudyPanel({
             ) : null}
           </div>
           {result === 'correct' ? (
-            <p
-              className="pixiv-lingo-study-result is-correct"
-              aria-live="polite"
-            >
+            <p className="popyomi-study-result is-correct" aria-live="polite">
               Correct
             </p>
           ) : null}
           {result === 'wrong' ? (
-            <p className="pixiv-lingo-study-result is-wrong" aria-live="polite">
+            <p className="popyomi-study-result is-wrong" aria-live="polite">
               Not quite
             </p>
           ) : null}
           {showAnswer ? (
-            <p className="pixiv-lingo-study-answer" aria-live="polite">
+            <p className="popyomi-study-answer" aria-live="polite">
               {puzzle.sentence}
             </p>
           ) : null}
         </>
       ) : (
-        <p className="pixiv-lingo-unavailable" aria-live="polite">
+        <p className="popyomi-unavailable" aria-live="polite">
           No translation to practice in your languages
         </p>
       )}
       {onAddTranslation ? (
-        <div className="pixiv-lingo-submit-actions pixiv-lingo-study-footer">
+        <div className="popyomi-submit-actions popyomi-study-footer">
           <button
             type="button"
             className="pl-button pl-button-secondary"

@@ -49,7 +49,7 @@ test('places the translation words in order and checks Correct', async ({
 
   await dialog.getByRole('button', { name: 'Check' }).click();
   await expect(dialog.getByText('Correct', { exact: true })).toBeVisible();
-  await expect(dialog.locator('.pixiv-lingo-study-answer')).toHaveText(
+  await expect(dialog.locator('.popyomi-study-answer')).toHaveText(
     'Good morning, the weather is nice today',
   );
 });
@@ -67,7 +67,7 @@ test('marks a wrong order and reveals the sentence', async ({
 
   await expect(dialog.getByText('Not quite', { exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Show answer' }).click();
-  await expect(dialog.locator('.pixiv-lingo-study-answer')).toHaveText(
+  await expect(dialog.locator('.popyomi-study-answer')).toHaveText(
     'Good morning, the weather is nice today',
   );
 });

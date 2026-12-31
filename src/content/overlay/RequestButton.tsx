@@ -21,7 +21,7 @@ export function RequestButton({
     <button
       type="button"
       className={[
-        'pixiv-lingo-request',
+        'popyomi-request',
         onBar ? 'is-bar' : 'pl-button pl-button-secondary',
       ]
         .filter(Boolean)
@@ -31,7 +31,7 @@ export function RequestButton({
       onClick={onClick}
     >
       {requested ? 'Requested' : 'Request translation'}
-      <span className="pixiv-lingo-language-tag pl-chip">
+      <span className="popyomi-language-tag pl-chip">
         「{languageLabel(language)}」
       </span>
       <span>{count}</span>

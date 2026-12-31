@@ -1,6 +1,6 @@
 import type { Mode } from '../lib/storage';
 
-export const MODE_ATTRIBUTE = 'data-pixiv-lingo-mode';
+export const MODE_ATTRIBUTE = 'data-popyomi-mode';
 
 export function applyMode(root: HTMLElement, mode: Mode): void {
   if (mode === 'disabled') {

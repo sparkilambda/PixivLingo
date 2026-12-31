@@ -111,7 +111,7 @@ test('draws a region and submits only the original text', async ({
   await expect(pixiv.locator('[data-region-id^="mock-r-"]')).toHaveCount(1);
   await pixiv.locator('[data-region-id^="mock-r-"]').click();
   const details = pixiv.getByRole('dialog', { name: 'Translation details' });
-  const shownOriginal = details.locator('.pixiv-lingo-original');
+  const shownOriginal = details.locator('.popyomi-original');
   await expect(shownOriginal).toHaveCSS('white-space', 'pre-wrap');
   expect(await shownOriginal.evaluate((node) => node.textContent)).toBe(
     'こん\nにちは',
@@ -147,9 +147,7 @@ test('translation panel widens for a long original', async ({
   const details = pixiv.getByRole('dialog', { name: 'Translation details' });
   await expect(details).toBeVisible();
   const panelBox = await details.boundingBox();
-  const originalBox = await details
-    .locator('.pixiv-lingo-original')
-    .boundingBox();
+  const originalBox = await details.locator('.popyomi-original').boundingBox();
   const closeBox = await details
     .getByRole('button', { name: 'Close' })
     .boundingBox();
@@ -181,7 +179,7 @@ test('translation panel widens for a long original', async ({
   await expect(longDetails).toBeVisible();
   const longPanelBox = await longDetails.boundingBox();
   const longOriginalBox = await longDetails
-    .locator('.pixiv-lingo-original')
+    .locator('.popyomi-original')
     .boundingBox();
   if (!longPanelBox || !longOriginalBox) {
     throw new Error('missing long panel geometry');
@@ -229,7 +227,7 @@ test('adds a translation to an existing region in Translation mode', async ({
 
   await expect(dialog).toBeVisible();
   const shownTranslation = dialog.locator(
-    '[data-candidate-id^="mock-c-"] .pixiv-lingo-candidate-text',
+    '[data-candidate-id^="mock-c-"] .popyomi-candidate-text',
   );
   await expect(shownTranslation).toHaveCSS('white-space', 'pre-wrap');
   expect(await shownTranslation.evaluate((node) => node.textContent)).toBe(
@@ -412,7 +410,7 @@ test('edits an own mock region and restores it on Escape', async ({
   await editForm.getByRole('button', { name: 'Save' }).click();
 
   await expect(details).toBeVisible();
-  await expect(details.locator('.pixiv-lingo-original')).toHaveText('直した');
+  await expect(details.locator('.popyomi-original')).toHaveText('直した');
   const after = await region.boundingBox();
   if (!before || !after) {
     throw new Error('missing region geometry');
@@ -424,7 +422,7 @@ test('edits an own mock region and restores it on Escape', async ({
   await cancelForm.getByLabel('Original text').fill('やめる');
   await pixiv.keyboard.press('Escape');
   await expect(details).toBeVisible();
-  await expect(details.locator('.pixiv-lingo-original')).toHaveText('直した');
+  await expect(details.locator('.popyomi-original')).toHaveText('直した');
 });
 
 test('Study Show answer keeps line breaks in a submitted translation', async ({
@@ -465,7 +463,7 @@ test('Study Show answer keeps line breaks in a submitted translation', async ({
   await game.getByRole('button', { name: 'Check' }).click();
   await game.getByRole('button', { name: 'Show answer' }).click();
 
-  const answer = game.locator('.pixiv-lingo-study-answer');
+  const answer = game.locator('.popyomi-study-answer');
   await expect(answer).toHaveCSS('white-space', 'pre-wrap');
   expect(await answer.evaluate((node) => node.textContent)).toBe('Hi\nthere');
 });

@@ -1,5 +1,5 @@
-export const ILLUST_ATTRIBUTE = 'data-pixiv-lingo-illust';
-export const PAGES_ATTRIBUTE = 'data-pixiv-lingo-pages';
+export const ILLUST_ATTRIBUTE = 'data-popyomi-illust';
+export const PAGES_ATTRIBUTE = 'data-popyomi-pages';
 
 export function applyDetectionMarkers(
   root: HTMLElement,

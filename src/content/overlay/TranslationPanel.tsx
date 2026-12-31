@@ -62,7 +62,7 @@ const PAGE_SIZE = 3;
 function ThumbIcon({ down = false }: { down?: boolean }) {
   return (
     <svg
-      className="pixiv-lingo-vote-icon"
+      className="popyomi-vote-icon"
       viewBox="0 0 24 24"
       width="14"
       height="14"
@@ -95,11 +95,11 @@ function VoteButtons({
   locked: boolean;
   onVote: (candidateId: string, value: VoteValue | null) => void;
 }) {
-  const upCountId = `pixiv-lingo-upvotes-${candidate.id}`;
-  const downCountId = `pixiv-lingo-downvotes-${candidate.id}`;
+  const upCountId = `popyomi-upvotes-${candidate.id}`;
+  const downCountId = `popyomi-downvotes-${candidate.id}`;
 
   return (
-    <span className="pixiv-lingo-votes">
+    <span className="popyomi-votes">
       <button
         type="button"
         className="pl-button pl-button-icon"
@@ -137,8 +137,8 @@ function CardMessage({ message }: { message: PanelMessage }) {
     <p
       className={
         message.tone === 'error'
-          ? 'pixiv-lingo-card-message is-error'
-          : 'pixiv-lingo-card-message is-notice'
+          ? 'popyomi-card-message is-error'
+          : 'popyomi-card-message is-notice'
       }
       aria-live="polite"
     >
@@ -184,22 +184,20 @@ function CandidateCard({
   return (
     <div
       className={
-        featured
-          ? 'pixiv-lingo-candidate pixiv-lingo-shown'
-          : 'pixiv-lingo-candidate'
+        featured ? 'popyomi-candidate popyomi-shown' : 'popyomi-candidate'
       }
       data-candidate-id={candidate.id}
     >
-      <div className="pixiv-lingo-candidate-body">
-        <span className="pixiv-lingo-language-tag pl-chip">
+      <div className="popyomi-candidate-body">
+        <span className="popyomi-language-tag pl-chip">
           {languageLabel(candidate.language)}
         </span>
-        <p className="pixiv-lingo-candidate-text">{candidate.text}</p>
+        <p className="popyomi-candidate-text">{candidate.text}</p>
         {showProfile && onOpenProfile ? (
-          <p className="pixiv-lingo-candidate-meta">
+          <p className="popyomi-candidate-meta">
             <button
               type="button"
-              className="pixiv-lingo-author-link"
+              className="popyomi-author-link"
               aria-label={`Open profile of ${candidate.authorName}`}
               onClick={() => {
                 onOpenProfile(candidate.authorId);
@@ -209,10 +207,10 @@ function CandidateCard({
             </button>
           </p>
         ) : (
-          <p className="pixiv-lingo-candidate-meta">{candidate.authorName}</p>
+          <p className="popyomi-candidate-meta">{candidate.authorName}</p>
         )}
       </div>
-      <div className="pixiv-lingo-candidate-footer">
+      <div className="popyomi-candidate-footer">
         <VoteButtons
           candidate={candidate}
           vote={vote}
@@ -220,7 +218,7 @@ function CandidateCard({
           onVote={onVote}
         />
         {showDelete || showReport ? (
-          <span className="pixiv-lingo-candidate-actions">
+          <span className="popyomi-candidate-actions">
             {showReport && onReportCandidate && !reporting ? (
               <button
                 type="button"
@@ -302,9 +300,9 @@ export function TranslationPanel({
 
   return (
     <PanelShell box={box} minWidth={280} label="Translation details">
-      <div className="pixiv-lingo-panel-header">
-        <p className="pixiv-lingo-original">{original}</p>
-        <span className="pixiv-lingo-panel-header-actions">
+      <div className="popyomi-panel-header">
+        <p className="popyomi-original">{original}</p>
+        <span className="popyomi-panel-header-actions">
           {showRegionEdit && onEditRegion ? (
             <button
               type="button"
@@ -340,12 +338,12 @@ export function TranslationPanel({
         <CardMessage message={panelMessage} />
       ) : null}
       {shown ? null : (
-        <p className="pixiv-lingo-unavailable" aria-live="polite">
+        <p className="popyomi-unavailable" aria-live="polite">
           Translation unavailable
         </p>
       )}
       {pageCandidates.length > 0 ? (
-        <ul className="pixiv-lingo-candidates">
+        <ul className="popyomi-candidates">
           {pageCandidates.map((candidate) => (
             <li key={candidate.id}>
               <CandidateCard
@@ -367,7 +365,7 @@ export function TranslationPanel({
         </ul>
       ) : null}
       {pageCount > 1 ? (
-        <div className="pixiv-lingo-pager">
+        <div className="popyomi-pager">
           <button
             type="button"
             className="pl-button pl-button-secondary"
@@ -378,7 +376,7 @@ export function TranslationPanel({
           >
             Previous
           </button>
-          <p className="pixiv-lingo-pager-status" aria-live="polite">
+          <p className="popyomi-pager-status" aria-live="polite">
             Page {currentPage} of {pageCount}
           </p>
           <button
@@ -394,7 +392,7 @@ export function TranslationPanel({
         </div>
       ) : null}
       {onAddTranslation ? (
-        <div className="pixiv-lingo-submit-actions">
+        <div className="popyomi-submit-actions">
           <button
             type="button"
             className="pl-button pl-button-secondary"

@@ -7,7 +7,7 @@ import type {
 } from '../lib/types.ts';
 
 /** Present in mock bundles so a production scan can prove fixtures were dropped. */
-export const FIXTURE_MARKER = 'pixiv-lingo-fixture-marker';
+export const FIXTURE_MARKER = 'popyomi-fixture-marker';
 
 /** One mock artwork: normalized regions plus every translation candidate. */
 export type FixturePost = {

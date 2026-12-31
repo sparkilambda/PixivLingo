@@ -86,18 +86,18 @@ test('click lists other translations and keeps a vote after reload', async ({
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('こんにちは');
   await expect(dialog).toContainText('Olá');
-  await expect(dialog.locator('.pixiv-lingo-candidate-text')).toHaveText([
+  await expect(dialog.locator('.popyomi-candidate-text')).toHaveText([
     'Olá',
     'Hola',
     'Hello',
   ]);
-  await expect(dialog.locator('.pixiv-lingo-language-tag')).toHaveText([
+  await expect(dialog.locator('.popyomi-language-tag')).toHaveText([
     'Português',
     'Español',
     'English',
   ]);
 
-  const upvote = dialog.locator('.pixiv-lingo-shown').getByRole('button', {
+  const upvote = dialog.locator('.popyomi-shown').getByRole('button', {
     name: 'Upvote',
   });
   await upvote.click();
@@ -109,7 +109,7 @@ test('click lists other translations and keeps a vote after reload', async ({
   await expect(
     pixiv
       .getByRole('dialog', { name: 'Translation details' })
-      .locator('.pixiv-lingo-shown')
+      .locator('.popyomi-shown')
       .getByRole('button', { name: 'Upvote' }),
   ).toHaveAttribute('aria-pressed', 'true');
 });
@@ -127,7 +127,7 @@ test('click panel paginates extra translations', async ({
   await pixiv.goto('https://www.pixiv.net/en/artworks/333');
   await pixiv.locator('[data-region-id="333-r1"]').click();
   const dialog = pixiv.getByRole('dialog', { name: 'Translation details' });
-  await expect(dialog.locator('.pixiv-lingo-candidate-text')).toHaveText([
+  await expect(dialog.locator('.popyomi-candidate-text')).toHaveText([
     'Good morning, the weather is nice today',
     'Morning, nice weather today',
     'Good morning',
@@ -137,7 +137,7 @@ test('click panel paginates extra translations', async ({
 
   await dialog.getByRole('button', { name: 'Next' }).click();
   await expect(dialog.getByText('Page 2 of 2')).toBeVisible();
-  await expect(dialog.locator('.pixiv-lingo-candidate-text')).toHaveText([
+  await expect(dialog.locator('.popyomi-candidate-text')).toHaveText([
     'Bom dia, o tempo está bom hoje',
   ]);
   await expect(dialog.getByRole('button', { name: 'Next' })).toBeDisabled();
@@ -211,9 +211,9 @@ test('requesting a language switches the counter, then removing it restores the 
   await expect(request).toBeVisible();
   await expect(request).toContainText('English');
   await expect(request).toContainText('3');
-  await expect(pixiv.locator('pixiv-lingo-request')).toHaveCount(1);
+  await expect(pixiv.locator('popyomi-request')).toHaveCount(1);
   await expect(
-    pixiv.locator('#like-bar > #like + pixiv-lingo-request'),
+    pixiv.locator('#like-bar > #like + popyomi-request'),
   ).toHaveCount(1);
 
   const requestBox = await request.boundingBox();
@@ -236,7 +236,7 @@ test('requesting a language switches the counter, then removing it restores the 
   await pixiv.setViewportSize({ width: 800, height: 500 });
   await pixiv.evaluate(() => window.scrollTo(0, 400));
   await expect(
-    pixiv.locator('#like-bar > #like + pixiv-lingo-request'),
+    pixiv.locator('#like-bar > #like + popyomi-request'),
   ).toHaveCount(1);
   const scrolledRequest = await request.boundingBox();
   const scrolledLike = await pixiv

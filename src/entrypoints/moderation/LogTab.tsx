@@ -73,7 +73,7 @@ export function LogTab({
       {nextCursor ? (
         <button
           type="button"
-          className="pl-button"
+          className="popyomi-button"
           disabled={loadingMore}
           onClick={onLoadMore}
         >

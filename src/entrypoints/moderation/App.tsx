@@ -204,7 +204,7 @@ export default function App({
           id="tab-reports"
           aria-controls="panel-reports"
           aria-selected={tab === 'reports'}
-          className="pl-button"
+          className="popyomi-button"
           onClick={() => {
             setTab('reports');
           }}
@@ -217,7 +217,7 @@ export default function App({
           id="tab-log"
           aria-controls="panel-log"
           aria-selected={tab === 'log'}
-          className="pl-button"
+          className="popyomi-button"
           onClick={() => {
             setTab('log');
             if (!state.logLoaded) {

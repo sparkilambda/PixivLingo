@@ -93,7 +93,7 @@ export function RegionEditorForm({
           <p>{heading}</p>
           <button
             type="button"
-            className="pl-button pl-button-ghost pl-button-icon"
+            className="popyomi-button popyomi-button-ghost popyomi-button-icon"
             aria-label="Close"
             onClick={onCancel}
           >
@@ -133,14 +133,14 @@ export function RegionEditorForm({
         <div className="popyomi-submit-actions">
           <button
             type="submit"
-            className="pl-button pl-button-primary"
+            className="popyomi-button popyomi-button-primary"
             disabled={submitting || (mode !== 'new' && !canSave)}
           >
             {submitLabel}
           </button>
           <button
             type="button"
-            className="pl-button pl-button-secondary"
+            className="popyomi-button popyomi-button-secondary"
             onClick={onCancel}
           >
             Cancel

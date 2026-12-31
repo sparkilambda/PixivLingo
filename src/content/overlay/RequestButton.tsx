@@ -22,7 +22,7 @@ export function RequestButton({
       type="button"
       className={[
         'popyomi-request',
-        onBar ? 'is-bar' : 'pl-button pl-button-secondary',
+        onBar ? 'is-bar' : 'popyomi-button popyomi-button-secondary',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -31,7 +31,7 @@ export function RequestButton({
       onClick={onClick}
     >
       {requested ? 'Requested' : 'Request translation'}
-      <span className="popyomi-language-tag pl-chip">
+      <span className="popyomi-language-tag popyomi-chip">
         「{languageLabel(language)}」
       </span>
       <span>{count}</span>

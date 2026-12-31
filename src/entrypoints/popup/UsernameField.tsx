@@ -13,7 +13,7 @@ export function UsernameField({
         autoComplete="username"
         autoCapitalize="none"
         spellCheck={false}
-        className="pl-input lowercase"
+        className="popyomi-input lowercase"
         value={value}
         onChange={(event) => {
           onChange(event.target.value);

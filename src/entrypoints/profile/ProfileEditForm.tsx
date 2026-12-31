@@ -195,7 +195,7 @@ export function ProfileEditForm({
       <label className="profile-edit-label">
         Display name
         <input
-          className="pl-input"
+          className="popyomi-input"
           type="text"
           value={displayName}
           autoComplete="nickname"
@@ -207,7 +207,7 @@ export function ProfileEditForm({
       <label className="profile-edit-label">
         Bio
         <textarea
-          className="pl-input"
+          className="popyomi-input"
           value={bio}
           rows={4}
           maxLength={BIO_MAX}
@@ -223,7 +223,7 @@ export function ProfileEditForm({
         <label className="profile-edit-label">
           Add a link
           <input
-            className="pl-input"
+            className="popyomi-input"
             type="text"
             value={draftLink}
             onChange={(event) => {
@@ -239,7 +239,7 @@ export function ProfileEditForm({
         </label>
         <button
           type="button"
-          className="pl-button"
+          className="popyomi-button"
           onClick={() => {
             addLink();
           }}
@@ -279,14 +279,14 @@ export function ProfileEditForm({
       <div className="profile-actions">
         <button
           type="submit"
-          className="pl-button pl-button-primary"
+          className="popyomi-button popyomi-button-primary"
           disabled={busy}
         >
           Save profile
         </button>
         <button
           type="button"
-          className="pl-button"
+          className="popyomi-button"
           disabled={busy}
           onClick={onCancel}
         >

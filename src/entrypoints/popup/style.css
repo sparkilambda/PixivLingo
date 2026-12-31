@@ -5,7 +5,7 @@
 body {
   margin: 0;
   overflow-x: hidden;
-  background: var(--pl-color-surface);
-  color: var(--pl-color-text);
-  font: var(--pl-font);
+  background: var(--popyomi-color-surface);
+  color: var(--popyomi-color-text);
+  font: var(--popyomi-font);
 }

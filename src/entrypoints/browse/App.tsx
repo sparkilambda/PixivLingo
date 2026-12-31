@@ -264,7 +264,7 @@ export default function App() {
             type="button"
             role="tab"
             aria-selected={tab === entry.id}
-            className="pl-button pl-button-secondary"
+            className="popyomi-button popyomi-button-secondary"
             onClick={() => {
               setTab(entry.id);
             }}
@@ -277,7 +277,7 @@ export default function App() {
         <label>
           Language
           <select
-            className="pl-input"
+            className="popyomi-input"
             value={tab === 'requested' ? (language ?? 'en') : (language ?? '')}
             onChange={(event) => {
               setLanguage(languageOrAny(event.target.value));
@@ -295,7 +295,7 @@ export default function App() {
           <label className="browse-search">
             Search
             <input
-              className="pl-input"
+              className="popyomi-input"
               type="search"
               value={query}
               onChange={(event) => {
@@ -384,7 +384,7 @@ export default function App() {
       {current.kind === 'ready' && current.nextCursor ? (
         <button
           type="button"
-          className="pl-button browse-more"
+          className="popyomi-button browse-more"
           onClick={() => {
             void loadMore();
           }}

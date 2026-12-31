@@ -43,7 +43,7 @@ export function RequestForm({
   return (
     <form
       ref={formRef}
-      className="popyomi-request-form pl-surface"
+      className="popyomi-request-form popyomi-surface"
       aria-label="Request translation"
       onSubmit={(event) => {
         event.preventDefault();
@@ -79,7 +79,7 @@ export function RequestForm({
       <div className="popyomi-submit-actions">
         <button
           type="submit"
-          className="pl-button pl-button-primary"
+          className="popyomi-button popyomi-button-primary"
           disabled={submitting || unchanged}
         >
           {changing ? 'Change request' : 'Request'}
@@ -87,7 +87,7 @@ export function RequestForm({
         {changing ? (
           <button
             type="button"
-            className="pl-button pl-button-secondary"
+            className="popyomi-button popyomi-button-secondary"
             disabled={submitting}
             onClick={() => {
               onSubmit(null);
@@ -98,7 +98,7 @@ export function RequestForm({
         ) : null}
         <button
           type="button"
-          className="pl-button pl-button-secondary"
+          className="popyomi-button popyomi-button-secondary"
           onClick={onCancel}
         >
           Cancel

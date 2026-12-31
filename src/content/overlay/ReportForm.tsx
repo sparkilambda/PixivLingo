@@ -66,14 +66,14 @@ export function ReportForm({
       <div className="popyomi-submit-actions">
         <button
           type="submit"
-          className="pl-button pl-button-primary"
+          className="popyomi-button popyomi-button-primary"
           disabled={!canSend}
         >
           Send
         </button>
         <button
           type="button"
-          className="pl-button pl-button-secondary"
+          className="popyomi-button popyomi-button-secondary"
           onClick={onCancel}
         >
           Cancel

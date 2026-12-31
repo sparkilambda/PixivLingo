@@ -206,7 +206,7 @@ function ActivityItem({ item }: { item: ProfileActivity }) {
       <div className="profile-activity-head">
         <span>{item.kind === 'region' ? 'Region' : 'Translation'}</span>
         {item.language ? (
-          <span className="pl-chip">{languageLabel(item.language)}</span>
+          <span className="popyomi-chip">{languageLabel(item.language)}</span>
         ) : null}
         {when ? <span className="profile-meta">{when}</span> : null}
       </div>
@@ -372,7 +372,7 @@ export default function App({
         {ownProfile && !editing ? (
           <button
             type="button"
-            className="pl-button"
+            className="popyomi-button"
             onClick={() => {
               setEditing(true);
             }}
@@ -383,7 +383,7 @@ export default function App({
         {showFollow ? (
           <button
             type="button"
-            className="pl-button"
+            className="popyomi-button"
             disabled={busy}
             onClick={() => {
               void applyFollow();
@@ -402,7 +402,7 @@ export default function App({
       {profile.tags.length === 0 ? null : (
         <ul className="profile-tags">
           {profile.tags.map((tag) => (
-            <li key={tag} className="pl-chip">
+            <li key={tag} className="popyomi-chip">
               {tagLabel(tag)}
             </li>
           ))}
@@ -474,7 +474,7 @@ export default function App({
             {profile.restriction ? (
               <button
                 type="button"
-                className="pl-button"
+                className="popyomi-button"
                 disabled={busy}
                 onClick={() => {
                   void applyRestriction(null);
@@ -486,7 +486,7 @@ export default function App({
               <>
                 <button
                   type="button"
-                  className="pl-button"
+                  className="popyomi-button"
                   disabled={busy}
                   onClick={() => {
                     void applyRestriction('timeout_1d');
@@ -496,7 +496,7 @@ export default function App({
                 </button>
                 <button
                   type="button"
-                  className="pl-button"
+                  className="popyomi-button"
                   disabled={busy}
                   onClick={() => {
                     void applyRestriction('timeout_7d');
@@ -506,7 +506,7 @@ export default function App({
                 </button>
                 <button
                   type="button"
-                  className="pl-button pl-button-danger"
+                  className="popyomi-button popyomi-button-danger"
                   disabled={busy}
                   onClick={() => {
                     void applyRestriction('ban');
@@ -574,7 +574,7 @@ export default function App({
           {works.kind === 'ready' && works.nextCursor ? (
             <button
               type="button"
-              className="pl-button"
+              className="popyomi-button"
               onClick={() => {
                 void loadMoreWorks();
               }}

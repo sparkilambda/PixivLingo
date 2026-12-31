@@ -55,7 +55,7 @@ export function StudyPanel({
         <p className="popyomi-original">{original}</p>
         <button
           type="button"
-          className="pl-button pl-button-ghost pl-button-icon"
+          className="popyomi-button popyomi-button-ghost popyomi-button-icon"
           aria-label="Close"
           onClick={onClose}
         >
@@ -64,7 +64,7 @@ export function StudyPanel({
       </div>
       {puzzle && translation ? (
         <>
-          <span className="popyomi-language-tag pl-chip">
+          <span className="popyomi-language-tag popyomi-chip">
             {languageLabel(translation.language)}
           </span>
           <p className="popyomi-study-label">Your sentence</p>
@@ -106,7 +106,7 @@ export function StudyPanel({
           <div className="popyomi-study-actions">
             <button
               type="button"
-              className="pl-button pl-button-primary"
+              className="popyomi-button popyomi-button-primary"
               disabled={placed.length === 0}
               onClick={() => {
                 const checked = wordOrderGame.check(puzzle, placed);
@@ -118,7 +118,7 @@ export function StudyPanel({
             </button>
             <button
               type="button"
-              className="pl-button pl-button-secondary"
+              className="popyomi-button popyomi-button-secondary"
               onClick={() => {
                 edit([]);
               }}
@@ -128,7 +128,7 @@ export function StudyPanel({
             {result === 'wrong' ? (
               <button
                 type="button"
-                className="pl-button pl-button-secondary"
+                className="popyomi-button popyomi-button-secondary"
                 onClick={() => {
                   setShowAnswer(true);
                 }}
@@ -162,7 +162,7 @@ export function StudyPanel({
         <div className="popyomi-submit-actions popyomi-study-footer">
           <button
             type="button"
-            className="pl-button pl-button-secondary"
+            className="popyomi-button popyomi-button-secondary"
             onClick={onAddTranslation}
           >
             Add translation

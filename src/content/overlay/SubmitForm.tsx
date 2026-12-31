@@ -86,7 +86,7 @@ export function SubmitForm({
         <p>{kind === 'region' ? 'New region' : 'Add translation'}</p>
         <button
           type="button"
-          className="pl-button pl-button-ghost pl-button-icon"
+          className="popyomi-button popyomi-button-ghost popyomi-button-icon"
           aria-label="Close"
           onClick={onCancel}
         >
@@ -146,14 +146,14 @@ export function SubmitForm({
       <div className="popyomi-submit-actions">
         <button
           type="submit"
-          className="pl-button pl-button-primary"
+          className="popyomi-button popyomi-button-primary"
           disabled={submitting}
         >
           Submit
         </button>
         <button
           type="button"
-          className="pl-button pl-button-secondary"
+          className="popyomi-button popyomi-button-secondary"
           onClick={onCancel}
         >
           Cancel

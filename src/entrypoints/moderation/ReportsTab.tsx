@@ -93,7 +93,7 @@ function ReportRow({
       <dl className="moderation-facts">
         {report.reason ? (
           <Fact label="Reason">
-            <span className="pl-chip">{reasonLabel(report.reason)}</span>
+            <span className="popyomi-chip">{reasonLabel(report.reason)}</span>
           </Fact>
         ) : null}
         <Fact label="Reporter">
@@ -122,7 +122,7 @@ function ReportRow({
             text={report.candidate.text}
             extra={
               <p className="moderation-meta">
-                <span className="pl-chip">
+                <span className="popyomi-chip">
                   {languageLabel(report.candidate.language)}
                 </span>
                 {report.candidate.deleted ? ' Translation deleted.' : null}
@@ -160,7 +160,7 @@ function ReportRow({
       <div className="moderation-actions">
         <button
           type="button"
-          className="pl-button"
+          className="popyomi-button"
           disabled={busy}
           onClick={() => {
             void run('dismiss');
@@ -170,7 +170,7 @@ function ReportRow({
         </button>
         <button
           type="button"
-          className="pl-button"
+          className="popyomi-button"
           disabled={busy}
           onClick={() => {
             void run('resolve');
@@ -181,7 +181,7 @@ function ReportRow({
         {report.kind === 'translation' ? (
           <button
             type="button"
-            className="pl-button pl-button-danger"
+            className="popyomi-button popyomi-button-danger"
             disabled={busy}
             onClick={() => {
               void run('delete_target');
@@ -192,7 +192,7 @@ function ReportRow({
         ) : (
           <button
             type="button"
-            className="pl-button pl-button-primary"
+            className="popyomi-button popyomi-button-primary"
             disabled={busy}
             onClick={() => {
               void run('apply');
@@ -238,7 +238,7 @@ export function ReportsTab({
       {nextCursor ? (
         <button
           type="button"
-          className="pl-button"
+          className="popyomi-button"
           disabled={loadingMore}
           onClick={onLoadMore}
         >

@@ -81,29 +81,29 @@ function LanguagePill({
     <li
       data-language-row=""
       data-language-index={index}
-      className={`flex min-w-0 items-center gap-2 rounded-pl-sm border border-pl-border bg-pl-surface-raised px-2 py-1 text-sm ${
+      className={`flex min-w-0 items-center gap-2 rounded-popyomi-sm border border-popyomi-border bg-popyomi-surface-raised px-2 py-1 text-sm ${
         dragging ? 'opacity-40' : ''
       }`}
     >
       <button
         type="button"
-        className="pl-button pl-button-ghost pl-button-icon shrink-0 cursor-grab touch-none text-pl-text-muted"
+        className="popyomi-button popyomi-button-ghost popyomi-button-icon shrink-0 cursor-grab touch-none text-popyomi-text-muted"
         aria-label={`Drag ${names.native}`}
         onPointerDown={onPointerDown}
         onKeyDown={onKeyDown}
       >
         <DragHandleIcon />
       </button>
-      <span className="w-4 shrink-0 text-pl-text-muted">{index + 1}.</span>
+      <span className="w-4 shrink-0 text-popyomi-text-muted">{index + 1}.</span>
       <span className="min-w-0 flex-1 overflow-hidden">
-        <span className="block truncate text-pl-text">{names.native}</span>
-        <span className="block truncate text-xs text-pl-text-muted">
+        <span className="block truncate text-popyomi-text">{names.native}</span>
+        <span className="block truncate text-xs text-popyomi-text-muted">
           {names.english}
         </span>
       </span>
       <button
         type="button"
-        className="pl-button pl-button-icon pl-button-danger shrink-0"
+        className="popyomi-button popyomi-button-icon popyomi-button-danger shrink-0"
         aria-label={`Remove ${names.native}`}
         disabled={last}
         onClick={onRemove}
@@ -268,7 +268,9 @@ export function LanguagesSection({
 
   return (
     <fieldset className="mt-4 min-w-0">
-      <legend className="text-sm font-medium text-pl-text">Languages</legend>
+      <legend className="text-sm font-medium text-popyomi-text">
+        Languages
+      </legend>
       <ol ref={listRef} className="mt-2 flex min-w-0 flex-col gap-1">
         {shownLanguages.map((code, index) => (
           <LanguagePill
@@ -319,7 +321,7 @@ export function LanguagesSection({
       {drag
         ? createPortal(
             <div
-              className="pointer-events-none fixed z-50 flex items-center gap-2 rounded-pl-sm border border-pl-accent bg-pl-surface px-2 py-1 text-sm shadow-pl-panel"
+              className="pointer-events-none fixed z-50 flex items-center gap-2 rounded-popyomi-sm border border-popyomi-accent bg-popyomi-surface px-2 py-1 text-sm shadow-popyomi-panel"
               style={{
                 left: drag.listLeft + DRAG_SHIFT_X,
                 top: dragTop,
@@ -327,14 +329,14 @@ export function LanguagesSection({
                 minHeight: drag.height,
               }}
             >
-              <span className="shrink-0 text-pl-text-muted">
+              <span className="shrink-0 text-popyomi-text-muted">
                 <DragHandleIcon />
               </span>
               <span className="min-w-0 flex-1 overflow-hidden">
-                <span className="block truncate text-pl-text">
+                <span className="block truncate text-popyomi-text">
                   {languageNames(drag.code).native}
                 </span>
-                <span className="block truncate text-xs text-pl-text-muted">
+                <span className="block truncate text-xs text-popyomi-text-muted">
                   {languageNames(drag.code).english}
                 </span>
               </span>
@@ -343,7 +345,7 @@ export function LanguagesSection({
           )
         : null}
       <div className="relative mt-2 min-w-0">
-        <label className="flex flex-col gap-1 text-sm text-pl-text">
+        <label className="flex flex-col gap-1 text-sm text-popyomi-text">
           Add a language
           <input
             type="text"
@@ -356,7 +358,7 @@ export function LanguagesSection({
                 ? `language-option-${results[activeIndex]}`
                 : undefined
             }
-            className="pl-input"
+            className="popyomi-input"
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -400,7 +402,7 @@ export function LanguagesSection({
           <ul
             id={listId}
             role="listbox"
-            className="absolute z-10 mt-1 max-h-40 w-full overflow-auto rounded-pl-sm border border-pl-border bg-pl-surface py-1 shadow-pl-panel"
+            className="absolute z-10 mt-1 max-h-40 w-full overflow-auto rounded-popyomi-sm border border-popyomi-border bg-popyomi-surface py-1 shadow-popyomi-panel"
           >
             {results.map((code, index) => {
               const names = languageNames(code);
@@ -412,8 +414,8 @@ export function LanguagesSection({
                   aria-selected={index === activeIndex}
                   className={`cursor-pointer px-2 py-1 text-sm ${
                     index === activeIndex
-                      ? 'bg-pl-surface-raised text-pl-text'
-                      : 'text-pl-text'
+                      ? 'bg-popyomi-surface-raised text-popyomi-text'
+                      : 'text-popyomi-text'
                   }`}
                   onMouseDown={(event) => {
                     event.preventDefault();
@@ -421,7 +423,7 @@ export function LanguagesSection({
                   }}
                 >
                   <span className="block truncate">{names.native}</span>
-                  <span className="block truncate text-xs text-pl-text-muted">
+                  <span className="block truncate text-xs text-popyomi-text-muted">
                     {names.english}
                   </span>
                 </li>

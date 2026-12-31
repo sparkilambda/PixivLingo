@@ -37,7 +37,7 @@ export const PanelShell = forwardRef<
   const { ref: placementRef, style } = usePlacement(box, width);
   const classes = [
     'popyomi-panel',
-    'pl-surface',
+    'popyomi-surface',
     width === undefined ? 'is-expandable' : null,
     className,
   ]

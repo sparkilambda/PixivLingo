@@ -15,7 +15,7 @@ export function Tooltip({ box, text, original }: TooltipProps) {
       ref={(node) => {
         ref.current = node;
       }}
-      className="popyomi-tooltip pl-surface"
+      className="popyomi-tooltip popyomi-surface"
       role="tooltip"
       style={style}
     >

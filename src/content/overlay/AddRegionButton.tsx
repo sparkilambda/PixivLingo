@@ -12,7 +12,7 @@ export function AddRegionButton({
   return (
     <button
       type="button"
-      className="popyomi-add-region pl-button pl-button-secondary"
+      className="popyomi-add-region popyomi-button popyomi-button-secondary"
       onClick={drawing ? onCancel : onStart}
     >
       {drawing ? 'Cancel' : 'Add region'}

@@ -102,7 +102,7 @@ function VoteButtons({
     <span className="popyomi-votes">
       <button
         type="button"
-        className="pl-button pl-button-icon"
+        className="popyomi-button popyomi-button-icon"
         aria-label="Upvote"
         aria-describedby={upCountId}
         aria-pressed={vote === 1}
@@ -116,7 +116,7 @@ function VoteButtons({
       </button>
       <button
         type="button"
-        className="pl-button pl-button-icon"
+        className="popyomi-button popyomi-button-icon"
         aria-label="Downvote"
         aria-describedby={downCountId}
         aria-pressed={vote === -1}
@@ -189,7 +189,7 @@ function CandidateCard({
       data-candidate-id={candidate.id}
     >
       <div className="popyomi-candidate-body">
-        <span className="popyomi-language-tag pl-chip">
+        <span className="popyomi-language-tag popyomi-chip">
           {languageLabel(candidate.language)}
         </span>
         <p className="popyomi-candidate-text">{candidate.text}</p>
@@ -222,7 +222,7 @@ function CandidateCard({
             {showReport && onReportCandidate && !reporting ? (
               <button
                 type="button"
-                className="pl-button pl-button-secondary"
+                className="popyomi-button popyomi-button-secondary"
                 onClick={() => {
                   setReporting(true);
                 }}
@@ -306,7 +306,7 @@ export function TranslationPanel({
           {showRegionEdit && onEditRegion ? (
             <button
               type="button"
-              className="pl-button pl-button-secondary"
+              className="popyomi-button popyomi-button-secondary"
               onClick={onEditRegion}
             >
               Edit
@@ -315,7 +315,7 @@ export function TranslationPanel({
           {showSuggestEdit && onSuggestEdit ? (
             <button
               type="button"
-              className="pl-button pl-button-secondary"
+              className="popyomi-button popyomi-button-secondary"
               onClick={onSuggestEdit}
             >
               Suggest edit
@@ -326,7 +326,7 @@ export function TranslationPanel({
           ) : null}
           <button
             type="button"
-            className="pl-button pl-button-ghost pl-button-icon"
+            className="popyomi-button popyomi-button-ghost popyomi-button-icon"
             aria-label="Close"
             onClick={onClose}
           >
@@ -368,7 +368,7 @@ export function TranslationPanel({
         <div className="popyomi-pager">
           <button
             type="button"
-            className="pl-button pl-button-secondary"
+            className="popyomi-button popyomi-button-secondary"
             disabled={currentPage === 1}
             onClick={() => {
               setPage(Math.max(1, currentPage - 1));
@@ -381,7 +381,7 @@ export function TranslationPanel({
           </p>
           <button
             type="button"
-            className="pl-button pl-button-secondary"
+            className="popyomi-button popyomi-button-secondary"
             disabled={currentPage === pageCount}
             onClick={() => {
               setPage(Math.min(pageCount, currentPage + 1));
@@ -395,7 +395,7 @@ export function TranslationPanel({
         <div className="popyomi-submit-actions">
           <button
             type="button"
-            className="pl-button pl-button-secondary"
+            className="popyomi-button popyomi-button-secondary"
             onClick={onAddTranslation}
           >
             Add translation

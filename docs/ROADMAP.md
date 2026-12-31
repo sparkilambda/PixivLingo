@@ -623,7 +623,6 @@ An ADR only, like steps 08, 13, and 28. No application code, no SDK, no account.
 - Re-read vendor prices and limits, then compare Resend, Cloudflare Email Service, Amazon SES, Postmark, and Brevo again. Also choose a registrar and a domain for the new name.
 - Decide on a custom API domain on that domain: a Workers custom domain or a route, how DNS is hosted (a Workers custom domain needs the zone on Cloudflare), the staging and production hostnames, and the change to `WXT_API_BASE_URL`. The Worker origin is already covered by the host-permission rule, so no extra permission ADR is needed.
 - Decide the confirmation format (a code or a link), code expiry and resend throttling, and the recovery flow.
-- Decide how to handle the [ADR 0010](adr/0010-password-sign-in.md) hashing debt. Web Crypto PBKDF2 in Workers is capped at 100,000 iterations, so going stronger means a new dependency.
 - Status stays **Proposed** until you explicitly choose. The agent does not mark it **Accepted**. You buy the domain and create the mail account yourself.
 - Step 41 does not start before that acceptance.
 
@@ -712,6 +711,8 @@ Not scheduled. Do not open a branch for these.
 - Shareable tracks: a named list of posts someone else can play.
 - More minigames behind the `Minigame` interface.
 - Email sign-in (one-time codes). Needs a mail provider and a domain; [ADR 0009](adr/0009-mail-provider.md) keeps the comparison. Account confirmation and self-service password recovery are step 41.
+- Upgrade the Cloudflare Workers plan.
+- Technical debt from [ADR 0010](adr/0010-password-sign-in.md): after the Worker plan is upgraded, raise password hashing above 100,000 PBKDF2 iterations (or move to a stronger function), rehash on sign-in, and let users with old hashes recover through email.
 
 ## Follow-ups
 

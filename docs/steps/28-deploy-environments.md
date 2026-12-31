@@ -52,6 +52,6 @@ Not applicable. This step does not touch Pixiv.
 ## Known limitations
 
 - No GitHub Actions deploy workflow, Cloudflare token, or protected environment. That is step 29.
-- Store upload is step 38. A custom API domain stays a follow-up.
+- Store upload is step 45. A custom API domain stays a follow-up.
 - Historical step guides, including step 24, still describe the staging target that those steps shipped. New tester builds should use the production origin.
 - Vendor figures are estimates from published docs. They are not invoices.

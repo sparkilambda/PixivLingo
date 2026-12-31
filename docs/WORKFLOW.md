@@ -65,11 +65,12 @@ These triggers and channels are chosen in [ADR 0013](adr/0013-deploy-environment
 - Production deploys on a `v*` tag pushed on a commit that is on `main`. The tag must equal the `package.json` version. The deploy goes through a protected `production` GitHub environment that needs a reviewer.
 - Migrations always run before the Worker deploy.
 - Migrations stay backward compatible. Old extension versions keep calling the Worker, because store review and manual Firefox reinstalls lag behind. The previous Worker also runs briefly against the new schema. Destructive changes use expand, then contract.
+- Step 44 is the last step allowed to wipe and recreate the D1 databases. After step 44, every migration must keep existing data.
 - D1 migrations only run forward. Recovery is a D1 Time Travel restore plus redeploying the previous Worker version. A Worker rollback does not change D1.
 - Dev builds (`pnpm dev`, `dev:mock`) talk to the local Worker or mock. They never talk to production. Pointing a dev build at staging by hand is allowed for a pre-release check.
-- Beta builds (`build:beta`, `zip:beta`) and public builds (`build`, `zip`, and the step 39 store launch) talk to the production Worker.
+- Beta builds (`build:beta`, `zip:beta`) and public builds (`build`, `zip`, and the step 46 store launch) talk to the production Worker.
 - CI `vars.WXT_API_BASE_URL` stays the production origin.
-- Step 38 uploads store packages on the same `v*` tag, after the production Worker deploy succeeds.
+- Step 45 uploads store packages on the same `v*` tag, after the production Worker deploy succeeds.
 
 ## Status words
 

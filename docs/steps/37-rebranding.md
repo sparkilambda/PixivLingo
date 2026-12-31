@@ -115,11 +115,11 @@ The new D1 databases already exist and are empty. After this branch is on `main`
    pnpm exec wrangler d1 delete pixiv-lingo-production --config worker/wrangler.toml
    ```
 
-6. Any earlier signed Firefox add-on with id `pixiv-lingo-beta@sparkilambda` is a different add-on. Testers install `popyomi-beta@sparkilambda`. The Chrome private listing name updates on the next upload in step 38.
+6. Any earlier signed Firefox add-on with id `pixiv-lingo-beta@sparkilambda` is a different add-on. Testers install `popyomi-beta@sparkilambda`. The Chrome private listing name updates on the next upload in step 45.
 
 ## Known limitations
 
 - The GitHub repository rename, the `WXT_API_BASE_URL` variable, Worker deploys, secrets, and deletion of the old Workers and databases are operator steps. They are not done by this branch.
 - Staging and production D1 start empty. Accounts, regions, and translations on the old databases are not copied.
-- Store upload is step 38. The landing page is step 39.
+- Store upload is step 45. The landing page is step 46.
 - Historical step guides keep the old name as a record of what shipped then.

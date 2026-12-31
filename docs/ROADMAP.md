@@ -4,50 +4,57 @@ One branch per step (`step/NN-slug`), cut from `main`. Status words are defined 
 
 The agent writes the validation guide, marks the row **Ready for review**, and stops. You review and may ask for changes while the row stays **Ready for review**. When you ask for the pull request, the agent sets the row to **Done**, then opens the pull request. A further review happens on GitHub, and any changes there are committed while the row stays **Done**. You merge the pull request on GitHub.
 
-The beta release for a group of testers happens after step 38 is merged. Step 37 rebrands the project to Popyomi. Step 39 is the public landing page and store launch.
+The beta release for a group of testers happens after step 45 is merged. Step 37 rebrands the project to Popyomi. Step 46 is the public landing page and store launch. Step 44 is the last step allowed to wipe and recreate the D1 databases. After step 44, every migration must keep existing data.
 
-| Step                                                                            | Branch                            | Status  |
-| ------------------------------------------------------------------------------- | --------------------------------- | ------- |
-| [00 Bootstrap](#00-bootstrap)                                                   | committed on `main`               | Done    |
-| [01 Extension scaffold](#01-extension-scaffold)                                 | `step/01-extension-scaffold`      | Done    |
-| [02 Settings and modes](#02-settings-and-modes)                                 | `step/02-settings-modes`          | Done    |
-| [03 Pixiv page detection](#03-pixiv-page-detection)                             | `step/03-page-detection`          | Done    |
-| [04 Data model and mock provider](#04-data-model-and-mock-provider)             | `step/04-mock-provider`           | Done    |
-| [05 Overlay rendering](#05-overlay-rendering)                                   | `step/05-overlay`                 | Done    |
-| [06 Translation mode](#06-translation-mode)                                     | `step/06-translation-mode`        | Done    |
-| [07 Study mode](#07-study-mode)                                                 | `step/07-study-mode`              | Done    |
-| [08 Backend decision](#08-backend-decision)                                     | `step/08-backend-decision`        | Done    |
-| [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)                 | `step/09-remote-provider`         | Done    |
-| [10 Submit translations](#10-submit-translations)                               | `step/10-submit-translations`     | Done    |
-| [11 Ratings and ranking](#11-ratings-and-ranking)                               | `step/11-ratings`                 | Done    |
-| [12 Moderation](#12-moderation)                                                 | `step/12-moderation`              | Done    |
-| [13 Mail provider and sign-in decision](#13-mail-provider-and-sign-in-decision) | `step/13-mail-decision`           | Done    |
-| [14 Username and password sign-in](#14-username-and-password-sign-in)           | `step/14-password-sign-in`        | Done    |
-| [15 Remote-only builds](#15-remote-only-builds)                                 | `step/15-remote-only`             | Done    |
-| [16 Popup redesign](#16-popup-redesign)                                         | `step/16-popup-redesign`          | Done    |
-| [17 Region panel polish](#17-region-panel-polish)                               | `step/17-region-panel`            | Done    |
-| [18 Correctness and security fixes](#18-correctness-and-security-fixes)         | `step/18-correctness`             | Done    |
-| [19 Client refactor](#19-client-refactor)                                       | `step/19-client-refactor`         | Done    |
-| [20 Worker hardening](#20-worker-hardening)                                     | `step/20-worker-hardening`        | Done    |
-| [21 User profiles](#21-user-profiles)                                           | `step/21-user-profiles`           | Done    |
-| [22 Display names](#22-display-names)                                           | `step/22-display-names`           | Done    |
-| [23 Extension icon](#23-extension-icon)                                         | `step/23-icon`                    | Done    |
-| [24 Test builds](#24-test-builds)                                               | `step/24-test-builds`             | Done    |
-| [25 Region edits and panel placement](#25-region-edits-and-panel-placement)     | `step/25-region-edits`            | Done    |
-| [26 Preload hover translations](#26-preload-hover-translations)                 | `step/26-preload-translations`    | Done    |
-| [27 README and license](#27-readme-and-license)                                 | `step/27-readme-license`          | Done    |
-| [28 Deploy environments decision](#28-deploy-environments-decision)             | `step/28-deploy-environments`     | Done    |
-| [29 CI deploys Worker and migrations](#29-ci-deploys-worker-and-migrations)     | `step/29-ci-deploy`               | Done    |
-| [30 Region owner edits](#30-region-owner-edits)                                 | `step/30-region-owner-edits`      | Done    |
-| [31 Reports and moderation page](#31-reports-and-moderation-page)               | `step/31-reports-moderation-page` | Done    |
-| [32 Translation requests](#32-translation-requests)                             | `step/32-translation-requests`    | Done    |
-| [33 Browse page](#33-browse-page)                                               | `step/33-browse-page`             | Done    |
-| [34 Translated tag on Pixiv listings](#34-translated-tag-on-pixiv-listings)     | `step/34-listing-tags`            | Done    |
-| [35 Public profiles and privacy](#35-public-profiles-and-privacy)               | `step/35-public-profiles`         | Done    |
-| [36 Achievements and following](#36-achievements-and-following)                 | `step/36-badges-following`        | Done    |
-| [37 Rebranding](#37-rebranding)                                                 | `step/37-rebranding`              | Done    |
-| [38 CI store upload](#38-ci-store-upload)                                       | `step/38-ci-store-upload`         | Planned |
-| [39 Landing page](#39-landing-page)                                             | `step/39-landing-page`            | Planned |
+| Step                                                                                                                | Branch                            | Status  |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ------- |
+| [00 Bootstrap](#00-bootstrap)                                                                                       | committed on `main`               | Done    |
+| [01 Extension scaffold](#01-extension-scaffold)                                                                     | `step/01-extension-scaffold`      | Done    |
+| [02 Settings and modes](#02-settings-and-modes)                                                                     | `step/02-settings-modes`          | Done    |
+| [03 Pixiv page detection](#03-pixiv-page-detection)                                                                 | `step/03-page-detection`          | Done    |
+| [04 Data model and mock provider](#04-data-model-and-mock-provider)                                                 | `step/04-mock-provider`           | Done    |
+| [05 Overlay rendering](#05-overlay-rendering)                                                                       | `step/05-overlay`                 | Done    |
+| [06 Translation mode](#06-translation-mode)                                                                         | `step/06-translation-mode`        | Done    |
+| [07 Study mode](#07-study-mode)                                                                                     | `step/07-study-mode`              | Done    |
+| [08 Backend decision](#08-backend-decision)                                                                         | `step/08-backend-decision`        | Done    |
+| [09 Backend and RemoteProvider](#09-backend-and-remoteprovider)                                                     | `step/09-remote-provider`         | Done    |
+| [10 Submit translations](#10-submit-translations)                                                                   | `step/10-submit-translations`     | Done    |
+| [11 Ratings and ranking](#11-ratings-and-ranking)                                                                   | `step/11-ratings`                 | Done    |
+| [12 Moderation](#12-moderation)                                                                                     | `step/12-moderation`              | Done    |
+| [13 Mail provider and sign-in decision](#13-mail-provider-and-sign-in-decision)                                     | `step/13-mail-decision`           | Done    |
+| [14 Username and password sign-in](#14-username-and-password-sign-in)                                               | `step/14-password-sign-in`        | Done    |
+| [15 Remote-only builds](#15-remote-only-builds)                                                                     | `step/15-remote-only`             | Done    |
+| [16 Popup redesign](#16-popup-redesign)                                                                             | `step/16-popup-redesign`          | Done    |
+| [17 Region panel polish](#17-region-panel-polish)                                                                   | `step/17-region-panel`            | Done    |
+| [18 Correctness and security fixes](#18-correctness-and-security-fixes)                                             | `step/18-correctness`             | Done    |
+| [19 Client refactor](#19-client-refactor)                                                                           | `step/19-client-refactor`         | Done    |
+| [20 Worker hardening](#20-worker-hardening)                                                                         | `step/20-worker-hardening`        | Done    |
+| [21 User profiles](#21-user-profiles)                                                                               | `step/21-user-profiles`           | Done    |
+| [22 Display names](#22-display-names)                                                                               | `step/22-display-names`           | Done    |
+| [23 Extension icon](#23-extension-icon)                                                                             | `step/23-icon`                    | Done    |
+| [24 Test builds](#24-test-builds)                                                                                   | `step/24-test-builds`             | Done    |
+| [25 Region edits and panel placement](#25-region-edits-and-panel-placement)                                         | `step/25-region-edits`            | Done    |
+| [26 Preload hover translations](#26-preload-hover-translations)                                                     | `step/26-preload-translations`    | Done    |
+| [27 README and license](#27-readme-and-license)                                                                     | `step/27-readme-license`          | Done    |
+| [28 Deploy environments decision](#28-deploy-environments-decision)                                                 | `step/28-deploy-environments`     | Done    |
+| [29 CI deploys Worker and migrations](#29-ci-deploys-worker-and-migrations)                                         | `step/29-ci-deploy`               | Done    |
+| [30 Region owner edits](#30-region-owner-edits)                                                                     | `step/30-region-owner-edits`      | Done    |
+| [31 Reports and moderation page](#31-reports-and-moderation-page)                                                   | `step/31-reports-moderation-page` | Done    |
+| [32 Translation requests](#32-translation-requests)                                                                 | `step/32-translation-requests`    | Done    |
+| [33 Browse page](#33-browse-page)                                                                                   | `step/33-browse-page`             | Done    |
+| [34 Translated tag on Pixiv listings](#34-translated-tag-on-pixiv-listings)                                         | `step/34-listing-tags`            | Done    |
+| [35 Public profiles and privacy](#35-public-profiles-and-privacy)                                                   | `step/35-public-profiles`         | Done    |
+| [36 Achievements and following](#36-achievements-and-following)                                                     | `step/36-badges-following`        | Done    |
+| [37 Rebranding](#37-rebranding)                                                                                     | `step/37-rebranding`              | Done    |
+| [38 Translation edits](#38-translation-edits)                                                                       | `step/38-translation-edits`       | Planned |
+| [39 Expanded image scroll](#39-expanded-image-scroll)                                                               | `step/39-expanded-image-scroll`   | Planned |
+| [40 Mail provider and domain decision](#40-mail-provider-and-domain-decision)                                       | `step/40-mail-domain-decision`    | Planned |
+| [41 Email confirmation, API domain, and password recovery](#41-email-confirmation-api-domain-and-password-recovery) | `step/41-email-confirmation`      | Planned |
+| [42 Region terminology](#42-region-terminology)                                                                     | `step/42-region-terminology`      | Planned |
+| [43 Interface review](#43-interface-review)                                                                         | `step/43-interface-review`        | Planned |
+| [44 Quality review and refactor](#44-quality-review-and-refactor)                                                   | `step/44-quality-review`          | Planned |
+| [45 CI store upload](#45-ci-store-upload)                                                                           | `step/45-ci-store-upload`         | Planned |
+| [46 Landing page](#46-landing-page)                                                                                 | `step/46-landing-page`            | Planned |
 
 ## 00 Bootstrap
 
@@ -583,9 +590,96 @@ No beta has shipped, so existing D1 data does not need to be kept. New empty dat
 - A search of the tree finds no leftover product identifier, except Pixiv as the site name, historical step guides, earlier roadmap step sections, ADR addenda that name the old identifiers, and git history.
 - Listing copy uses the unofficial pattern: own name, for Pixiv, not created or distributed by pixiv.
 
-## 38 CI store upload
+## 38 Translation edits
 
-A workflow uploads the beta packages. This step replaces the follow-up "Automated store upload from CI." It runs after step 37, so the uploaded packages use the new name.
+The author of a translation can edit its text and language while it has no votes. A moderator can always edit text and language. Authors cannot vote on their own translations, so the rule is no votes from anyone. A cleared vote does not count.
+
+**Acceptance**
+
+- The candidate card in the Translation panel shows **Edit** for the author while the candidate has no votes, and for a moderator at any time. **Edit** reuses the submit form: a textarea plus the language picker, with **Save** and **Cancel**. Escape cancels. Save is disabled while the text is empty or unchanged. Study gets no edit UI.
+- `PATCH /v1/candidates/:id` takes `{ text?, language? }`. The no-votes rule is one conditional `UPDATE ... AND NOT EXISTS (votes)`, the same pattern as author region edit. A missing or deleted candidate returns `404`. Votes present returns `409 has_votes`. Anyone else gets `403`. Invalid text or language returns `400`. Server moderation flags are recomputed.
+- A moderator edit writes an `edit_candidate` row to `moderation_actions`. A migration rebuilds that table so the CHECK constraint accepts the new value. An author edit writes no audit row, matching author region edits.
+- `TranslationProvider`, Mock, Remote, and the content-script messages gain `editCandidate`.
+- Unit tests cover the Worker route (author, voted, moderator, others), Mock and Remote `editCandidate`, the message guard, and the UI. Playwright edits a translation on the mock build.
+- Disabled mode still does nothing.
+
+## 39 Expanded image scroll
+
+On Pixiv's expanded (full-size) image view, the mouse wheel over a region does not scroll the image.
+
+**Acceptance**
+
+- The wheel over a region, a tooltip, or the hover area scrolls the expanded view and the normal artwork page exactly as it would without the overlay.
+- Click and hover on regions still work. An open panel's own scrollable content still scrolls itself.
+- Playwright uses a saved expanded-view fixture, or extends the current fixture. Tests never touch live Pixiv.
+- Disabled mode still does nothing.
+
+## 40 Mail provider and domain decision
+
+An ADR only, like steps 08, 13, and 28. No application code, no SDK, no account. It reviews [ADR 0009](adr/0009-mail-provider.md), chooses a mail provider, a registrar, and a domain for the new name, and decides the custom API domain. Step 41 does not start before that acceptance.
+
+**Acceptance**
+
+- Re-read vendor prices and limits, then compare Resend, Cloudflare Email Service, Amazon SES, Postmark, and Brevo again. Also choose a registrar and a domain for the new name.
+- Decide on a custom API domain on that domain: a Workers custom domain or a route, how DNS is hosted (a Workers custom domain needs the zone on Cloudflare), the staging and production hostnames, and the change to `WXT_API_BASE_URL`. The Worker origin is already covered by the host-permission rule, so no extra permission ADR is needed.
+- Decide the confirmation format (a code or a link), code expiry and resend throttling, and the recovery flow.
+- Decide how to handle the [ADR 0010](adr/0010-password-sign-in.md) hashing debt. Web Crypto PBKDF2 in Workers is capped at 100,000 iterations, so going stronger means a new dependency.
+- Status stays **Proposed** until you explicitly choose. The agent does not mark it **Accepted**. You buy the domain and create the mail account yourself.
+- Step 41 does not start before that acceptance.
+
+## 41 Email confirmation, API domain, and password recovery
+
+Implements the decision from step 40. Sign-up confirms the email before the account exists. Users can recover a forgotten password by email. Staging and production Workers serve from the custom API domain.
+
+**Acceptance**
+
+- Sign-up confirms the email before the account exists. The client asks for a code (or link) for `{ username, email, password }`. The Worker holds a pending sign-up and creates the user only after confirmation. An unconfirmed address can no longer be claimed, which replaces the [ADR 0010](adr/0010-password-sign-in.md) rule.
+- Self-service password recovery: request a reset by email, then set a new password with the code or link. A reset revokes every session. The operator reset script stays as a fallback.
+- Every request route is rate limited. The response never reveals whether an address is registered.
+- A `MailSender` interface returns, with the chosen provider over `fetch`. Local and test builds print to the console. Secrets live in Wrangler and in GitHub secrets.
+- Staging and production Workers serve from the custom API domain. CI, `.env.example`, the README, [docs/PRIVACY.md](PRIVACY.md), and [docs/STORE.md](STORE.md) are updated. PRIVACY names the mail processor.
+- Existing accounts are deleted, because none have a confirmed email. Data wipes are still allowed until step 44.
+- An ADR records the API contract. It supersedes the matching parts of [ADR 0010](adr/0010-password-sign-in.md).
+- The popup Account section has confirm-code and forgot-password forms.
+- Worker tests cover the pending sign-up, a wrong or expired code, resend throttling, reset, and session revocation.
+
+## 42 Region terminology
+
+User-facing text stops calling a drawn box a "region". When the step starts, you choose the term from a short comparison, for example transcription, text box, or bubble. Code identifiers, API paths, and the database stay `region`.
+
+**Acceptance**
+
+- When the step starts, you choose the user-facing term from a short comparison, for example transcription, text box, or bubble. The agent does not pick one.
+- Every user-facing string changes: buttons such as **Add region** and **Suggest edit**, panel headings, errors, Browse lists such as "untranslated regions", profile counts, achievement names, the moderation page, [docs/STORE.md](STORE.md), [docs/PRIVACY.md](PRIVACY.md), and the README.
+- Code identifiers, API paths, and the database stay `region`. The step guide states this, and [docs/ARCHITECTURE.md](ARCHITECTURE.md) notes the mapping.
+- Tests that match visible text are updated.
+- This step absorbs the follow-ups "Review the term Region" and "Renaming the regions achievement".
+
+## 43 Interface review
+
+The popup, profile, Browse, and moderation pages are easier to scan. No new features.
+
+**Acceptance**
+
+- The popup's Browse button, a lone secondary button between Languages and Account, moves into a coherent navigation group or the header with **My profile** and **Moderation**. The step proposes the placement against [docs/STYLEGUIDE.md](STYLEGUIDE.md) before building it.
+- On the profile page, achievements come after the bio.
+- A pass over the popup, profile, Browse, and moderation pages for spacing and grouping consistency, using STYLEGUIDE tokens and no hard-coded colors. Each change is listed in the step guide with a before and after note.
+- No new features.
+
+## 44 Quality review and refactor
+
+A deep review of the project's current state, then a refactor so the code stays maintainable. This is the last step that may wipe and recreate the D1 databases. After this step, every migration must keep existing data.
+
+**Acceptance**
+
+- A deep review of the client, the Worker, tests, docs, and CI. Findings go into the step guide by severity. Fixes ship as small commits, each with a regression test where it applies.
+- Migrations may be squashed into one clean baseline. The staging and production D1 databases may be wiped and recreated. This is the last step that may do that, and the step guide gives the recreate commands.
+- After this step, every migration preserves data. The roadmap intro and [docs/WORKFLOW.md](WORKFLOW.md) say so.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm e2e`, both production builds, and `pnpm check:bundle` pass. [docs/ARCHITECTURE.md](ARCHITECTURE.md), `AGENTS.md`, and the README match the code.
+
+## 45 CI store upload
+
+A workflow uploads the beta packages. This step replaces the follow-up "Automated store upload from CI." It runs after step 44, so the uploaded packages use the new name and the quality review is done.
 
 **Acceptance**
 
@@ -594,7 +688,7 @@ A workflow uploads the beta packages. This step replaces the follow-up "Automate
 - The credentials live in GitHub secrets.
 - [docs/STORE.md](STORE.md) is updated.
 
-## 39 Landing page
+## 46 Landing page
 
 A public site on GitHub Pages introduces the extension and hosts the privacy policy the stores will link to. This step also covers the public store launch. Icons come from step 23. The privacy policy and store copy come from step 24, updated by step 37.
 
@@ -617,14 +711,12 @@ Not scheduled. Do not open a branch for these.
 - Game sessions built from posts the user selects, leveled to their knowledge, with progression.
 - Shareable tracks: a named list of posts someone else can play.
 - More minigames behind the `Minigame` interface.
-- Email sign-in, account confirmation, and self-service password recovery. Needs a mail provider and a domain; [ADR 0009](adr/0009-mail-provider.md) keeps the comparison.
-  - Technical debt from [ADR 0010](adr/0010-password-sign-in.md): when a mail provider is added, raise password hashing above 100,000 PBKDF2 iterations (or move to a stronger function), rehash on sign-in, and let users with old hashes recover through email.
+- Email sign-in (one-time codes). Needs a mail provider and a domain; [ADR 0009](adr/0009-mail-provider.md) keeps the comparison. Account confirmation and self-service password recovery are step 41.
 
 ## Follow-ups
 
 - Building the Japanese sentence in Study (needs a Japanese tokenizer).
 - Distractors drawn from other regions or from the user's level (Future: user knowledge tracking).
-- A custom API domain. Sign-in no longer needs a domain; [ADR 0009](adr/0009-mail-provider.md) rejected buying one for now.
 - IP rate limiting on the Worker.
 - IP rate limiting on sign-up.
 - Changing username, email, or password from the popup.
@@ -664,7 +756,6 @@ Not scheduled. Do not open a branch for these.
 - Better Study mode for text split across several speech bubbles.
 - An option to show furigana on kanji.
 - Support for more than one original-text language.
-- Review the term "Region" in the UI and docs.
 - Tools for artists: an artist can request a translation, and an artist can opt their work out of the system.
 - Localizing the extension's own UI.
 - Notifications about translated works, such as requested artworks or new work from followed translators. Delivery and permissions get decided then.
@@ -679,7 +770,6 @@ Not scheduled. Do not open a branch for these.
 - Reporting a user's bio or profile links.
 - Follower and following lists.
 - Designed achievement images to replace the letter placeholders.
-- Renaming the regions achievement as part of the region terminology review.
 - More achievements, such as vote-based or language achievements.
 - Admin or owner profile tags.
 - Achievements next to author names in Translation panels.
@@ -689,6 +779,6 @@ Not scheduled. Do not open a branch for these.
 
 - The GitHub remote is `origin`. `.github/workflows/ci.yml` runs after the branch is pushed. Local checks still run.
 - [ADR 0004](adr/0004-backend-and-sign-in.md) is **Accepted**: Cloudflare Workers with D1, signed-out reads, and an Asia-Pacific D1 location hint. Step 09 implements that choice. The email one-time code in that record is superseded by [ADR 0009](adr/0009-mail-provider.md).
-- There is no owned domain today. No domain is needed for sign-in. The landing page stays on `github.io` and the API stays on `workers.dev` until a domain exists. Mail and email sign-in are future work; [ADR 0009](adr/0009-mail-provider.md) keeps the comparison.
-- The product name is Popyomi. Step 37 rebrands the project before store upload and the public launch.
+- There is no owned domain today. Step 40 decides the mail provider, the domain, and the custom API domain. Until then the landing page stays on `github.io` and the API stays on `workers.dev`. Email sign-in stays future work; [ADR 0009](adr/0009-mail-provider.md) keeps the comparison.
+- The product name is Popyomi. Step 37 rebrands the project before store upload and the public launch. Step 44 is the last step that may wipe and recreate the D1 databases.
 - [ADR 0013](adr/0013-deploy-environments.md) is **Accepted**: staging deploys on every push to `main` after CI, production deploys on a matching `v*` tag through a protected GitHub environment, and beta and public builds talk to the production Worker. `.github/workflows/ci.yml` implements those triggers.
